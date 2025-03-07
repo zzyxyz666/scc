@@ -1,5 +1,7 @@
+int add(int a, int b) {
+    return a + b;
+}
+
 int main(void) {
-    int a;
-    a = 1 + 2 * 3;
-    return a;
+    return add(1, 2);
 }

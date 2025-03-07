@@ -54,6 +54,7 @@ typedef struct {
 typedef struct {
     vector_header(global, ir_node_t*);
     vector_header(funcs, ir_func_t*);
+    vector_header(extern_funcs, ir_func_t*);
 } ir_prog_t;
 
 struct ir_node {
@@ -131,15 +132,15 @@ struct ir_node {
         } op;
         struct {
             ir_node_t* cond;
-            ir_bblock_t true_bblock;
-            ir_bblock_t false_bblock;
+            ir_bblock_t* true_bblock;
+            ir_bblock_t* false_bblock;
         } branch;
         struct {
-            ir_bblock_t target_bblock;
+            ir_bblock_t* target_bblock;
         } jump;
         struct {
-            ir_func_t callee;
-            vector_header(args, ir_node_t);
+            ir_func_t* callee;
+            vector_header(args, ir_node_t*);
         } call;
         struct {
             ir_node_t* ret_val;

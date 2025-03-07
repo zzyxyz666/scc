@@ -3,13 +3,13 @@
 #include "frontend.h"
 
 struct ASTNode* frontend(const char* file, void* stream, sread_fn sread) {
-    struct Lexer lexer;
+    lexer_t lexer;
     init_lexer(&lexer, file, stream, sread);
     
-    struct SymbolTable symtab;
+    symtab_t symtab;
     init_symtab(&symtab);
 
-    struct Parser parser;
+    parser_t  parser;
     init_parser(&parser, &lexer, &symtab);
     parse_prog(&parser);
 

@@ -1,8 +1,8 @@
 #include "../lexer.h"
 #include <stdio.h>
-// gcc -g ../lexer.c test_lexer.c -o test_lexer
+// gcc -g ../lexer.c ../token.c test_lexer.c -o test_lexer
 /*
-struct TokenConstant {
+tok_tConstant {
    int have;
    union {
        char ch;
@@ -31,9 +31,9 @@ int main(int argc, char* argv[]) {
     }
     printf("open file success\n");
 
-    struct Lexer lexer;
+    lexer_t lexer;
     init_lexer(&lexer, "test_lexter.c", fp, (lexer_sread_fn)fread_s);
-    struct Token tok;
+    tok_t tok;
 
     while (1) {
         get_valid_token(&lexer, &tok);
@@ -41,6 +41,6 @@ int main(int argc, char* argv[]) {
             break;
         }
         printf("line: %d, column: %d, type: %3d, typename: %s\n",
-            lexer.line, lexer.index, tok.type, get_token_name(tok.type));
+            lexer.line, lexer.index, tok.type, get_tok_name(tok.type));
     }
 }

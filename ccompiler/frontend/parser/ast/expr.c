@@ -33,14 +33,18 @@ enum ParseType {
     PREFIX_PARSER,
 };
 
-static struct ASTNode *parse_subexpression(struct Parser* parser, enum Precedence prec);
+static ast_node_t *parse_subexpression(tok_buf_t* tokbuf, symtab_t *symtab, enum Precedence prec);
+#define NEXT(prec) parse_subexpression(tokbuf, symtab, prec)
 
-static struct ASTNode* gen_node2(struct ASTNode* left, struct ASTNode* right,
-    enum ASTType type) {
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* gen_node2(ast_node_t* left, ast_node_t* right,
+    ast_type_t type) {
+    ast_node_t* node = new_ast_node();
     node->type = type;
     node->expr.left = left;
     node->expr.right = right;
+    return node;
+    // FIXME
+
     // switch (type) {
     //     case NT_ADD     : printf("+ \n"); break; // (expr) + (expr)
     //     case NT_SUB     : printf("- \n"); break; // (expr) - (expr)
@@ -68,154 +72,157 @@ static struct ASTNode* gen_node2(struct ASTNode* left, struct ASTNode* right,
     // }
 }
 
-static struct ASTNode* parse_comma(struct Parser* parser, struct ASTNode* left) {
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* parse_comma(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
+    ast_node_t* node = new_ast_node();
     node->type = NT_COMMA;
     node->expr.left = left;
-    node->expr.right = parse_subexpression(parser, PREC_EXPRESSION);
+    node->expr.right = NEXT(PREC_EXPRESSION);
+    return node;
 }
 
-static struct ASTNode* parse_assign(struct Parser* parser, struct ASTNode* left) {
-    flushpeektok(parser);
-    enum TokenType ttype = peektoktype(parser);
-    poptok(parser);
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* parse_assign(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
+    flush_peek_tok(tokbuf);
+    tok_type_t ttype = peek_tok_type(tokbuf);
+    pop_tok(tokbuf);
+    ast_node_t* node = new_ast_node();
     node->type = NT_ASSIGN;
     // saved left
     node->expr.left = left;
     enum Precedence next = PREC_ASSIGNMENT + 1;
     switch (ttype) {
         case TOKEN_ASSIGN      :
-            left = parse_subexpression(parser, next);
+            left = NEXT(next);
             break;
         case TOKEN_ASSIGN_ADD  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_ADD);
+            left = gen_node2(left, NEXT(next), NT_ADD);
             break;
         case TOKEN_ASSIGN_SUB  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_SUB);
+            left = gen_node2(left, NEXT(next), NT_SUB);
             break;
         case TOKEN_ASSIGN_MUL  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_MUL);
+            left = gen_node2(left, NEXT(next), NT_MUL);
             break;
         case TOKEN_ASSIGN_DIV  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_DIV);
+            left = gen_node2(left, NEXT(next), NT_DIV);
             break;
         case TOKEN_ASSIGN_MOD  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_MOD);
+            left = gen_node2(left, NEXT(next), NT_MOD);
             break;
         case TOKEN_ASSIGN_L_SH :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_L_SH);
+            left = gen_node2(left, NEXT(next), NT_L_SH);
             break;
         case TOKEN_ASSIGN_R_SH :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_R_SH);
+            left = gen_node2(left, NEXT(next), NT_R_SH);
             break;
         case TOKEN_ASSIGN_AND  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_AND);
+            left = gen_node2(left, NEXT(next), NT_AND);
             break;
         case TOKEN_ASSIGN_OR   :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_OR);
+            left = gen_node2(left, NEXT(next), NT_OR);
             break;
         case TOKEN_ASSIGN_XOR  :
-            left = gen_node2(left, parse_subexpression(parser, next), NT_XOR);
+            left = gen_node2(left, NEXT(next), NT_XOR);
             break;
         default:
             error("unsupported operator");
             break;
     }
     node->expr.right = left;
+    return node;
 }
 
-static struct ASTNode* parse_cmp(struct Parser* parser, struct ASTNode* left) {
-    flushpeektok(parser);
-    enum TokenType ttype = peektoktype(parser);
-    poptok(parser);
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* parse_cmp(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
+    flush_peek_tok(tokbuf);
+    tok_type_t ttype = peek_tok_type(tokbuf);
+    pop_tok(tokbuf);
+    ast_node_t* node = new_ast_node();
     // saved left
     node->expr.left = left;
     switch (ttype) {
         case TOKEN_EQ:
             node->type = NT_EQ;
-            node->expr.right = parse_subexpression(parser, PREC_EQUALITY);
+            node->expr.right = NEXT(PREC_EQUALITY);
             break;
         case TOKEN_NEQ:
             node->type = NT_NEQ;
-            node->expr.right = parse_subexpression(parser, PREC_EQUALITY);
+            node->expr.right = NEXT(PREC_EQUALITY);
             break;
         case TOKEN_LT:
             node->type = NT_LT;
-            node->expr.right = parse_subexpression(parser, PREC_RELATIONAL);
+            node->expr.right = NEXT(PREC_RELATIONAL);
             break;
         case TOKEN_GT:
             node->type = NT_GT;
-            node->expr.right = parse_subexpression(parser, PREC_RELATIONAL);
+            node->expr.right = NEXT(PREC_RELATIONAL);
             break;
         case TOKEN_LE:
             node->type = NT_LE;
-            node->expr.right = parse_subexpression(parser, PREC_RELATIONAL);
+            node->expr.right = NEXT(PREC_RELATIONAL);
             break;
         case TOKEN_GE:
             node->type = NT_GE;
-            node->expr.right = parse_subexpression(parser, PREC_RELATIONAL);
+            node->expr.right = NEXT(PREC_RELATIONAL);
             break;
         default:
             error("invalid operator");
     }
+    return node;
 }
 
-static struct ASTNode* parse_cal(struct Parser* parser, struct ASTNode* left) {
-    flushpeektok(parser);
-    enum TokenType ttype = peektoktype(parser);
-    poptok(parser);
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* parse_cal(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
+    flush_peek_tok(tokbuf);
+    tok_type_t ttype = peek_tok_type(tokbuf);
+    pop_tok(tokbuf);
+    ast_node_t* node = new_ast_node();
     node->expr.left = left;
     switch (ttype) {
     case TOKEN_OR_OR:
         node->type = NT_OR_OR;
-        node->expr.right = parse_subexpression(parser, PREC_LOGICAL_OR);
+        node->expr.right = NEXT(PREC_LOGICAL_OR);
         break;
     case TOKEN_AND_AND:
         node->type = NT_AND_AND;
-        node->expr.right = parse_subexpression(parser, PREC_LOGICAL_AND);
+        node->expr.right = NEXT(PREC_LOGICAL_AND);
         break;
     case TOKEN_OR:
         node->type = NT_OR;
-        node->expr.right = parse_subexpression(parser, PREC_OR);
+        node->expr.right = NEXT(PREC_OR);
         break;
     case TOKEN_XOR:
         node->type = NT_XOR;
-        node->expr.right = parse_subexpression(parser, PREC_XOR);
+        node->expr.right = NEXT(PREC_XOR);
         break;
     case TOKEN_AND:
         node->type = NT_AND;
-        node->expr.right = parse_subexpression(parser, PREC_AND);
+        node->expr.right = NEXT(PREC_AND);
         break;
     case TOKEN_L_SH:
         node->type = NT_L_SH;
-        node->expr.right = parse_subexpression(parser, PREC_SHIFT);
+        node->expr.right = NEXT(PREC_SHIFT);
         break;
     case TOKEN_R_SH:
         node->type = NT_R_SH;
-        node->expr.right = parse_subexpression(parser, PREC_SHIFT);
+        node->expr.right = NEXT(PREC_SHIFT);
         break;
     case TOKEN_ADD:
         node->type = NT_ADD;
-        node->expr.right = parse_subexpression(parser, PREC_ADDITIVE);
+        node->expr.right = NEXT(PREC_ADDITIVE);
         break;
     case TOKEN_SUB:
         node->type = NT_SUB;
-        node->expr.right = parse_subexpression(parser, PREC_ADDITIVE);
+        node->expr.right = NEXT(PREC_ADDITIVE);
         break;
     case TOKEN_MUL:
         node->type = NT_MUL;
-        node->expr.right = parse_subexpression(parser, PREC_MULTIPLICATIVE);
+        node->expr.right = NEXT(PREC_MULTIPLICATIVE);
         break;
     case TOKEN_DIV:
         node->type = NT_DIV;
-        node->expr.right = parse_subexpression(parser, PREC_MULTIPLICATIVE);
+        node->expr.right = NEXT(PREC_MULTIPLICATIVE);
         break;
     case TOKEN_MOD:
         node->type = NT_MOD;
-        node->expr.right = parse_subexpression(parser, PREC_MULTIPLICATIVE);
+        node->expr.right = NEXT(PREC_MULTIPLICATIVE);
         break;
     default:
         break;
@@ -223,44 +230,50 @@ static struct ASTNode* parse_cal(struct Parser* parser, struct ASTNode* left) {
     return node;
 }
 
-
-// 新增函数调用解析
-static struct ASTNode* parse_call(struct Parser* parser, struct ASTNode* ident) {
-    struct ASTNode* node = new_ast_node();
+static ast_node_t* parse_call(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* ident) {
+    ast_node_t* node = new_ast_node();
     node->type = NT_TERM_CALL;
-    poptok(parser); // 跳过 '('
+    node->call.name = ident;
+    node->call.params = new_ast_node();
+    vector_init(node->call.params->params.params);
+    pop_tok(tokbuf); // 跳过 '('
     
-    enum TokenType ttype;
-    // 解析参数列表
-    while ((ttype = peektoktype(parser)) != TOKEN_R_PAREN) {
-        // add_arg(node, parse_expr(parser));
-        if (ttype == TOKEN_COMMA) poptok(parser);
-        else poptok(parser);
+    tok_type_t ttype;
+    while (1) {
+        flush_peek_tok(tokbuf);
+        ttype = peek_tok_type(tokbuf);
+        if (ttype == TOKEN_R_PAREN) {
+            break;
+        }
+        ast_node_t* param = NEXT(PREC_EXPRESSION);
+        vector_push(node->call.params->params.params, param);
+        flush_peek_tok(tokbuf);
+        ttype = peek_tok_type(tokbuf);
+        if (ttype == TOKEN_COMMA) pop_tok(tokbuf);
     }
-    poptok(parser); // 跳过 ')'
+    pop_tok(tokbuf); // 跳过 ')'
 
-    char* name = ident->syms.tok.constant.str;
-    void* sym = symtab_lookup_symbol(parser->symtab, name);
-    if (sym == NULL) {
+    const char* name = ident->syms.tok.val.str;
+    ast_node_t* sym = symtab_lookup_symbol(symtab, name);
+    // TODO check func is match
+    if (sym == NULL || sym->type != NT_DECL_FUNC) {
         error("function not decl %s", name);
     }
-    node->call.name = name;
-    node->call.params = NULL;
+    node->call.name = ident;
     node->call.func_decl = sym;
     return node;
 }
 
-static struct ASTNode* parse_paren(struct Parser* parser, struct ASTNode* left) {
-    flushpeektok(parser);
-    enum TokenType ttype;
-    expecttok(parser, TOKEN_L_PAREN);
-    left = parse_subexpression(parser, PREC_EXPRESSION);
-    flushpeektok(parser);
-    expecttok(parser, TOKEN_R_PAREN);
+static ast_node_t* parse_paren(tok_buf_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
+    flush_peek_tok(tokbuf);
+    expect_pop_tok(tokbuf, TOKEN_L_PAREN);
+    left = NEXT(PREC_EXPRESSION);
+    flush_peek_tok(tokbuf);
+    expect_pop_tok(tokbuf, TOKEN_R_PAREN);
     return left;
 }
 
-typedef struct ASTNode* (*parse_expr_fun_t)(struct Parser*, struct ASTNode*);
+typedef ast_node_t* (*parse_expr_fun_t)(tok_buf_t*, symtab_t* , ast_node_t*);
 static struct expr_prec_table_t {
     parse_expr_fun_t parser;
     enum Precedence prec;
@@ -309,11 +322,11 @@ static struct expr_prec_table_t {
     [TOKEN_L_PAREN] = {parse_paren, PREC_POSTFIX, INFIX_PARSER},
 };
 
-static struct ASTNode *parse_primary_expression(struct Parser* parser) {
-    flushpeektok(parser);
+static ast_node_t *parse_primary_expression(tok_buf_t* tokbuf, symtab_t *symtab) {
+    flush_peek_tok(tokbuf);
 
-    struct Token* tok = peektok(parser);
-    struct ASTNode *node = new_ast_node();
+    tok_t* tok = peek_tok(tokbuf);
+    ast_node_t *node = new_ast_node();
     node->type = NT_TERM_VAL;
     node->syms.tok = *tok;
 
@@ -330,34 +343,35 @@ static struct ASTNode *parse_primary_expression(struct Parser* parser) {
     case TOKEN_STRING_LITERAL:
         // node->data.data_type = TYPE_POINTER;
     case TOKEN_IDENT:
-        node = parse_ident(parser);
-        if (peektoktype(parser) == TOKEN_L_PAREN) {
-            node = parse_call(parser, node);
+        node = expect_pop_ident(tokbuf);
+        tok_type_t ttype = peek_tok_type(tokbuf);
+        if (ttype == TOKEN_L_PAREN) {
+            node = parse_call(tokbuf, symtab, node);
         } else {
-            void *sym = symtab_lookup_symbol(parser->symtab, tok->constant.str);
+            void *sym = symtab_lookup_symbol(symtab, tok->val.str);
             if (sym == NULL) {
-                error("undefined symbol but use %s", tok->constant.str);
+                error("undefined symbol but use %s", tok->val.str);
             }
             node->type = NT_TERM_IDENT;
             node->syms.decl_node = sym;
-            goto END;
         }
+        goto END;
     default:
         return NULL;
     }
-    poptok(parser);
+    pop_tok(tokbuf);
 END:
     return node;
 }
 
-static struct ASTNode *parse_subexpression(struct Parser* parser, enum Precedence prec) {
-    enum TokenType 					ttype;
-    struct expr_prec_table_t* 		work;
-    struct ASTNode*                 left;
+static ast_node_t *parse_subexpression(tok_buf_t* tokbuf, symtab_t *symtab, enum Precedence prec) {
+    tok_type_t                  ttype;
+    struct expr_prec_table_t*   work;
+    ast_node_t*                 left;
 
     while (1) {
-        flushpeektok(parser);
-        ttype = peektoktype(parser);
+        flush_peek_tok(tokbuf);
+        ttype = peek_tok_type(tokbuf);
         work = &expr_table[ttype];
         // FIXME
         if (ttype == TOKEN_SEMICOLON || ttype == TOKEN_R_PAREN) {
@@ -365,16 +379,16 @@ static struct ASTNode *parse_subexpression(struct Parser* parser, enum Precedenc
         }
         if (work == NULL || work->parser == NULL || work->ptype == PREFIX_PARSER) {
             if (work->parser != NULL) {
-                left = work->parser(parser, NULL);
+                left = work->parser(tokbuf, symtab, NULL);
             } else {
-                left = parse_primary_expression(parser);
+                left = parse_primary_expression(tokbuf, symtab);
             }
         } else if (work->ptype == INFIX_PARSER) {
             if (work->parser == NULL)
                 break;
             if (work->prec <= prec)
                 break;
-            left = work->parser(parser, left);
+            left = work->parser(tokbuf, symtab, left);
         }
         // assert(left != NULL);
     }
@@ -382,9 +396,11 @@ static struct ASTNode *parse_subexpression(struct Parser* parser, enum Precedenc
     return left;
 }
 
-struct ASTNode* parse_expr(struct Parser* parser) {
-    flushpeektok(parser);
-    enum TokenType ttype = peektoktype(parser);
+ast_node_t* parse_expr(parser_t* parser) {
+    tok_buf_t* tokbuf = &(parser->tokbuf);
+    symtab_t *symtab = parser->symtab;
+    flush_peek_tok(tokbuf);
+    tok_type_t ttype = peek_tok_type(tokbuf);
     switch (ttype) {
     case TOKEN_NOT:
     case TOKEN_AND:
@@ -401,9 +417,9 @@ struct ASTNode* parse_expr(struct Parser* parser) {
     case TOKEN_SUB_SUB:
     case TOKEN_SIZEOF:
     case TOKEN_IDENT:
-        return parse_subexpression(parser, PREC_EXPRESSION);
+        return NEXT(PREC_EXPRESSION);
     default:
-        error("Want expr but not got %s", get_token_name(ttype));
+        error("Want expr but not got %s", get_tok_name(ttype));
         break;
     }
 }

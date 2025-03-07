@@ -3,9 +3,10 @@
 
 #include "../../frontend.h"
 #include "../../lexer/lexer.h"
+#include "../../../../libcore/vector.h"
 #include "../type.h"
 
-enum ASTType {
+typedef enum {
     NT_INIT,
     NT_ROOT, // global scope in root node
     NT_ADD, // (expr) + (expr)
@@ -75,31 +76,28 @@ enum ASTType {
     NT_TERM_VAL,
     NT_TERM_IDENT,
     NT_TERM_TYPE,
-};
+} ast_type_t;
 
-struct ASTNode {
-    enum ASTType type;
+typedef struct ASTNode {
+    ast_type_t type;
 
     union {
         void *children[6];
         struct {
-            struct ASTNode** children;
-            int child_size;
+            vector_header(children, struct ASTNode*);
         } root;
         struct {
-            struct ASTNode** children; // array of children
-            int child_size;
+            vector_header(children, struct ASTNode*);
         } block;
         struct {
             struct ASTNode* decl_node;
-            struct Token tok;
+            tok_t tok;
         } syms;
         struct {
-            struct ASTNode *arr;
-            int size;
+            vector_header(params, struct ASTNode*);
         } params;
         struct {
-            const char* name;
+            struct ASTNode* name;
             struct ASTNode* params;
             struct ASTNode* func_decl;
         } call;
@@ -113,13 +111,12 @@ struct ASTNode {
             struct ASTNode *ret;
             struct ASTNode *name;
             struct ASTNode *params; // array of params
-            void* data;
-        } func_decl;
+            struct ASTNode *def;
+        } decl_func;
         struct {
-            struct ASTNode *ret;
-            struct ASTNode *name;
-            struct ASTNode *params; // array of params
+            struct ASTNode *decl;
             struct ASTNode *body; // optional
+            void* data;
         } func;
         struct {
             struct ASTNode *left;
@@ -165,27 +162,26 @@ struct ASTNode {
             struct ASTNode *expr_stmt;
         } expr_stmt;
     };
-};
+} ast_node_t;
 
 struct ASTNode* new_ast_node(void);
 void init_ast_node(struct ASTNode* node);
 void pnt_ast(struct ASTNode* node, int depth);
 
-struct Parser;
-typedef struct ASTNode* (*parse_func_t) (struct Parser*);
+typedef struct parser parser_t;
+typedef struct ASTNode* (*parse_func_t) (parser_t*);
 
-void parse_prog(struct Parser* parser);
-struct ASTNode* parse_block(struct Parser* parser);
-struct ASTNode* parse_stmt(struct Parser* parser);
-struct ASTNode* parse_expr(struct Parser* parser);
-struct ASTNode* parse_func(struct Parser* parser);
-struct ASTNode* parse_decl(struct Parser* parser);
+void parse_prog(parser_t* parser);
+ast_node_t* parse_decl(parser_t* parser);
+ast_node_t* parse_block(parser_t* parser);
+ast_node_t* parse_stmt(parser_t* parser);
+ast_node_t* parse_expr(parser_t* parser);
 
-struct ASTNode* parse_ident(struct Parser* parser);
-struct ASTNode* parse_type(struct Parser* parser);
+ast_node_t* parse_type(parser_t* parser);
 
-int peek_decl(struct Parser* parser);
+ast_node_t* new_ast_ident_node(tok_t* tok);
+ast_node_t* expect_pop_ident(tok_buf_t* tokbuf);
 
-struct ASTNode* parser_ident_without_pop(struct Parser* parser);
+int peek_decl(tok_buf_t* tokbuf);
 
 #endif

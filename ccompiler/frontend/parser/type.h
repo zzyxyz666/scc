@@ -3,7 +3,7 @@
 
 #include "../lexer/token.h"
 
-enum DataType {
+typedef enum {
     TYPE_VOID,
     TYPE_CHAR,
     TYPE_SHORT,
@@ -30,6 +30,6 @@ enum DataType {
     TYPE_ATOMIC,
 
     TYPE_TYPEDEF,
-};
+} data_type_t;
 
 #endif
