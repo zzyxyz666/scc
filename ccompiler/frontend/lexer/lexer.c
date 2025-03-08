@@ -163,13 +163,14 @@ static void parse_char_literal(lexer_t* lexer, tok_t* token) {
     if (*peek == '\\') {
         peek++;
         val = got_slash(peek);
+        peek++;
     } else {
-        val = *peek;
+        val = *peek++;
     }
 
-    if (*peek != '\'') error("Unclosed character literal");
+    if (*peek++ != '\'') error("Unclosed character literal");
     token->val.ch = val;
-    lexer->cur_ptr = peek + 1;
+    lexer->cur_ptr = peek;
     token->val.have = 1;
     token->type = TOKEN_CHAR_LITERAL;
 }

@@ -89,8 +89,12 @@ ast_node_t* parse_stmt(parser_t* parser) {
 
         // init expr or init decl_var
         // TODO need add this feature
-        node->for_stmt.init = parse_expr(parser);
-        expect_pop_tok(tokbuf, TOKEN_SEMICOLON);
+        if (peek_decl(tokbuf)) {
+            node->for_stmt.init = parse_decl_val(parser);
+        } else {
+            node->for_stmt.init = parse_expr(parser);
+            expect_pop_tok(tokbuf, TOKEN_SEMICOLON);
+        }
 
         // cond expr or null
         ttype = peek_tok_type(tokbuf);

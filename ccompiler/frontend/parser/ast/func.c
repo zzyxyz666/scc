@@ -8,6 +8,7 @@
 
 // TODO 语义分析压入符号表
 static void parse_params(parser_t* parser, tok_buf_t* cache, ast_node_t* node) {
+    flush_peek_tok(cache);
     tok_type_t ttype;
     ast_node_t *params = new_ast_node();
     node->decl_func.params = params;

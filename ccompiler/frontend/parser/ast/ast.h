@@ -173,6 +173,8 @@ typedef struct ASTNode* (*parse_func_t) (parser_t*);
 
 void parse_prog(parser_t* parser);
 ast_node_t* parse_decl(parser_t* parser);
+ast_node_t* parse_decl_val(parser_t* parser);
+
 ast_node_t* parse_block(parser_t* parser);
 ast_node_t* parse_stmt(parser_t* parser);
 ast_node_t* parse_expr(parser_t* parser);
