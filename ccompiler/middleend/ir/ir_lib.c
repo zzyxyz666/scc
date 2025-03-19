@@ -77,10 +77,6 @@ ir_node_t* new_ir_node(const char* name, ir_node_tag_t tag) {
     return node;
 }
 
-void dump_ir_node(ir_node_t* node) {
-
-}
-
 void free_irnode() {
 
 }

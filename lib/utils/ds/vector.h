@@ -1,15 +1,13 @@
 // vector.h
-#ifndef VECTOR_H
-#define VECTOR_H
+#ifndef __SMCC_DS_VECTOR_H__
+#define __SMCC_DS_VECTOR_H__
 
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
+#include <lib/rt/rt.h>
 
 #define vector_header(name, type) \
     struct { \
-        size_t size; \
-        size_t cap; \
+        rt_size_t size; \
+        rt_size_t cap; \
         type *data; \
     } name \
 
@@ -24,10 +22,9 @@
     do { \
         if (vec.size >= vec.cap) { \
             int cap = vec.cap ? vec.cap * 2 : 8; \
-            void* data = realloc(vec.data, cap * sizeof(*vec.data)); \
+            void* data = salloc_realloc(vec.data, cap * sizeof(*vec.data)); \
             if (!data) { \
-                fprintf(stderr, "vector_push: realloc failed\n"); \
-                exit(1); \
+                LOG_FATAL("vector_push: rt_realloc failed\n"); \
             } \
             (vec).cap = cap; \
             (vec).data = data; \
@@ -46,7 +43,7 @@
 
 #define vector_free(vec) \
     do { \
-        free((vec).data); \
+        salloc_free((vec).data); \
         (vec).data = NULL; \
         (vec).size = (vec).cap = 0; \
     } while(0)

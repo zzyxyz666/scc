@@ -51,10 +51,10 @@ enum CSTD_KEYWORD {
     X(flush          , TOKEN_FLUSH)                         \
     X("=="           , TOKEN_EQ)                            \
     X("="            , TOKEN_ASSIGN)                        \
-    X("++"           , TOKEN_ADD_ADD)                           \
+    X("++"           , TOKEN_ADD_ADD)                       \
     X("+="           , TOKEN_ASSIGN_ADD)                    \
     X("+"            , TOKEN_ADD)                           \
-    X("--"           , TOKEN_SUB_SUB)                           \
+    X("--"           , TOKEN_SUB_SUB)                       \
     X("-="           , TOKEN_ASSIGN_SUB)                    \
     X("->"           , TOKEN_DEREF)                         \
     X("-"            , TOKEN_SUB)                           \
@@ -134,7 +134,7 @@ typedef struct tok {
     tok_val_t val;
 } tok_t;
 
-typedef struct tok_buf {
+typedef struct tok_stream {
     int cur;
     int end;
     int peek;
@@ -143,15 +143,15 @@ typedef struct tok_buf {
     tok_t* buf;
     void* stream;
     void (*gettok)(void* stream, tok_t* token);
-} tok_buf_t;
+} tok_stream_t;
 
-typedef void(*get_tokbuf_func)(void* stream, tok_t* token);
-void init_tokbuf(tok_buf_t* tokbuf, void* stream, get_tokbuf_func gettok);
-tok_t* peek_tok(tok_buf_t* tokbuf);
-tok_t* pop_tok(tok_buf_t* tokbuf);
-void flush_peek_tok(tok_buf_t* tokbuf);
-tok_type_t peek_tok_type(tok_buf_t* tokbuf);
-int expect_pop_tok(tok_buf_t* tokbuf, tok_type_t type);
+typedef void(*tok_stream_get_func)(void* stream, tok_t* token);
+void init_tokbuf(tok_stream_t* tokbuf, void* stream, tok_stream_get_func gettok);
+tok_t* peek_tok(tok_stream_t* tokbuf);
+tok_t* pop_tok(tok_stream_t* tokbuf);
+void flush_peek_tok(tok_stream_t* tokbuf);
+tok_type_t peek_tok_type(tok_stream_t* tokbuf);
+int expect_pop_tok(tok_stream_t* tokbuf, tok_type_t type);
 const char* get_tok_name(tok_type_t type);
 
 #endif

@@ -1,12 +1,11 @@
 #include "ast.h"
-#include "../parser.h"
-struct ASTNode* new_ast_node(void) {
-    struct ASTNode* node = xmalloc(sizeof(struct ASTNode));
+ast_node_t* new_ast_node(void) {
+    ast_node_t* node = rt._malloc(sizeof(ast_node_t));
     init_ast_node(node);
     return node;
 }
 
-void init_ast_node(struct ASTNode* node) {
+void init_ast_node(ast_node_t* node) {
     node->type = NT_INIT;
     
     for (int i = 0; i < sizeof(node->children) / sizeof(node->children[0]); i++) {
@@ -14,7 +13,7 @@ void init_ast_node(struct ASTNode* node) {
     }
 }
 
-// struct ASTNode* find_ast_node(struct ASTNode* node, ast_type_t type) {
+// ast_node_t* find_ast_node(ast_node_t* node, ast_type_t type) {
     
 // }
 
@@ -25,7 +24,7 @@ static void pnt_depth(int depth) {
     }
 }
 
-// void pnt_ast(struct ASTNode* node, int depth) {
+// void pnt_ast(ast_node_t* node, int depth) {
 //     if (!node) return;
 //     pnt_depth(depth);
 //     switch (node->type) {

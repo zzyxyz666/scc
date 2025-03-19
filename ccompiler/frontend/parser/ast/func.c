@@ -1,13 +1,13 @@
+#include "../ast.h"
 #include "../parser.h"
 #include "../symtab/symtab.h"
-#include "ast.h"
 
 #ifndef FUNC_PARAM_CACHE_SIZE
 #define FUNC_PARAM_CACHE_SIZE 32  // 合理初始值，可覆盖99%常见情况
 #endif
 
 // TODO 语义分析压入符号表
-static void parse_params(parser_t* parser, tok_buf_t* cache, ast_node_t* node) {
+static void parse_params(parser_t* parser, tok_stream_t* cache, ast_node_t* node) {
     flush_peek_tok(cache);
     tok_type_t ttype;
     ast_node_t *params = new_ast_node();
@@ -23,10 +23,10 @@ static void parse_params(parser_t* parser, tok_buf_t* cache, ast_node_t* node) {
         case TOKEN_ELLIPSIS:
             ttype = peek_tok_type(cache);
             if (ttype != TOKEN_R_PAREN) {
-                error("... must be a last parameter list (expect ')')");
+                LOG_ERROR("... must be a last parameter list (expect ')')");
             }
             // TODO
-            error("not implement");
+            LOG_ERROR("not implement");
             break;
         case TOKEN_IDENT:
             // TODO 静态数组
@@ -62,13 +62,13 @@ static void parse_params(parser_t* parser, tok_buf_t* cache, ast_node_t* node) {
             //     flush_peek_tok(tokbuf);
             //     continue;
             // }
-            // error("function expected ')' or ','\n");
+            // LOG_ERROR("function expected ')' or ','\n");
         }
         pop_tok(cache);
     }
 }
 
-ast_type_t check_is_func_decl(tok_buf_t* tokbuf, tok_buf_t* cache) {
+ast_type_t check_is_func_decl(tok_stream_t* tokbuf, tok_stream_t* cache) {
     expect_pop_tok(tokbuf, TOKEN_L_PAREN);
     int depth = 1;
     
@@ -76,7 +76,7 @@ ast_type_t check_is_func_decl(tok_buf_t* tokbuf, tok_buf_t* cache) {
         tok_t* tok = peek_tok(tokbuf);
         pop_tok(tokbuf);
         if (cache->size >= cache->cap - 1) {
-            error("function parameter list too long");
+            LOG_ERROR("function parameter list too long");
         }
         cache->buf[cache->size++] = *tok;
         switch (tok->type) {
@@ -100,7 +100,7 @@ ast_type_t check_is_func_decl(tok_buf_t* tokbuf, tok_buf_t* cache) {
             return NT_FUNC;
             break;
         default:
-            error("function define or decl need '{' or ';' but you don't got");
+            LOG_ERROR("function define or decl need '{' or ';' but you don't got");
     }
 }
 
@@ -114,14 +114,14 @@ static ast_node_t* new_ast_node_funcdecl(ast_node_t* ret, ast_node_t* name) {
 }
 
 void parse_func(parser_t* parser) {
-    tok_buf_t* tokbuf = &(parser->tokbuf);
+    tok_stream_t* tokbuf = &(parser->tokbuf);
     flush_peek_tok(tokbuf);
     ast_node_t* ret_node = parse_type(parser);
     ast_node_t* name_node = expect_pop_ident(tokbuf);
     const char* func_name = name_node->syms.tok.val.str;
     ast_node_t* decl = new_ast_node_funcdecl(ret_node, name_node);
 
-    tok_buf_t cache;
+    tok_stream_t cache;
     init_tokbuf(&cache, NULL, NULL);
     cache.cap = FUNC_PARAM_CACHE_SIZE;
     tok_t buf[FUNC_PARAM_CACHE_SIZE];
@@ -132,12 +132,12 @@ void parse_func(parser_t* parser) {
     ast_node_t* prev = symtab_add_symbol(parser->symtab, func_name, decl, 1);
     if (prev != NULL) {
         if (prev->type != NT_DECL_FUNC) {
-            error("the symbol duplicate old is %d, new is func", prev->type);
+            LOG_ERROR("the symbol duplicate old is %d, new is func", prev->type);
         }
         // TODO check redeclare func is match
         if (type == NT_FUNC) {
             // TODO Free decl;
-            free(decl);
+            rt._free(decl);
             decl = prev;
             goto FUNC;
         }
@@ -151,7 +151,7 @@ void parse_func(parser_t* parser) {
 FUNC:
     // 该data临时用于判断是否重复定义
     if (decl->decl_func.def != NULL) {
-        error("redefinition of function %s", func_name);
+        LOG_ERROR("redefinition of function %s", func_name);
     }
 
     ast_node_t* node = new_ast_node();

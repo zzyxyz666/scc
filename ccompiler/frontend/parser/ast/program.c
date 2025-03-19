@@ -1,5 +1,5 @@
+#include "../ast.h"
 #include "../parser.h"
-#include "ast.h"
 
 #ifndef PROG_MAX_NODE_SIZE
 #define PROG_MAX_NODE_SIZE (1024 * 4)
@@ -13,7 +13,7 @@ void parse_prog(parser_t* parser) {
      * same as
      * Program := Declaration* Definition*
      */
-    tok_buf_t *tokbuf = &(parser->tokbuf);
+    tok_stream_t *tokbuf = &(parser->tokbuf);
     parser->root = new_ast_node();
     ast_node_t* node;
     parser->root->type = NT_ROOT;

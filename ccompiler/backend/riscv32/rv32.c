@@ -1,16 +1,18 @@
 #define RISCV_VM_BUILDIN_ECALL
 #include "rv32gen.h"
 #include <stdio.h>
+#include <string.h>
 #include <assert.h>
 
 // 指令编码联合体（自动处理小端序）
 typedef union rv32code {
     uint32_t code;
-    uint8_t bytes[4];
+    u8_t bytes[4];
 } rv32code_t;
 
 #include "../../frontend/frontend.h"
-#include "../../middleend/ir.h"
+#include "../../middleend/middleend.h"
+
 typedef struct {
     int code_pos;
     int to_idx;
@@ -200,7 +202,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
                 GENCODE(XOR(REG_T0, REG_T1, REG_T2));
                 break;
             default:
-                error("ERROR gen_instr op in riscv");
+                LOG_ERROR("ERROR gen_instr op in riscv");
                 break;
             }
             offset = stack_offset(instr);
@@ -213,7 +215,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
             int fidx = block_idx(instr->data.branch.false_bblock);
             int cidx = block_idx(ctx.cur_block);
             jmp_t* jmp;
-            jmp = xmalloc(sizeof(jmp_t));
+            jmp = rt._malloc(sizeof(jmp_t));
             *jmp = (jmp_t) {
                 .base_offset = 8,
                 .code_pos = ctx.codes.size,
@@ -223,7 +225,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
             };
             vector_push(ctx.jmp, jmp);
             GENCODE(BNEZ(REG_T0, 0));
-            jmp = xmalloc(sizeof(jmp_t));
+            jmp = rt._malloc(sizeof(jmp_t));
             *jmp = (jmp_t) {
                 .base_offset = 4,
                 .code_pos = ctx.codes.size,
@@ -237,7 +239,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
         }
         case IR_NODE_JUMP: {
             int idx = block_idx(instr->data.jump.target_bblock);
-            jmp_t* jmp = xmalloc(sizeof(jmp_t));
+            jmp_t* jmp = rt._malloc(sizeof(jmp_t));
             *jmp = (jmp_t) {
                 .base_offset = 4,
                 .code_pos = ctx.codes.size,
@@ -251,7 +253,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
         }
         case IR_NODE_CALL: {
             if (instr->data.call.args.size > 8) {
-                error("can't add so much params");
+                LOG_ERROR("can't add so much params");
             }
             int param_regs[8] = {
                 REG_A0, REG_A1, REG_A2, REG_A3,
@@ -272,7 +274,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
                 goto CALL_END;
             }
             
-            jmp_t* jmp = xmalloc(sizeof(jmp_t));
+            jmp_t* jmp = rt._malloc(sizeof(jmp_t));
             *jmp = (jmp_t) {
                 .base_offset = ctx.cur_func_offset + ctx.cur_block_offset + len,
                 .code_pos = ctx.codes.size,
@@ -289,7 +291,7 @@ static int gen_instr(ir_bblock_t* block, ir_node_t* instr) {
             break;
         }
         default:
-            error("ERROR gen_instr in riscv");
+            LOG_ERROR("ERROR gen_instr in riscv");
     }
     return len;
 }
@@ -320,7 +322,7 @@ static int gen_func(ir_func_t* func) {
         REG_A4, REG_A5, REG_A6, REG_A7
     };
     if (func->params.size > 8) {
-        error("can't add so much params");
+        LOG_ERROR("can't add so much params");
     }
     for (int i = 0; i < func->params.size; i++) {
         int offset = stack_offset(vector_at(func->params, i));
@@ -362,7 +364,7 @@ static int gen_code(ir_prog_t* prog) {
 
     for (int i = 0; i < prog->extern_funcs.size; i++) {
         if (system_func(prog->extern_funcs.data[i]->name) == -1) {
-            error("func %s not defined and not a system func", prog->extern_funcs.data[i]->name);
+            LOG_ERROR("func %s not defined and not a system func", prog->extern_funcs.data[i]->name);
         }
     }
 
@@ -397,11 +399,15 @@ static int gen_code(ir_prog_t* prog) {
             return jmp_cache[i];
         }
     }
-    error("main not found");
+    LOG_ERROR("main not found");
 }
 
 int main(int argc, char** argv) {
     // gcc rv32ima_codegen.c -o rv32gen.exe
+
+    init_lib_core();
+    log_set_level(NULL, LOG_LEVEL_NOTSET);
+
     const char* infilename = "test.c";
     const char* outfilename = "flat.bin";
     if (argc >= 2) {
@@ -417,9 +423,9 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    struct ASTNode* root = frontend(infilename, in, (sread_fn)fread_s);
-    gen_ir_from_ast(root);
-    int main_pos = gen_code(&prog);
+    ast_node_t* root = frontend(infilename, in, (sread_fn)fread_s);
+    ir_prog_t* prog = gen_ir_from_ast(root);
+    int main_pos = gen_code(prog);
 
     #define CRT_CODE_SIZE 16
     rv32code_t gcodes[] = {

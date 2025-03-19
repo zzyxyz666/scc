@@ -1,5 +1,6 @@
 #include "../lexer.h"
 #include <stdio.h>
+#include <string.h>
 // gcc -g ../lexer.c ../token.c test_lexer.c -o test_lexer
 /*
 tok_tConstant {
@@ -18,9 +19,14 @@ tok_tConstant {
 int g_num;
 int g_num_arr[3];
 int main(int argc, char* argv[]) {
-    int num = 0;
+    // int num = 0;
+    // You Must Be Call
+    init_lib_core();
+    if (argc == 3 && strcmp(argv[2], "-nodebug") == 0) {
+        log_set_level(NULL, LOG_LEVEL_ALL & ~LOG_LEVEL_DEBUG);
+    }
 
-    const char* file_name = "test_lexer.c";
+    const char* file_name = "run.c";
     if (argc == 2) {
         file_name = argv[1];
     }
@@ -32,7 +38,7 @@ int main(int argc, char* argv[]) {
     printf("open file success\n");
 
     lexer_t lexer;
-    init_lexer(&lexer, "test_lexter.c", fp, (lexer_sread_fn)fread_s);
+    init_lexer(&lexer, file_name, fp, (lexer_sread_fn)fread_s);
     tok_t tok;
 
     while (1) {
@@ -40,7 +46,7 @@ int main(int argc, char* argv[]) {
         if (tok.type == TOKEN_EOF) {
             break;
         }
-        printf("line: %d, column: %d, type: %3d, typename: %s\n",
-            lexer.line, lexer.index, tok.type, get_tok_name(tok.type));
+        // printf("line: %d, column: %d, type: %3d, typename: %s\n",
+        //     lexer.line, lexer.index, tok.type, get_tok_name(tok.type));
     }
 }

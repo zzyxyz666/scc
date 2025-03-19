@@ -89,8 +89,8 @@
 # register_printers()
 
 # vector_gdb.py
-import gdb
-from gdb.printing import PrettyPrinter
+import gdb # type: ignore
+from gdb.printing import PrettyPrinter # type: ignore
 
 class VectorPrinter:
     """兼容新旧注册方式的最终方案"""

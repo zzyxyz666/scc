@@ -2,9 +2,7 @@
 #ifndef IR_CORE_H
 #define IR_CORE_H
 
-#include "../../libcore/vector.h"
-#include <stddef.h>
-#include <stdint.h>
+#include <lib/utils/ds/vector.h>
 
 // 错误码定义
 typedef enum {
@@ -26,12 +24,12 @@ typedef struct {
     union {
         struct {
             struct ir_type *base;
-            size_t len;
+            rt_size_t len;
         } arr;
         struct {
             struct ir_type *ret;
             struct ir_type **params;
-            size_t param_cnt;
+            rt_size_t param_cnt;
         } func;
     };
 } ir_type_t;
@@ -150,10 +148,5 @@ struct ir_node {
         } ret;
     } data;
 };
-
-extern ir_prog_t prog;
-struct ASTNode;
-void gen_ir_from_ast(struct ASTNode* node);
-
 
 #endif // IR_CORE_H

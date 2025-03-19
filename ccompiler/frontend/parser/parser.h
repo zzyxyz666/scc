@@ -1,20 +1,19 @@
 #ifndef __PARSER_H__
 #define __PARSER_H__
 
-#include "../frontend.h"
-
 #include "../lexer/lexer.h"
+#include "ast.h"
 typedef struct lexer lexer_t;
 typedef struct symtab symtab_t;
 #define PARSER_MAX_TOKEN_QUEUE 16
 
 typedef struct parser {
-    struct ASTNode* root;
-    struct ASTNode* cur_node;
+    ast_node_t* root;
+    ast_node_t* cur_node;
     
     lexer_t* lexer;
     symtab_t* symtab;
-    tok_buf_t tokbuf;
+    tok_stream_t tokbuf;
     tok_t TokenBuffer[PARSER_MAX_TOKEN_QUEUE];
     int err_level;
 } parser_t;

@@ -1,8 +1,10 @@
-#include "lexer/lexer.h"
-#include "parser/symtab/symtab.h"
+#include <lib/core.h>
 #include "frontend.h"
+#include "parser/symtab/symtab.h"
 
-struct ASTNode* frontend(const char* file, void* stream, sread_fn sread) {
+ast_node_t* frontend(const char* file, void* stream, sread_fn sread) {
+    init_lib_core();
+
     lexer_t lexer;
     init_lexer(&lexer, file, stream, sread);
     

@@ -31,6 +31,10 @@ void ecall_handler(struct MiniRV32IMAState *state) {
     case 10:
         fprintf(stderr, "\nexit: %d\n", a0);
         exit(a0);
+    case 11:
+        // PrintChar
+        printf("%c", a0);
+        break;
     case 93:
         fprintf(stderr, "\nmain return code: %d\n", a0);
         exit(a0);
@@ -40,7 +44,7 @@ void ecall_handler(struct MiniRV32IMAState *state) {
     case SYSCALL(1):
         // putchar
         putchar(a0);
-
+        break;
     case SYSCALL(4):
         // input int
         scanf("%d", &a0);

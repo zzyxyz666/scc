@@ -1,5 +1,6 @@
 // symtab.c
 #include "../../frontend.h"
+#include <lib/core.h>
 #include "scope.h"
 #include "symtab.h"
 
@@ -24,7 +25,7 @@ void symtab_enter_scope(symtab_t* symtab) {
 void symtab_leave_scope(symtab_t* symtab) {
     Scope * scope = symtab->cur_scope;
     if (scope == NULL) {
-        error("cannot leave NULL scope or global scope");
+        LOG_ERROR("cannot leave NULL scope or global scope");
     }
     symtab->cur_scope = symtab->cur_scope->parent;
     scope_destroy(scope);
@@ -35,7 +36,7 @@ void* symtab_add_symbol(symtab_t* symtab, const char* name, void* ast_node, int 
     void* node = scope_lookup_current(scope, name);
     if (node != NULL) {
         if (!can_duplicate) {
-            error("duplicate symbol %s", name);
+            LOG_ERROR("duplicate symbol %s", name);
         }
         return node;
     }

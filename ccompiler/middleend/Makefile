@@ -1,20 +1,23 @@
 # 编译器设置
 CC = gcc
 AR = ar
-CFLAGS = -g -Wall
+CFLAGS = -g -Wall -I../..
+
+IR_DIR = ./ir
 
 # 源文件列表
 SRCS = \
-	ir.c \
-	ir_ast.c \
-	ir_lib.c \
-	ir_type.c
+	middleend.c \
+	$(IR_DIR)/ir.c \
+	$(IR_DIR)/ir_ast.c \
+	$(IR_DIR)/ir_lib.c \
+	$(IR_DIR)/ir_type.c
 
 # 生成目标文件列表
 OBJS = $(SRCS:.c=.o)
 
 # 最终目标
-TARGET = libir.a
+TARGET = libmiddleend.a
 
 all: $(TARGET)
 

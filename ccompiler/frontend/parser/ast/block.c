@@ -1,5 +1,5 @@
 
-#include "ast.h"
+#include "../ast.h"
 #include "../parser.h"
 #include "../symtab/symtab.h"
 
@@ -17,7 +17,7 @@ ast_node_t* new_ast_node_block() {
 
 ast_node_t* parse_block(parser_t* parser) {
     symtab_enter_scope(parser->symtab);
-    tok_buf_t *tokbuf = &parser->tokbuf;
+    tok_stream_t *tokbuf = &parser->tokbuf;
     flush_peek_tok(tokbuf);
     tok_type_t ttype;
     ast_node_t* node = new_ast_node_block();

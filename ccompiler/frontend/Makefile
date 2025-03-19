@@ -1,7 +1,7 @@
 # 编译器设置
 CC = gcc
 AR = ar
-CFLAGS = -g -Wall
+CFLAGS = -g -Wall -I../..
 
 # 源文件路径
 LEXER_DIR = ./lexer
@@ -15,7 +15,7 @@ SRCS = \
     $(LEXER_DIR)/lexer.c \
     $(LEXER_DIR)/token.c \
     $(PARSER_DIR)/parser.c \
-    $(AST_DIR)/ast.c \
+    $(PARSER_DIR)/ast.c \
     $(AST_DIR)/block.c \
     $(AST_DIR)/decl.c \
     $(AST_DIR)/expr.c \

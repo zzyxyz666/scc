@@ -1,8 +1,8 @@
+#include "../ast.h"
 #include "../parser.h"
-#include "ast.h"
 
 ast_node_t* parse_stmt(parser_t* parser) {
-    tok_buf_t* tokbuf = &parser->tokbuf;
+    tok_stream_t* tokbuf = &parser->tokbuf;
     flush_peek_tok(tokbuf);
     tok_type_t ttype = peek_tok_type(tokbuf);
     ast_node_t* node = new_ast_node();
@@ -66,7 +66,7 @@ ast_node_t* parse_stmt(parser_t* parser) {
         node->do_while_stmt.body = parse_stmt(parser);
         ttype = peek_tok_type(tokbuf);
         if (ttype != TOKEN_WHILE) {
-            error("expected while after do");
+            LOG_ERROR("expected while after do");
         }
         pop_tok(tokbuf);
         expect_pop_tok(tokbuf, TOKEN_L_PAREN);
@@ -83,7 +83,7 @@ ast_node_t* parse_stmt(parser_t* parser) {
         pop_tok(tokbuf);
         ttype = peek_tok_type(tokbuf);
         if (ttype != TOKEN_L_PAREN) {
-            error("expected ( after for");
+            LOG_ERROR("expected ( after for");
         }
         pop_tok(tokbuf);
 
@@ -170,7 +170,7 @@ ast_node_t* parse_stmt(parser_t* parser) {
         // find symbol table
         ttype = peek_tok_type(tokbuf);
         if (ttype != TOKEN_IDENT) {
-            error("expect identifier after goto");
+            LOG_ERROR("expect identifier after goto");
         }
         expect_pop_tok(tokbuf, TOKEN_SEMICOLON);
         // TODO filling label
@@ -211,7 +211,7 @@ ast_node_t* parse_stmt(parser_t* parser) {
     case TOKEN_CASE: {
         // TODO label switch
         pop_tok(tokbuf);
-        error("unimplemented switch label");
+        LOG_ERROR("unimplemented switch label");
         node->label_stmt.label = parse_expr(parser);
         // TODO 该表达式为const int
         expect_pop_tok(tokbuf, TOKEN_COLON);
@@ -234,7 +234,7 @@ ast_node_t* parse_stmt(parser_t* parser) {
         flush_peek_tok(tokbuf);
         ttype = peek_tok_type(tokbuf);
         if (ttype != TOKEN_SEMICOLON) {
-            error("exp must end with \";\"");
+            LOG_ERROR("exp must end with \";\"");
         }
         pop_tok(tokbuf);
         node->type = NT_STMT_EXPR;

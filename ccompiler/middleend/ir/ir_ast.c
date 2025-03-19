@@ -1,7 +1,8 @@
 #include "ir.h"
 #include "ir_lib.h"
 #include "ir_type.h"
-#include "../frontend/frontend.h"
+#include "../../frontend/frontend.h"
+#include "../../frontend/parser/ast.h"
 
 // 上下文结构，记录生成过程中的状态
 typedef struct {
@@ -10,6 +11,7 @@ typedef struct {
 } IRGenContext;
 IRGenContext ctx;
 ir_prog_t prog;
+void _gen_ir_from_ast(ast_node_t* node);
 
 static void emit_instr(ir_bblock_t* block, ir_node_t* node) {
     if (block == NULL) block = ctx.cur_block;
@@ -53,7 +55,7 @@ static ir_node_t* gen_ir_term(ast_node_t* node) {
             return call;
         }
         default: {
-            assert(0);
+            Panic("gen_ir_expr: unknown node type");
         }
     }
 }
@@ -164,10 +166,10 @@ static ir_node_t* gen_ir_expr(ast_node_t* node) {
             BINOP(IR_OP_GE); break;
         }
         case NT_AND_AND:// (expr) && (expr)
-        error("unimpliment");
+        LOG_ERROR("unimpliment");
             break;
         case NT_OR_OR:// (expr) || (expr)
-        error("unimpliment");
+        LOG_ERROR("unimpliment");
             break;
         case NT_NOT: {
             // ! (expr)
@@ -189,7 +191,7 @@ static ir_node_t* gen_ir_expr(ast_node_t* node) {
         // case NT_COND: // (expr) ? (expr) : (expr)
         default: {
             // TODO self error msg
-            error("Unsupported IR generation for AST node type %d", node->type);
+            LOG_ERROR("Unsupported IR generation for AST node type %d", node->type);
             break;
         }
     }
@@ -198,7 +200,7 @@ static ir_node_t* gen_ir_expr(ast_node_t* node) {
 }
 
 static void gen_ir_func(ast_node_t* node, ir_func_t* func) {
-    assert(node->type == NT_FUNC);
+    Assert(node->type == NT_FUNC);
     ir_bblock_t *entry = new_ir_bblock("entry");
     vector_push(func->bblocks, entry);
 
@@ -217,7 +219,7 @@ static void gen_ir_func(ast_node_t* node, ir_func_t* func) {
         decl->type = &type_i32;
         param->decl_val.data = decl;
     }
-    gen_ir_from_ast(node->func.body);
+    _gen_ir_from_ast(node->func.body);
 
     ctx = prev_ctx;
 }
@@ -248,13 +250,13 @@ void gen_ir_jmp(ast_node_t* node) {
             // true block
             vector_push(ctx.cur_func->bblocks, trueb);
             ctx.cur_block = trueb;
-            gen_ir_from_ast(node->if_stmt.if_stmt);
+            _gen_ir_from_ast(node->if_stmt.if_stmt);
             
             // else block
             if (node->if_stmt.else_stmt != NULL) {
                 vector_push(ctx.cur_func->bblocks, falseb);
                 ctx.cur_block = falseb;
-                gen_ir_from_ast(node->if_stmt.else_stmt);
+                _gen_ir_from_ast(node->if_stmt.else_stmt);
                 ir_node_t* jmp;
                 
                 ctx.cur_block = endb;
@@ -285,7 +287,7 @@ void gen_ir_jmp(ast_node_t* node) {
             // Body:
             ir_node_t* jmp;
             ctx.cur_block = bodyb;
-            gen_ir_from_ast(node->while_stmt.body);
+            _gen_ir_from_ast(node->while_stmt.body);
             NEW_IR_JMP(jmp, entryb);
             emit_instr(NULL, jmp);
 
@@ -304,7 +306,7 @@ void gen_ir_jmp(ast_node_t* node) {
 
             // Body:
             ctx.cur_block = bodyb;
-            gen_ir_from_ast(node->do_while_stmt.body);
+            _gen_ir_from_ast(node->do_while_stmt.body);
             ir_node_t* jmp;
             NEW_IR_JMP(jmp, entryb);
             emit_instr(NULL, jmp);
@@ -324,7 +326,7 @@ void gen_ir_jmp(ast_node_t* node) {
             ir_bblock_t* endb   = bblocks[2];
 
             if (node->for_stmt.init) {
-                gen_ir_from_ast(node->for_stmt.init);
+                _gen_ir_from_ast(node->for_stmt.init);
             }
             ir_node_t* entry;
             NEW_IR_JMP(entry, entryb);
@@ -342,7 +344,7 @@ void gen_ir_jmp(ast_node_t* node) {
 
             // Body:
             ctx.cur_block = bodyb;
-            gen_ir_from_ast(node->for_stmt.body);
+            _gen_ir_from_ast(node->for_stmt.body);
             if (node->for_stmt.iter) {
                 gen_ir_expr(node->for_stmt.iter);
             }
@@ -355,18 +357,21 @@ void gen_ir_jmp(ast_node_t* node) {
             break;
         }
         default:
-            error("ir jmp can't hit here");
+            LOG_ERROR("ir jmp can't hit here");
     }
 }
 
-void gen_ir_from_ast(ast_node_t* node) {
+ir_prog_t* gen_ir_from_ast(ast_node_t* root) {
+    Assert(root->type == NT_ROOT);
+    for (int i = 0; i < root->root.children.size; i ++) {
+        _gen_ir_from_ast(root->root.children.data[i]);
+    }
+    // _gen_ir_from_ast(root);
+    return &prog;
+}
+
+void _gen_ir_from_ast(ast_node_t* node) {
     switch (node->type) {
-        case NT_ROOT: {
-            for (int i = 0; i < node->root.children.size; i ++) {
-                gen_ir_from_ast(node->root.children.data[i]);
-            }
-            break;
-        }
         case NT_DECL_FUNC: {
             ir_func_t* func = new_ir_func(node->decl_func.name->syms.tok.val.str, &type_i32);
             if (node->decl_func.def == NULL) {
@@ -398,12 +403,12 @@ void gen_ir_from_ast(ast_node_t* node) {
             break;
         }
         case NT_STMT_BLOCK: {
-            gen_ir_from_ast(node->block_stmt.block);
+            _gen_ir_from_ast(node->block_stmt.block);
             break;
         }
         case NT_BLOCK: {
             for (int i = 0; i < node->block.children.size; i ++) {
-                gen_ir_from_ast(node->block.children.data[i]);
+                _gen_ir_from_ast(node->block.children.data[i]);
             }
             break;
         }
@@ -420,7 +425,7 @@ void gen_ir_from_ast(ast_node_t* node) {
             ir->type = &type_i32;
             node->decl_val.data = ir;
             if (node->decl_val.expr_stmt != NULL) {
-                gen_ir_from_ast(node->decl_val.expr_stmt);
+                _gen_ir_from_ast(node->decl_val.expr_stmt);
             }
             break;
         }
@@ -433,7 +438,7 @@ void gen_ir_from_ast(ast_node_t* node) {
         }
         default:
             // TODO: 错误处理
-            error("unknown node type");
+            LOG_ERROR("unknown node type");
             break;
     }
 }

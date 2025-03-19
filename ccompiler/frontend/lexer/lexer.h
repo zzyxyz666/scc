@@ -1,6 +1,7 @@
-#ifndef __LEXER_H__
-#define __LEXER_H__
+#ifndef __SMCC_LEXER_H__
+#define __SMCC_LEXER_H__
 
+#include <lib/core.h>
 #include "token.h"
 #ifndef LEXER_MAX_TOKEN_SIZE 
 #define LEXER_MAX_TOKEN_SIZE 63
