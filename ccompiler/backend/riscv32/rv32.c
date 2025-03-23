@@ -7,7 +7,7 @@
 // 指令编码联合体（自动处理小端序）
 typedef union rv32code {
     uint32_t code;
-    u8_t bytes[4];
+    uint8_t bytes[4];
 } rv32code_t;
 
 #include "../../frontend/frontend.h"

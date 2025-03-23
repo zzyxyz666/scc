@@ -7,18 +7,20 @@ typedef struct loc {
     const char *fname;
     int line;
     int col;
-    short len;
+    int len;
 } loc_t;
 
-typedef enum tok_type {
+typedef enum tok_basic_type {
     TK_BASIC_INVALID,     // 错误占位
     TK_BASIC_KEYWORD,     // 关键字
     TK_BASIC_OPERATOR,    // 操作符
     TK_BASIC_IDENTIFIER,  // 标识符
     TK_BASIC_LITERAL,     // 字面量
-    TK_BASIC_PUNCTUATOR,  // 标点符号
+
+    TK_BASIC_WHITESPACE,  // 空白
+    TK_BASIC_COMMENT,     // 注释
     TK_BASIC_EOF          // 结束标记
-} tok_type_t;
+} tok_basic_type_t;
 
 typedef union ctype {
     u8_t    u8;
@@ -34,10 +36,15 @@ typedef union ctype {
     iptr_t  iptr;
     uptr_t  uptr;
     void*   ptr;
+    char    ch;
+    int     i;
+
+    // MUST BE strpool ptr
+    const char* str;
 } ctype_t;
 
 typedef struct tok {
-    tok_type_t type;
+    tok_basic_type_t type;
     int sub_type;
     loc_t loc;
     ctype_t val;

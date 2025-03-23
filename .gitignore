@@ -1,0 +1,22 @@
+.vscode/
+
+# smcc compiler generated files
+*.bin
+
+# linux binary files
+*.o
+*.a
+*.so
+*.out
+
+# windows binary files
+*.obj
+*.lib
+*.dll
+*.exe
+
+# developed notes
+note.md
+
+# python
+.venv

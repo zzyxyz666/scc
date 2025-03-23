@@ -1,5 +1,5 @@
 // test_lexer.c
-#include "../../../../libcore/acutest.h"
+#include <lib/acutest.h>
 #include "../lexer.h"
 #include <string.h>
 
@@ -13,7 +13,7 @@ int test_read(void *dst_buf, int dst_size, int elem_size, int count, void *strea
 }
 
 // 测试辅助函数
-static inline void test_lexer_string(const char* input, tok_type_t expected_type) {
+static inline void test_lexer_string(const char* input, cc_tktype_t expected_type) {
     lexer_t lexer;
     tok_t token;
     

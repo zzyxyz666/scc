@@ -37,7 +37,7 @@ int peek_decl(tok_stream_t* tokbuf) {
 
 ast_node_t* parse_decl_val(parser_t* parser) {
     tok_stream_t* tokbuf = &parser->tokbuf;
-    tok_type_t ttype;
+    cc_tktype_t ttype;
     flush_peek_tok(tokbuf);
 
     ast_node_t* node;
@@ -69,7 +69,7 @@ ast_node_t* parse_decl_val(parser_t* parser) {
 ast_node_t* parse_decl(parser_t* parser) {
     tok_stream_t* tokbuf = &parser->tokbuf;
     flush_peek_tok(tokbuf);
-    tok_type_t ttype;
+    cc_tktype_t ttype;
     ast_node_t* node;
     
     if (peek_decl(tokbuf) == 0) {

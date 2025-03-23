@@ -1,5 +1,5 @@
-#ifndef __SMCC_LEXER_H__
-#define __SMCC_LEXER_H__
+#ifndef __SMCC_CC_LEXER_H__
+#define __SMCC_CC_LEXER_H__
 
 #include <lib/core.h>
 #include "token.h"
@@ -14,25 +14,25 @@ typedef int (*lexer_sread_fn)(void *dst_buf, int dst_size,
         int elem_size, int count, void *stream);
 
 typedef struct lexer {
-    int line;
-    int index;
-    // const char current_file_name[LEXER_BUFFER_SIZE+1];
+    loc_t loc;
 
-    unsigned char* cur_ptr; // 当前扫描的字符，但是还没有开始扫描
-    unsigned char* end_ptr; // 缓冲区最后一个字符的下一个位置
+    char* cur_ptr; // 当前扫描的字符，但是还没有开始扫描
+    char* end_ptr; // 缓冲区最后一个字符的下一个位置
     char buffer[LEXER_BUFFER_SIZE+1];
 
     lexer_sread_fn sread;
     void* stream;
+
+    strpool_t* strpool;
 } lexer_t;
 
 void init_lexer(lexer_t* lexer, const char* file_name, void* stream,
-    lexer_sread_fn sread);
+    lexer_sread_fn sread, strpool_t* strpool);
 
-// pure token getter it will included empty token like TOKEN_FLUSH
+// pure token getter it will included empty token like TOKEN_BLANK
 void get_token(lexer_t* lexer, tok_t* token);
 
-// get_token maybe got invalid (with parser as TOKEN_FLUSH)
+// get_token maybe got invalid (with parser as TOKEN_BLANK)
 void get_valid_token(lexer_t* lexer, tok_t* token);
 
 #endif

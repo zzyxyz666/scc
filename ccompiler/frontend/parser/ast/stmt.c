@@ -4,7 +4,7 @@
 ast_node_t* parse_stmt(parser_t* parser) {
     tok_stream_t* tokbuf = &parser->tokbuf;
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     ast_node_t* node = new_ast_node();
     switch (ttype) {
     case TOKEN_IF: {

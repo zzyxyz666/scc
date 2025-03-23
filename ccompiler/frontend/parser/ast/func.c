@@ -9,7 +9,7 @@
 // TODO 语义分析压入符号表
 static void parse_params(parser_t* parser, tok_stream_t* cache, ast_node_t* node) {
     flush_peek_tok(cache);
-    tok_type_t ttype;
+    cc_tktype_t ttype;
     ast_node_t *params = new_ast_node();
     node->decl_func.params = params;
     vector_init(params->params.params);
@@ -79,7 +79,7 @@ ast_type_t check_is_func_decl(tok_stream_t* tokbuf, tok_stream_t* cache) {
             LOG_ERROR("function parameter list too long");
         }
         cache->buf[cache->size++] = *tok;
-        switch (tok->type) {
+        switch (tok->sub_type) {
         case TOKEN_L_PAREN:
             depth++;
             break;

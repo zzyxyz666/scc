@@ -3,8 +3,8 @@
 #include "../type.h"
 
 ast_node_t* new_ast_ident_node(tok_t* tok) {
-    if (tok->type != TOKEN_IDENT) {
-        LOG_ERROR("syntax error: want identifier but got %d", tok->type);
+    if (tok->sub_type != TOKEN_IDENT) {
+        LOG_ERROR("syntax error: want identifier but got %d", tok->sub_type);
     }
     ast_node_t* node = new_ast_node();
     node->type = NT_TERM_IDENT;
@@ -24,7 +24,7 @@ ast_node_t* expect_pop_ident(tok_stream_t* tokbuf) {
 ast_node_t* parse_type(parser_t* parser) {
     tok_stream_t* tokbuf = &parser->tokbuf;
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     data_type_t dtype;
     switch(ttype) {
         case TOKEN_VOID:    dtype = TYPE_VOID; break;

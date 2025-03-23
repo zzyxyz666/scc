@@ -52,14 +52,14 @@ tok_t *peek_tok(tok_stream_t *tokbuf) {
     return &(tokbuf->buf[idx]);
 }
 
-tok_type_t peek_tok_type(tok_stream_t* tokbuf) {
-    return peek_tok(tokbuf)->type;
+cc_tktype_t peek_tok_type(tok_stream_t* tokbuf) {
+    return peek_tok(tokbuf)->sub_type;
 }
 
-int expect_pop_tok(tok_stream_t* tokbuf, tok_type_t type) {
+int expect_pop_tok(tok_stream_t* tokbuf, cc_tktype_t type) {
     flush_peek_tok(tokbuf);
     tok_t* tok = peek_tok(tokbuf);
-    if (tok->type != type) {
+    if (tok->sub_type != type) {
         LEX_ERROR("expected tok `%s` but got `%s`", get_tok_name(type), get_tok_name(tok->type));
         return 0;
     } else {
@@ -71,7 +71,7 @@ int expect_pop_tok(tok_stream_t* tokbuf, tok_type_t type) {
 // 生成字符串映射（根据需求选择#str或#name）
 static const char* token_strings[] = {
     // 普通token使用#str
-    #define X(str, tok) [tok] = #str,
+    #define X(str, basic, tok) [tok] = #str,
     TOKEN_TABLE
     #undef X
     
@@ -81,6 +81,6 @@ static const char* token_strings[] = {
     #undef X
 };
 
-const char* get_tok_name(tok_type_t type) {
+const char* get_tok_name(cc_tktype_t type) {
     return token_strings[type];
 }

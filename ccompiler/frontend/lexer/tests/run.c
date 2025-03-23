@@ -38,14 +38,18 @@ int main(int argc, char* argv[]) {
     printf("open file success\n");
 
     lexer_t lexer;
-    init_lexer(&lexer, file_name, fp, (lexer_sread_fn)fread_s);
+    strpool_t strpool;
+    init_strpool(&strpool);
+    init_lexer(&lexer, file_name, fp, (lexer_sread_fn)fread_s, &strpool);
     tok_t tok;
 
     while (1) {
         get_valid_token(&lexer, &tok);
-        if (tok.type == TOKEN_EOF) {
+        if (tok.sub_type == TOKEN_EOF) {
             break;
         }
+        LOG_DEBUG("tk type `%s` in %s:%d:%d", get_tok_name(tok.sub_type), tok.loc.fname, tok.loc.line, tok.loc.col);
+        // LOG_DEBUG("%s", tok.val.str);
         // printf("line: %d, column: %d, type: %3d, typename: %s\n",
         //     lexer.line, lexer.index, tok.type, get_tok_name(tok.type));
     }

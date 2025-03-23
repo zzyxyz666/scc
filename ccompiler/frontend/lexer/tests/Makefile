@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -g -Wall -I../../../..
+CFLAGS = -g -Wall -I../../../.. -DLEX_LOG_LEVEL=4
 SRC = ../lexer.c ../token.c
 LIB = -L../../../../lib -lcore
 

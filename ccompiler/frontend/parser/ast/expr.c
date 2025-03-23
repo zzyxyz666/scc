@@ -82,7 +82,7 @@ static ast_node_t* parse_comma(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_
 
 static ast_node_t* parse_assign(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     pop_tok(tokbuf);
     ast_node_t* node = new_ast_node();
     node->type = NT_ASSIGN;
@@ -133,7 +133,7 @@ static ast_node_t* parse_assign(tok_stream_t* tokbuf, symtab_t *symtab, ast_node
 
 static ast_node_t* parse_cmp(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     pop_tok(tokbuf);
     ast_node_t* node = new_ast_node();
     // saved left
@@ -171,7 +171,7 @@ static ast_node_t* parse_cmp(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_t*
 
 static ast_node_t* parse_cal(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_t* left) {
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     pop_tok(tokbuf);
     ast_node_t* node = new_ast_node();
     node->expr.left = left;
@@ -238,7 +238,7 @@ static ast_node_t* parse_call(tok_stream_t* tokbuf, symtab_t *symtab, ast_node_t
     vector_init(node->call.params->params.params);
     pop_tok(tokbuf); // 跳过 '('
     
-    tok_type_t ttype;
+    cc_tktype_t ttype;
     while (1) {
         flush_peek_tok(tokbuf);
         ttype = peek_tok_type(tokbuf);
@@ -330,7 +330,7 @@ static ast_node_t *parse_primary_expression(tok_stream_t* tokbuf, symtab_t *symt
     node->type = NT_TERM_VAL;
     node->syms.tok = *tok;
 
-    switch (tok->type) {
+    switch (tok->sub_type) {
     case TOKEN_INT_LITERAL:
         // node->data.data_type = TYPE_INT;
         break;
@@ -344,7 +344,7 @@ static ast_node_t *parse_primary_expression(tok_stream_t* tokbuf, symtab_t *symt
         // node->data.data_type = TYPE_POINTER;
     case TOKEN_IDENT:
         node = expect_pop_ident(tokbuf);
-        tok_type_t ttype = peek_tok_type(tokbuf);
+        cc_tktype_t ttype = peek_tok_type(tokbuf);
         if (ttype == TOKEN_L_PAREN) {
             node = parse_call(tokbuf, symtab, node);
         } else {
@@ -365,7 +365,7 @@ END:
 }
 
 static ast_node_t *parse_subexpression(tok_stream_t* tokbuf, symtab_t *symtab, enum Precedence prec) {
-    tok_type_t                  ttype;
+    cc_tktype_t                  ttype;
     struct expr_prec_table_t*   work;
     ast_node_t*                 left;
 
@@ -400,7 +400,7 @@ ast_node_t* parse_expr(parser_t* parser) {
     tok_stream_t* tokbuf = &(parser->tokbuf);
     symtab_t *symtab = parser->symtab;
     flush_peek_tok(tokbuf);
-    tok_type_t ttype = peek_tok_type(tokbuf);
+    cc_tktype_t ttype = peek_tok_type(tokbuf);
     switch (ttype) {
     case TOKEN_NOT:
     case TOKEN_AND:
