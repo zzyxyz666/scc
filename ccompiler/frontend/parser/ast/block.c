@@ -1,8 +1,6 @@
 
 #include "../ast.h"
 #include "../parser.h"
-#include "../symtab/symtab.h"
-
 
 #ifndef BLOCK_MAX_NODE
 #define BLOCK_MAX_NODE (1024)

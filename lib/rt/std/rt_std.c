@@ -13,7 +13,7 @@ const smcc_rt_t rt = {
     .fopen =  (rt_fopen_t)fopen,
     .fflush = (rt_fflush_t)fflush,
     .fclose = (rt_fclose_t)fclose,
-    .freads = (rt_freads_t)fread_s,
+    .fread = (rt_fread_t)fread,
     .fwrite = (rt_fwrite_t)fwrite,
 
     ._realloc =  (rt_realloc_t)realloc,

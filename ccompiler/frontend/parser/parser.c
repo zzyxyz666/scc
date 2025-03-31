@@ -2,7 +2,7 @@
 #include "parser.h"
 #include "type.h"
 
-void init_parser(parser_t* parser, lexer_t* lexer, symtab_t* symtab) {
+void init_parser(parser_t* parser, cc_lexer_t* lexer, symtab_t* symtab) {
     init_lib_core();
     
     parser->cur_node = NULL;

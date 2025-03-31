@@ -1,4 +1,5 @@
-.vscode/
+.*
+!.gitignore
 
 # smcc compiler generated files
 *.bin

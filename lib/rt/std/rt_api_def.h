@@ -21,7 +21,7 @@ extern rt_file_t rt_stderr;
 typedef rt_file_t   (*rt_fopen_t)(const char* file_name, const char* mode);
 typedef int     (*rt_fflush_t)(rt_file_t*file);
 typedef int     (*rt_fclose_t)(rt_file_t file);
-typedef int     (*rt_freads_t)(void * dst_buf, rt_size_t dst_size, rt_size_t elem_size, rt_size_t count, rt_file_t file);
+typedef int     (*rt_fread_t)(void * dst_buf, rt_size_t elem_size, rt_size_t count, rt_file_t file);
 typedef int     (*rt_fwrite_t)(const void * buf, rt_size_t size, rt_size_t count, rt_file_t file);
 
 typedef int     (*rt_fprintf_t)(void * file, const char *format, ...);
@@ -36,7 +36,7 @@ typedef struct smcc_rt {
     rt_fopen_t    fopen;
     rt_fflush_t   fflush;
     rt_fclose_t   fclose;
-    rt_freads_t   freads;
+    rt_fread_t    fread;
     rt_fwrite_t   fwrite;
     
     // Optional useful runtime
@@ -46,18 +46,6 @@ typedef struct smcc_rt {
 } smcc_rt_t;
 
 extern const smcc_rt_t rt;
-
-// #ifndef NULL
-// #ifdef __cplusplus
-// #ifndef _WIN64
-// #define NULL 0
-// #else
-// #define NULL 0LL
-// #endif  /* W64 */
-// #else
-// #define NULL ((void *)0)
-// #endif
-// #endif
 
 #define NULL ((void *)0)
 

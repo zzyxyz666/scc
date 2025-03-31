@@ -2,11 +2,11 @@
 
 #define INIT_HASH_TABLE_SIZE (32)
 
-void hashtable_init(hash_table_t* ht) {
+void init_hashtable(hash_table_t* ht) {
     vector_init(ht->entries);
     ht->count = 0;
     ht->tombstone_count = 0;
-    Assert(ht->key_cmp != NULL && ht->hash_func != NULL);
+    // Assert(ht->key_cmp != NULL && ht->hash_func != NULL);
 }
 
 static int next_power_of_two(int n) {
@@ -126,4 +126,15 @@ void hashtable_destory(hash_table_t* ht) {
     vector_free(ht->entries);
     ht->count = 0;
     ht->tombstone_count = 0;
+}
+
+void hashtable_foreach(hash_table_t* ht, hash_table_iter_func iter_func, void* context) {
+    for (rt_size_t i = 0; i < ht->entries.cap; i++) {
+        hash_entry_t* entry = &vector_at(ht->entries, i);
+        if (entry->state == ENTRY_ACTIVE) {
+            if (!iter_func(entry->key, entry->value, context)) {
+                break; // enable callback function terminal the iter
+            }
+        }
+    }
 }

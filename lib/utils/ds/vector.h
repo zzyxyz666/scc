@@ -15,7 +15,7 @@
     do { \
         (vec).size = 0, \
         (vec).cap = 0, \
-        (vec).data = NULL; \
+        (vec).data = 0; \
     } while(0)
 
 #define vector_push(vec, value) \

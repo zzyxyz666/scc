@@ -7,7 +7,6 @@ CFLAGS = -g -Wall -I../..
 LEXER_DIR = ./lexer
 PARSER_DIR = ./parser
 AST_DIR = ./parser/ast
-SYMTAB_DIR = ./parser/symtab
 
 # 源文件列表
 SRCS = \
@@ -23,9 +22,6 @@ SRCS = \
     $(AST_DIR)/program.c \
     $(AST_DIR)/stmt.c \
     $(AST_DIR)/term.c \
-    $(SYMTAB_DIR)/hashmap.c \
-    $(SYMTAB_DIR)/scope.c \
-    $(SYMTAB_DIR)/symtab.c \
 
 # 生成目标文件列表
 OBJS = $(SRCS:.c=.o)

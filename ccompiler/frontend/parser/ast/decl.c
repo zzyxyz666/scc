@@ -1,6 +1,5 @@
 #include "../ast.h"
 #include "../parser.h"
-#include "../symtab/symtab.h"
 
 /**
  * 0 false
@@ -49,7 +48,10 @@ ast_node_t* parse_decl_val(parser_t* parser) {
     node->decl_val.type = type_node;
     node->decl_val.name = name_node;
     node->type = NT_DECL_VAR;
-    symtab_add_symbol(parser->symtab, name_node->syms.tok.val.str, node, 0);
+
+    type_node->syms.key.uid = parser->symtab->cur_scope->uid;
+    type_node->syms.key.strp_name = name_node->syms.tok.val.str;
+    symtab_add(parser->symtab, &type_node->syms.key, node);
     
     ttype = peek_tok_type(tokbuf);
     if (ttype == TOKEN_ASSIGN) {

@@ -1,6 +1,7 @@
 #ifndef __SMCC_RT_TYPE_H__
 #define __SMCC_RT_TYPE_H__
 
+#include <stddef.h>
 #include <stdint.h>
 
 typedef int8_t      i8_t;
@@ -20,7 +21,7 @@ typedef intptr_t    iptr_t;
 typedef uintptr_t   uptr_t;
 
 typedef size_t      usz_t;
-typedef ssize_t     isz_t;
+// typedef ssize_t     isz_t;
 
 // typedef u32_t       uw_t;
 // typedef i32_t       iw_t;
