@@ -25,7 +25,7 @@ TOKBUF_DIR = $(UTILS_DIR)/tokbuf
 SRCS += \
 	$(DS_DIR)/hashtable.c \
 	$(STRPOOL_DIR)/strpool.c \
-	$(SYMTAB_DIR)/symtab.c \
+	# $(SYMTAB_DIR)/symtab.c \
 	# $(TOKBUF_DIR)/tokbuf.c
 
 # 生成目标文件列表

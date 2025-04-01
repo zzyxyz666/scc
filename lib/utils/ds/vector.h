@@ -11,6 +11,7 @@
         type *data; \
     } name \
 
+// You can't malloc at init function becase some user just need a header
 #define vector_init(vec) \
     do { \
         (vec).size = 0, \
