@@ -3,6 +3,8 @@
 
 # smcc compiler generated files
 *.bin
+.s
+.asm
 
 # linux binary files
 *.o
