@@ -52,7 +52,7 @@ static void adjust_capacity(hash_table_t* ht, int new_cap) {
     new_cap = next_power_of_two(new_cap);
     Assert(new_cap >= ht->entries.cap);
 
-    vector_header(old_entries, hash_entry_t);
+    VECTOR_HEADER(old_entries, hash_entry_t);
     old_entries.data = ht->entries.data;
     old_entries.cap = ht->entries.cap;
 

@@ -47,7 +47,7 @@ rv32_prog_t* link_rv32_prog(rv32_prog_t* progs[]) {
             if (paddr == NULL) {
                 paddr = symtab_asm_get(&symtab, rinstr->target);
                 if (paddr == NULL) {
-                    LOG_FATAL("linker: %s not found", ((symasm_entry_t*)rinstr)->name);
+                    LOG_FATAL("linker: %s not found", ((symasm_entry_t*)rinstr->target)->name);
                 }
                 addr = *paddr;
             } else {

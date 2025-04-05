@@ -7,7 +7,7 @@ int main(int argc, char** argv) {
     init_lib_core();
     log_set_level(NULL, LOG_LEVEL_ERROR | LOG_LEVEL_WARN | LOG_LEVEL_FATAL);
 
-    const char* infilename = "test.c";
+    const char* infilename = ".test.c";
     const char* outfilename = "flat.bin";
     if (argc >= 2) {
         infilename = argv[1];

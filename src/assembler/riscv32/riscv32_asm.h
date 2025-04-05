@@ -9,7 +9,7 @@ typedef struct rv32_prog {
     symtab_asm_t symtab;
     u32_t text_base_address;
     u32_t data_base_address;
-    vector_header(data, iptr_t);
+    VECTOR_HEADER(data, iptr_t);
     mcode_rv32_t mcode;
 } rv32_prog_t;
 

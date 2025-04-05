@@ -1,7 +1,7 @@
 CC = gcc
 AR = ar
 CFLAGS = -g -Wall -I../..
-MODULES = riscv32
+MODULES = . riscv32
 
 EXCLUDE = test*.c
 SRCS = $(filter-out $(EXCLUDE), $(wildcard $(addsuffix /*.c,$(MODULES))))

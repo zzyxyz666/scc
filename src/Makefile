@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -g -Wall -I..
-LIBS =  -Lccompiler -lcc -Lassembler/riscv32 -lasm -Llinker -llk -Lmcode -lmc -L../lib -lcore
-# CLFAGS += -fsanitize=address
+LIBS = -Lccompiler -lcc -Lassembler/riscv32 -lasm -Llinker -llk -Lmcode -lmc -L../lib -lcore
+CLFAGS += -fsanitize=address
 
 all: smcc
 smcc: cc asm lib mc lk

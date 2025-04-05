@@ -38,21 +38,21 @@ typedef struct ir_node ir_node_t;
 
 typedef struct ir_bblock {
     const char *label;
-    vector_header(instrs, ir_node_t*);
+    VECTOR_HEADER(instrs, ir_node_t*);
     // ir_arr_t used_by;
 } ir_bblock_t; // basic block
 
 typedef struct {
     const char *name;
     ir_type_t *type;
-    vector_header(params, ir_node_t*);
-    vector_header(bblocks, ir_bblock_t*);
+    VECTOR_HEADER(params, ir_node_t*);
+    VECTOR_HEADER(bblocks, ir_bblock_t*);
 } ir_func_t;
 
 typedef struct {
-    vector_header(global, ir_node_t*);
-    vector_header(funcs, ir_func_t*);
-    vector_header(extern_funcs, ir_func_t*);
+    VECTOR_HEADER(global, ir_node_t*);
+    VECTOR_HEADER(funcs, ir_func_t*);
+    VECTOR_HEADER(extern_funcs, ir_func_t*);
 } ir_prog_t;
 
 typedef enum ir_node_tag {
@@ -72,7 +72,7 @@ typedef enum ir_node_tag {
 struct ir_node {
     const ir_type_t* type;
     const char* name;
-    vector_header(used_by, ir_node_t*);
+    VECTOR_HEADER(used_by, ir_node_t*);
     ir_node_tag_t tag;
     union {
         struct {
@@ -141,7 +141,7 @@ struct ir_node {
         } jump;
         struct {
             ir_func_t* callee;
-            vector_header(args, ir_node_t*);
+            VECTOR_HEADER(args, ir_node_t*);
         } call;
         struct {
             ir_node_t* ret_val;

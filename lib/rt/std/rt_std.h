@@ -3,4 +3,4 @@
 
 void init_rt_std();
 
-#endif
+#endif // __SMCC_RT_STD_H__

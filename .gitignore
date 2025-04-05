@@ -1,6 +1,9 @@
 .*
 !.gitignore
 
+# doxygen generated files
+docs
+
 # smcc compiler generated files
 *.bin
 .s

@@ -12,8 +12,8 @@ typedef struct rotated_instr {
 } rotated_instr_t;
 
 typedef struct mcode_rv32 {
-    vector_header(rinstrs, rotated_instr_t);
-    vector_header(code, u8_t);
+    VECTOR_HEADER(rinstrs, rotated_instr_t);
+    VECTOR_HEADER(code, u8_t);
     int target_size;
 } mcode_rv32_t;
 
