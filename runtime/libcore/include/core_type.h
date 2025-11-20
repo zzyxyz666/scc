@@ -1,12 +1,13 @@
 #ifndef __SMCC_CORE_TYPE_H__
-#define __SMCC_CORE_TYPE_H__ 
+#define __SMCC_CORE_TYPE_H__
 
 #ifndef __SMCC_BUILTIN_TYPE__
-#include <stddef.h>
-#include <stdbool.h>
-#include <stdint.h>
 #include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
+/* clang-format off */
 typedef int8_t      i8;
 typedef int16_t     i16;
 typedef int32_t     i32;
@@ -27,6 +28,7 @@ typedef bool        cbool;
 /// void / null
 #define null        NULL
 
+/* clang-format on */
 static_assert(sizeof(cbool) == 1, "cbool size must 1");
 
 #else
@@ -60,7 +62,7 @@ typedef union core_cvalue {
 
     /* string value */
     struct {
-        char* data;
+        char *data;
         uintptr_t len;
     } cstr;
 

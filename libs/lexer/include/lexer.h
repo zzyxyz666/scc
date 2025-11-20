@@ -6,8 +6,8 @@
 #ifndef __SMCC_CC_LEXER_H__
 #define __SMCC_CC_LEXER_H__
 
-#include <libcore.h>
 #include "lexer_token.h"
+#include <libcore.h>
 
 typedef struct lexer_loc {
     const char *name;
@@ -25,11 +25,11 @@ typedef struct lexer_token {
 
 /**
  * @brief 词法分析器核心结构体
- * 
+ *
  * 封装词法分析所需的状态信息和缓冲区管理
  */
 typedef struct cc_lexer {
-    core_stream_t* stream;
+    core_stream_t *stream;
     lexer_loc_t pos;
 } smcc_lexer_t;
 
@@ -38,24 +38,24 @@ typedef struct cc_lexer {
  * @param[out] lexer 要初始化的词法分析器实例
  * @param[in] stream 输入流对象指针
  */
-void lexer_init(smcc_lexer_t* lexer, core_stream_t* stream);
+void lexer_init(smcc_lexer_t *lexer, core_stream_t *stream);
 
 /**
  * @brief 获取原始token
  * @param[in] lexer 词法分析器实例
  * @param[out] token 输出token存储位置
- * 
+ *
  * 此函数会返回所有类型的token，包括空白符等无效token
  */
-void lexer_get_token(smcc_lexer_t* lexer, lexer_tok_t* token);
+void lexer_get_token(smcc_lexer_t *lexer, lexer_tok_t *token);
 
 /**
  * @brief 获取有效token
  * @param[in] lexer 词法分析器实例
  * @param[out] token 输出token存储位置
- * 
+ *
  * 此函数会自动跳过空白符等无效token，返回对语法分析有意义的token
  */
-void lexer_get_valid_token(smcc_lexer_t* lexer, lexer_tok_t* token);
+void lexer_get_valid_token(smcc_lexer_t *lexer, lexer_tok_t *token);
 
 #endif

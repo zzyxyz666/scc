@@ -10,6 +10,7 @@ typedef enum ckeyword {
 } ckeyword_t;
 
 // Using Binary Search To Fast Find Keyword
+/* clang-format off */
 #define KEYWORD_TABLE \
     X(asm           , TK_BASIC_KEYWORD  , TOKEN_ASM       , CEXT_ASM) \
     X(break         , TK_BASIC_KEYWORD  , TOKEN_BREAK     , CSTD_C89) \
@@ -105,33 +106,34 @@ typedef enum ckeyword {
     X(char_literal   , TK_BASIC_LITERAL,        TOKEN_CHAR_LITERAL      ) \
     X(string_literal , TK_BASIC_LITERAL,        TOKEN_STRING_LITERAL    ) \
     // END
+/* clang-format on */
 
 // 定义TokenType枚举
 typedef enum cc_tktype {
-    // 处理普通token
-    #define X(str, subtype, tok) tok,
+// 处理普通token
+#define X(str, subtype, tok) tok,
     TOKEN_TABLE
-    #undef X
-    
-    // 处理关键字（保持原有格式）
-    #define X(name, subtype, tok, std) tok,
-    KEYWORD_TABLE
-    #undef X
+#undef X
+
+// 处理关键字（保持原有格式）
+#define X(name, subtype, tok, std) tok,
+        KEYWORD_TABLE
+#undef X
 } token_type_t;
 
 typedef enum token_subtype {
-    TK_BASIC_INVALID,     // 错误占位
-    TK_BASIC_KEYWORD,     // 关键字
-    TK_BASIC_OPERATOR,    // 操作符
-    TK_BASIC_IDENTIFIER,  // 标识符
-    TK_BASIC_LITERAL,     // 字面量
+    TK_BASIC_INVALID,    // 错误占位
+    TK_BASIC_KEYWORD,    // 关键字
+    TK_BASIC_OPERATOR,   // 操作符
+    TK_BASIC_IDENTIFIER, // 标识符
+    TK_BASIC_LITERAL,    // 字面量
 
-    TK_BASIC_EMPTYSPACE,  // 空白
-    TK_BASIC_COMMENT,     // 注释
-    TK_BASIC_EOF          // 结束标记
+    TK_BASIC_EMPTYSPACE, // 空白
+    TK_BASIC_COMMENT,    // 注释
+    TK_BASIC_EOF         // 结束标记
 } token_subtype_t;
 
 token_subtype_t get_tok_subtype(token_type_t type);
-const char* get_tok_name(token_type_t type);
+const char *get_tok_name(token_type_t type);
 
 #endif

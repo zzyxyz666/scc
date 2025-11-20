@@ -1,13 +1,14 @@
 /**
  * @file color.h
  * @brief ANSI终端颜色控制码定义
- * 
+ *
  * 提供跨平台的终端文本颜色和样式控制支持
  */
 
 #ifndef __SMCC_TERMINAL_COLOR_H__
 #define __SMCC_TERMINAL_COLOR_H__
 
+/* clang-format off */
 /// @name 前景色控制码
 /// @{
 #define ANSI_FG_BLACK   "\33[30m"   ///< 黑色前景
@@ -38,22 +39,23 @@
 #define ANSI_BOLD       "\33[1m"    ///< 粗体样式
 #define ANSI_NONE       "\33[0m"    ///< 重置所有样式
 /// @}
+/* clang-format on */
 
 /**
  * @def ANSI_FMT
  * @brief 安全文本格式化宏
  * @param str 目标字符串
  * @param fmt ANSI格式序列（可组合多个样式）
- * 
+ *
  * @note 当定义ANSI_FMT_DISABLE时自动禁用颜色输出
  * @code
  * printf(ANSI_FMT("Warning!", ANSI_FG_YELLOW ANSI_BOLD));
  * @endcode
  */
 #ifndef ANSI_FMT_DISABLE
-#define ANSI_FMT(str, fmt) fmt str ANSI_NONE  ///< 启用样式包裹
+#define ANSI_FMT(str, fmt) fmt str ANSI_NONE ///< 启用样式包裹
 #else
-#define ANSI_FMT(str, fmt) str                ///< 禁用样式输出
+#define ANSI_FMT(str, fmt) str ///< 禁用样式输出
 #endif
 
 #endif // __SMCC_TERMINAL_COLOR_H__

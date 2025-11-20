@@ -1,7 +1,7 @@
 /**
  * @file hashtable.h
  * @brief 开放寻址法哈希表实现
- * 
+ *
  * 提供基于向量容器的哈希表实现，支持动态扩容和墓碑机制
  */
 
@@ -9,7 +9,6 @@
 #define __SMCC_HASHTABLE_H__
 
 #include <libcore.h>
-#include "vector.h"
 
 /**
  * @enum ht_entry_state_t
@@ -24,48 +23,48 @@ typedef enum hash_table_entry_state {
 /**
  * @struct hash_entry_t
  * @brief 哈希表条目结构
- * 
+ *
  * @note key/value内存由调用者管理，哈希表不负责其生命周期
  */
 typedef struct hash_entry {
-    const void* key;        /**< 键指针（不可变） */
-    void* value;            /**< 值指针 */
-    u32 hash;            /**< 预计算的哈希值（避免重复计算） */
+    const void *key;        /**< 键指针（不可变） */
+    void *value;            /**< 值指针 */
+    u32 hash;               /**< 预计算的哈希值（避免重复计算） */
     ht_entry_state_t state; /**< 当前条目状态 */
 } hash_entry_t;
 
 /**
  * @struct hash_table_t
  * @brief 哈希表主体结构
- * 
+ *
  * 使用开放寻址法实现，采用墓碑标记处理删除操作
  */
 typedef struct hash_table {
-    VECTOR_HEADER(entries, hash_entry_t);  /**< 条目存储容器 */
-    u32 count;           /**< 有效条目数量（不含墓碑） */
-    u32 tombstone_count; /**< 墓碑条目数量 */
+    VECTOR_HEADER(entries, hash_entry_t); /**< 条目存储容器 */
+    u32 count;                            /**< 有效条目数量（不含墓碑） */
+    u32 tombstone_count;                  /**< 墓碑条目数量 */
     /**
      * @brief 哈希函数指针
      * @param key 键指针
      * @return 32位无符号哈希值
      */
-    u32 (*hash_func)(const void* key);
+    u32 (*hash_func)(const void *key);
     /**
      * @brief 键比较函数指针
      * @param key1 第一个键指针
      * @param key2 第二个键指针
      * @return 相同返回0，不同返回非0
      */
-    int(*key_cmp)(const void* key1, const void* key2);
+    int (*key_cmp)(const void *key1, const void *key2);
 } hash_table_t;
 
 /**
  * @brief 初始化哈希表结构
  * @param ht 哈希表实例指针
- * 
+ *
  * @warning 必须设置hash_func和key_cmp后才能使用
  */
-void init_hashtable(hash_table_t* ht);
+void init_hashtable(hash_table_t *ht);
 
 /**
  * @brief 插入/更新键值对
@@ -74,7 +73,7 @@ void init_hashtable(hash_table_t* ht);
  * @param value 值指针
  * @return 被替换的旧值指针（无替换返回NULL）
  */
-void* hashtable_set(hash_table_t* ht, const void* key, void* value);
+void *hashtable_set(hash_table_t *ht, const void *key, void *value);
 
 /**
  * @brief 查找键对应值
@@ -82,25 +81,25 @@ void* hashtable_set(hash_table_t* ht, const void* key, void* value);
  * @param key 查找键指针
  * @return 找到返回值指针，未找到返回NULL
  */
-void* hashtable_get(hash_table_t* ht, const void* key);
+void *hashtable_get(hash_table_t *ht, const void *key);
 
 /**
  * @brief 删除键值对
  * @param ht 哈希表实例指针
  * @param key 要删除的键指针
  * @return 被删除的值指针（不存在返回NULL）
- * 
+ *
  * @note 实际采用墓碑标记方式删除
  */
-void* hashtable_del(hash_table_t* ht, const void* key);
+void *hashtable_del(hash_table_t *ht, const void *key);
 
 /**
  * @brief 销毁哈希表
  * @param ht 哈希表实例指针
- * 
+ *
  * @note 仅释放哈希表内部内存，不会释放key/value内存
  */
-void hashtable_destory(hash_table_t* ht);
+void hashtable_destory(hash_table_t *ht);
 
 /**
  * @typedef hash_table_iter_func
@@ -110,7 +109,8 @@ void hashtable_destory(hash_table_t* ht);
  * @param context 用户上下文指针
  * @return 返回非0停止迭代
  */
-typedef int (*hash_table_iter_func)(const void* key, void* value, void* context);
+typedef int (*hash_table_iter_func)(const void *key, void *value,
+                                    void *context);
 
 /**
  * @brief 遍历哈希表所有有效条目
@@ -118,6 +118,7 @@ typedef int (*hash_table_iter_func)(const void* key, void* value, void* context)
  * @param iter_func 迭代回调函数
  * @param context 用户上下文指针
  */
-void hashtable_foreach(hash_table_t* ht, hash_table_iter_func iter_func, void* context);
+void hashtable_foreach(hash_table_t *ht, hash_table_iter_func iter_func,
+                       void *context);
 
 #endif // __SMCC_HASHTABLE_H__
