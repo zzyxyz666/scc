@@ -22,7 +22,9 @@ int g_num;
 int g_num_arr[3];
 int main(int argc, char *argv[]) {
     // int num = 0;
-    if (argc == 3 && strcmp(argv[2], "-nodebug") == 0) {
+    if (argc == 3 && strcmp(argv[2], "--debug") == 0) {
+        log_set_level(NULL, LOG_LEVEL_ALL);
+    } else {
         log_set_level(NULL, LOG_LEVEL_INFO | LOG_LEVEL_WARN | LOG_LEVEL_ERROR);
     }
 

@@ -9,8 +9,9 @@ typedef enum ckeyword {
     CEXT_ASM,
 } ckeyword_t;
 
-// Using Binary Search To Fast Find Keyword
 /* clang-format off */
+// WARNING: Using Binary Search To Fast Find Keyword
+// 你必须确保其中是按照字典序排列
 #define KEYWORD_TABLE \
     X(asm           , TK_BASIC_KEYWORD  , TOKEN_ASM       , CEXT_ASM) \
     X(break         , TK_BASIC_KEYWORD  , TOKEN_BREAK     , CSTD_C89) \

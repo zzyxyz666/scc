@@ -693,6 +693,8 @@ void lexer_get_token(smcc_lexer_t *lexer, lexer_tok_t *token) {
         //     LEX_ERROR("unsupport wide-character char literal by `L` format");
         // }
         cstring_t str = cstring_new();
+        cstring_push(&str, stream_next_char(stream));
+        lexer_next_pos(lexer);
         while (1) {
             ch = stream_peek_char(stream);
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
@@ -705,16 +707,17 @@ void lexer_get_token(smcc_lexer_t *lexer, lexer_tok_t *token) {
             break;
         }
 
-        int res = keyword_cmp((const char *)str.data, str.size - 1);
+        int res = keyword_cmp(cstring_as_cstr(&str), cstring_len(&str));
         if (res == -1) {
             token->value.cstr.data = (char *)cstring_as_cstr(&str);
             token->value.cstr.len = cstring_len(&str);
             type = TOKEN_IDENT;
-            break;
         } else {
+            cstring_free(&str);
             type = keywords[res].tok;
-            break;
         }
+        token->type = type;
+        goto END;
     default:
         LEX_ERROR("unsupport char in sourse code `%c`", ch);
         break;
