@@ -375,7 +375,6 @@ static void parse_line(smcc_lexer_t* lexer, lexer_tok_t* token) {
         lexer_next_pos(lexer);
         if (ch != line[i]) {
             LEX_WARN("Maroc does not support in lexer rather in preprocessor, it will be ignored");
-            skip_newline(lexer, token);
             goto SKIP_LINE;
         }
     }

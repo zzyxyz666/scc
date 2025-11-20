@@ -105,7 +105,7 @@ logger_t* log_get(const char* name);
  * @param[in] logger 目标日志器实例
  * @param[in] level 要设置的日志级别（可组合多个级别）
  */
-void log_set_level(logger_t* logger, log_level_t level);
+void log_set_level(logger_t* logger, int level);
 
 /**
  * @brief 设置自定义日志处理器

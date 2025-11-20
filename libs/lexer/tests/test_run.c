@@ -23,7 +23,9 @@ int g_num_arr[3];
 int main(int argc, char* argv[]) {
     // int num = 0;
     if (argc == 3 && strcmp(argv[2], "-nodebug") == 0) {
-        log_set_level(NULL, LOG_LEVEL_ALL);
+        log_set_level(NULL, LOG_LEVEL_INFO
+                            | LOG_LEVEL_WARN
+                            | LOG_LEVEL_ERROR);
     }
 
     const char* file_name = __FILE__;
@@ -63,7 +65,7 @@ int main(int argc, char* argv[]) {
     core_stream_t* stream = core_mem_stream_init(&mem_stream, buffer, fsize, false);
     Assert(stream != null);
     cstring_clear(&stream->name);
-    cstring_push_cstr(&stream->name, __FILE__, strlen(__FILE__));
+    cstring_push_cstr(&stream->name, file_name, strlen(file_name));
     lexer_init(&lexer, stream);
     lexer_tok_t tok;
 
@@ -72,7 +74,7 @@ int main(int argc, char* argv[]) {
         if (tok.type == TOKEN_EOF) {
             break;
         }
-        LOG_INFO("token `%s` at %s:%u:%u", get_tok_name(tok.type), tok.loc.name, tok.loc.line, tok.loc.column);
+        LOG_DEBUG("token `%s` at %s:%u:%u", get_tok_name(tok.type), tok.loc.name, tok.loc.line, tok.loc.column);
         Assert(tok.loc.offset <= fsize);
         // LOG_DEBUG("%s", tok.val.str);
         // printf("line: %d, column: %d, type: %3d, typename: %s\n",

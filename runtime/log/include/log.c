@@ -56,7 +56,7 @@ logger_t* log_get(const char* name) {
     return &logger_root;
 }
 
-void log_set_level(logger_t* logger, log_level_t level) {
+void log_set_level(logger_t* logger, int level) {
     if (logger) logger->level = level;
     else logger_root.level = level;
 }
