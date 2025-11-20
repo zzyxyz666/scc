@@ -1,0 +1,14 @@
+[package]
+name = "libcore"
+
+default_features = [
+    "std_impl",
+]
+features = [
+    "std_impl",
+]
+
+dependencies = [
+    # TODO define some to disable stdio for self-contained build
+    { name = "log", path = "../log" }
+]

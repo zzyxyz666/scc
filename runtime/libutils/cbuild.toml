@@ -1,0 +1,7 @@
+[package]
+name = "libutils"
+version = "0.1.0"
+
+dependencies = [
+    { name = "core", path = "../libcore" }
+]
