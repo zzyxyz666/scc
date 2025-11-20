@@ -1,0 +1,6 @@
+[package]
+name = "smcc_lex"
+
+dependencies = [
+    { name = "libcore", path = "../../runtime/libcore" },
+]
