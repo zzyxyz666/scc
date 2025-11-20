@@ -1,12 +1,18 @@
 #ifdef _MSC_VER
 #define _CRT_SECURE_NO_WARNINGS
 #endif
+
 #include <core_impl.h>
+#define __SMCC_LOG_IMPORT_SRC__
+#define log_snprintf    smcc_snprintf
+#define log_printf      smcc_printf
+#define log_exit        smcc_exit
+#include <log.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
-
 
 /* ====== 内存管理核心接口实现 ====== */
 

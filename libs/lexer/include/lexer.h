@@ -7,7 +7,6 @@
 #define __SMCC_CC_LEXER_H__
 
 #include <libcore.h>
-#include "lexer_stream.h"
 #include "lexer_token.h"
 
 typedef struct lexer_loc {
@@ -30,7 +29,7 @@ typedef struct lexer_token {
  * 封装词法分析所需的状态信息和缓冲区管理
  */
 typedef struct cc_lexer {
-    lexer_stream_t* stream;
+    core_stream_t* stream;
     lexer_loc_t pos;
 } smcc_lexer_t;
 
@@ -39,7 +38,7 @@ typedef struct cc_lexer {
  * @param[out] lexer 要初始化的词法分析器实例
  * @param[in] stream 输入流对象指针
  */
-void lexer_init(smcc_lexer_t* lexer, lexer_stream_t* stream);
+void lexer_init(smcc_lexer_t* lexer, core_stream_t* stream);
 
 /**
  * @brief 获取原始token

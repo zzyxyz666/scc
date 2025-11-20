@@ -8,7 +8,7 @@
 
 #include "color.h"
 
-#ifndef __SMCC_LOG_NO_STD_IMPL__
+#ifdef __SMCC_LOG_USE_STD_IMPL__
 #include <stdio.h>
 #include <stdlib.h>
 #define log_snprintf snprintf
@@ -191,5 +191,9 @@ void logger_destroy(logger_t* logger);
 #define UNREACHABLE() PanicFmt("UNREACHABLE") ///< 触发致命错误（代码不可达）
 #define FIXME(str) PanicFmt("FIXME " __LOG_STR(str)) ///< 提醒开发者修改代码（触发致命错误）
 /// @}
+
+#ifdef __SMCC_LOG_IMPORT_SRC__
+#include "log.c"
+#endif
 
 #endif // __SMCC_LOG_H__

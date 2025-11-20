@@ -31,6 +31,10 @@ void log_default_handler(log_level_t level, const char* module, const char* file
     log_printf("[%s] %s:%d | %s: %s\n", 
             level_str, file, line, module, message);
 #endif
+    // for clangd warning
+    // clang-analyzer-deadcode.DeadStores
+    (void)color_code;
+    (void)level_str;
     if (level & LOG_LEVEL_FATAL) {
         log_exit(-LOG_LEVEL_FATAL);
     }

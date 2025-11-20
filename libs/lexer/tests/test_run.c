@@ -59,11 +59,11 @@ int main(int argc, char* argv[]) {
     }
 
     smcc_lexer_t lexer;
-    lexer_mem_stream_t mem_stream = {0};
-    lexer_stream_t* stream = lexer_mem_stream_init(&mem_stream, buffer, fsize, false);
+    core_mem_stream_t mem_stream = {0};
+    core_stream_t* stream = core_mem_stream_init(&mem_stream, buffer, fsize, false);
     Assert(stream != null);
-    stream->name = __FILE__;
-    stream->name_len = strlen(__FILE__);
+    cstring_clear(&stream->name);
+    cstring_push_cstr(&stream->name, __FILE__, strlen(__FILE__));
     lexer_init(&lexer, stream);
     lexer_tok_t tok;
 
@@ -80,4 +80,6 @@ int main(int argc, char* argv[]) {
     }
 
     free(buffer);
+    LOG_INFO("Lexer is Ok...");
+    return 0;
 }

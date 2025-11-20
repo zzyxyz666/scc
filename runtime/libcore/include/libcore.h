@@ -16,5 +16,6 @@
 
 #define SMCC_ARRLEN(arr) (sizeof(arr) / sizeof(arr[0]))
 #include <core_str.h>
+#include <core_stream.h>
 
 #endif // __SMCC_CORE_H__
