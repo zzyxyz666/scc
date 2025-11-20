@@ -8,8 +8,7 @@
 #ifndef __SMCC_STRPOOL_H__
 #define __SMCC_STRPOOL_H__
 
-#include "hashtable.h"
-#include "string.h"
+#include "hashmap.h"
 #include <libcore.h>
 
 /**
@@ -19,7 +18,7 @@
  * 组合哈希表和专用内存分配器实现的高效字符串存储池
  */
 typedef struct strpool {
-    hash_table_t ht; /**< 哈希表用于快速查找已存储字符串 */
+    hashmap_t ht; /**< 哈希表用于快速查找已存储字符串 */
 } strpool_t;
 
 /**

@@ -17,22 +17,24 @@
 /** @defgroup vec_struct 数据结构定义 */
 
 /**
- * @def VEC(name, type)
+ * @def VEC(type)
  * @brief 声明向量结构体
- * @param name 结构体变量名
  * @param type 存储的数据类型
  *
  * 生成包含size/cap/data三个字段的结构体定义：
  * - size: 当前元素数量
  * - cap: 数组容量
  * - data: 存储数组指针
+ * @example
+ * VEC(char) string; <=> char[dynamic_array] string;
+ * struct people { VEC(char) name; int age; VEC(struct people) children; };
  */
-#define VEC(name, type)                                                        \
+#define VEC(type)                                                              \
     struct {                                                                   \
         usize size;                                                            \
         usize cap;                                                             \
         type *data;                                                            \
-    } name
+    }
 
 /** @defgroup vec_operations 动态数组操作宏 */
 

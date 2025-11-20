@@ -17,6 +17,15 @@ static inline u32 smcc_strhash32(const char *s) {
     return hash;
 }
 
+static inline usize smcc_strlen(const char *str) {
+    usize len = 0;
+    while (*str) {
+        len++;
+        str++;
+    }
+    return len;
+}
+
 static inline int smcc_strcmp(const char *s1, const char *s2) {
     while (*s1 && *s2 && *s1 == *s2) {
         s1++;

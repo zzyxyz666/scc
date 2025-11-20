@@ -6,9 +6,15 @@
 #include <core_mem.h>
 
 #define __SMCC_LOG_NO_STD_IMPL__
+#ifndef log_snprintf
 #define log_snprintf smcc_snprintf
+#endif
+#ifndef log_printf
 #define log_printf smcc_eprintf
+#endif
+#ifndef log_exit
 #define log_exit smcc_exit
+#endif
 #include <log.h>
 
 #define _SMCC_STR(str) #str

@@ -36,7 +36,7 @@ static inline cstring_t cstring_from_cstr(const char *s) {
     smcc_memcpy(data, s, len);
     data[len] = '\0';
 
-    return (cstring_t){.data = data, .size = len + 1, .cap = len + 1};
+    return (cstring_t){.size = len + 1, .cap = len + 1, .data = data};
 }
 
 /**
