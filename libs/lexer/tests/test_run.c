@@ -1,4 +1,5 @@
 #include <lexer.h>
+#include <lexer_log.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,6 +26,8 @@ int main(int argc, char *argv[]) {
     if (argc == 3 && strcmp(argv[2], "--debug") == 0) {
         log_set_level(NULL, LOG_LEVEL_ALL);
     } else {
+        // FIXME it is a hack lexer_logger
+        log_set_level(&__smcc_lexer_log, LOG_LEVEL_NOTSET);
         log_set_level(NULL, LOG_LEVEL_INFO | LOG_LEVEL_WARN | LOG_LEVEL_ERROR);
     }
 

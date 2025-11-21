@@ -5,8 +5,8 @@
  * 提供类型安全的动态数组容器实现，支持自动扩容和基本操作
  */
 
-#ifndef __SMCC_CORE_DARRAY_H__
-#define __SMCC_CORE_DARRAY_H__
+#ifndef __SMCC_CORE_VEC_H__
+#define __SMCC_CORE_VEC_H__
 
 #include "core_impl.h"
 #include "core_type.h"
@@ -114,4 +114,4 @@
         (vec).size = (vec).cap = 0;                                            \
     } while (0)
 
-#endif // __SMCC_CORE_DARRAY_H__
+#endif // __SMCC_CORE_VEC_H__

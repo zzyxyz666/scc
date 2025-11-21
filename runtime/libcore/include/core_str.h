@@ -1,25 +1,34 @@
-#ifndef __CORE_STR_H__
-#define __CORE_STR_H__
+#ifndef __SMCC_CORE_STR_H__
+#define __SMCC_CORE_STR_H__
 
 #include "core_impl.h"
 #include "core_log.h"
 #include "core_type.h"
 
+/**
+ * @brief 动态字符串结构体
+ * @attention 创建的字符串对象需要使用 cstring_free 释放
+ */
 typedef struct cstring {
-    usize size;
-    usize cap;
-    char *data;
+    usize size; /**< 字符串当前大小（包括结尾的'\0'）*/
+    usize cap;  /**< 分配的容量 */
+    char *data; /**< 实际存储数据的指针 */
 } cstring_t;
 
 /**
- * 创建一个新的空字符串
+ * @brief 创建一个新的空动态字符串对象
+ *
+ * @return cstring_t 初始化后的对象
  */
 static inline cstring_t cstring_new(void) {
     return (cstring_t){.data = null, .size = 0, .cap = 0};
 }
 
 /**
- * 从 C 字符串创建 Rust 风格字符串
+ * @brief 从 C 风格字符串创建一个动态字符串副本
+ *
+ * @param s 输入的 C 风格字符串
+ * @return cstring_t 新建对象，包含输入字符串的副本
  */
 static inline cstring_t cstring_from_cstr(const char *s) {
     if (s == null) {
@@ -40,7 +49,9 @@ static inline cstring_t cstring_from_cstr(const char *s) {
 }
 
 /**
- * 释放字符串资源
+ * @brief 释放动态字符串占用的内存资源
+ *
+ * @param str 要被释放的字符串指针
  */
 static inline void cstring_free(cstring_t *str) {
     if (str && str->data && str->cap != 0) {
@@ -52,7 +63,11 @@ static inline void cstring_free(cstring_t *str) {
 }
 
 /**
- * 向字符串追加内容
+ * @brief 向动态字符串末尾追加一段 C 风格字符串
+ *
+ * @param str 目标动态字符串指针
+ * @param data 要追加的 C 字符串指针
+ * @param len 要追加的 C 字符串长度
  */
 static inline void cstring_push_cstr(cstring_t *str, const char *data,
                                      usize len) {
@@ -89,28 +104,39 @@ static inline void cstring_push_cstr(cstring_t *str, const char *data,
 }
 
 /**
- * 向字符串追加单个字符
+ * @brief 向动态字符串末尾追加一个字符
+ *
+ * @param str 目标动态字符串指针
+ * @param ch 要追加的字符
  */
 static inline void cstring_push(cstring_t *str, char ch) {
     cstring_push_cstr(str, &ch, 1);
 }
 
 /**
- * 获取字符串长度
+ * @brief 获取动态字符串的实际内容长度 不包括结尾的'\0'
+ *
+ * @param str 动态字符串指针
+ * @return usize 字符串实际长度
  */
 static inline usize cstring_len(const cstring_t *str) {
     return str ? str->size - 1 : 0;
 }
 
 /**
- * 检查字符串是否为空
+ * @brief 判断动态字符串是否为空
+ *
+ * @param str 动态字符串指针
+ * @return cbool
  */
 static inline cbool cstring_is_empty(const cstring_t *str) {
     return str == null || str->size == 0;
 }
 
 /**
- * 清空字符串内容但保留分配的内存
+ * @brief 清空动态字符串内容但保留已分配的内存空间
+ *
+ * @param str 动态字符串指针
  */
 static inline void cstring_clear(cstring_t *str) {
     if (str) {
@@ -122,7 +148,10 @@ static inline void cstring_clear(cstring_t *str) {
 }
 
 /**
- * 获取 C 风格字符串
+ * @brief 将动态字符串转换为 C 风格字符串
+ *
+ * @param str 动态字符串指针
+ * @return char* 返回指向内部缓冲区的 C 风格字符串指针
  */
 static inline char *cstring_as_cstr(const cstring_t *str) {
     if (str == null || str->data == null) {
@@ -131,4 +160,4 @@ static inline char *cstring_as_cstr(const cstring_t *str) {
     return str->data;
 }
 
-#endif /* __CORE_STR_H__ */
+#endif /* __SMCC_CORE_STR_H__ */
