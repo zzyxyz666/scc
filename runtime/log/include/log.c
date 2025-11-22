@@ -67,7 +67,7 @@ void log_default_handler(log_level_t level, const char *module,
     }
 }
 
-logger_t logger_root = {
+logger_t __default_logger_root = {
     .name = "root",
     .level = LOG_LEVEL_ALL,
     .handler = log_default_handler,
@@ -79,20 +79,20 @@ void init_logger(logger_t *logger, const char *name) {
     log_set_level(logger, LOG_LEVEL_ALL);
 }
 
-logger_t *log_get(const char *name) { return &logger_root; }
+logger_t *log_get(const char *name) { return &__default_logger_root; }
 
 void log_set_level(logger_t *logger, int level) {
     if (logger)
         logger->level = level;
     else
-        logger_root.level = level;
+        __default_logger_root.level = level;
 }
 
 void log_set_handler(logger_t *logger, log_handler handler) {
     if (logger)
         logger->handler = handler;
     else
-        logger_root.handler = handler;
+        __default_logger_root.handler = handler;
 }
 
 void logger_destroy(logger_t *logger) { return; }
