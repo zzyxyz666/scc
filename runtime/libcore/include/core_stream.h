@@ -6,6 +6,7 @@
 #include "core_mem.h"
 #include "core_str.h"
 
+struct core_stream;
 typedef struct core_stream core_stream_t;
 
 #define core_stream_eof (-1)
