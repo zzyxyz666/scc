@@ -40,7 +40,6 @@ int main(int argc, char *argv[]) {
         perror("open file failed");
         return 1;
     }
-    printf("open file success\n");
 
     if (fseek(fp, 0, SEEK_END) != 0) {
         perror("fseek failed");
@@ -79,7 +78,7 @@ int main(int argc, char *argv[]) {
             break;
         }
         LOG_DEBUG("token `%s` at %s:%u:%u", get_tok_name(tok.type),
-                  tok.loc.name, tok.loc.line, tok.loc.column);
+                  tok.loc.name, tok.loc.line, tok.loc.col);
         Assert(tok.loc.offset <= fsize);
         // LOG_DEBUG("%s", tok.val.str);
         // printf("line: %d, column: %d, type: %3d, typename: %s\n",

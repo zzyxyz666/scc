@@ -2,4 +2,7 @@
 name = "smcc_lex"
 version = "0.1.0"
 
-dependencies = [{ name = "libcore", path = "../../runtime/libcore" }]
+dependencies = [
+    { name = "libcore", path = "../../runtime/libcore" },
+    { name = "smcc_lex_parser", path = "../lex_parser" },
+]

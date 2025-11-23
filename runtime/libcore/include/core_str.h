@@ -54,12 +54,15 @@ static inline cstring_t cstring_from_cstr(const char *s) {
  * @param str 要被释放的字符串指针
  */
 static inline void cstring_free(cstring_t *str) {
-    if (str && str->data && str->cap != 0) {
+    if (str == null) {
+        return;
+    }
+    if (str->data != null && str->cap != 0) {
         smcc_free(str->data);
         str->data = null;
-        str->size = 0;
-        str->cap = 0;
     }
+    str->size = 0;
+    str->cap = 0;
 }
 
 /**

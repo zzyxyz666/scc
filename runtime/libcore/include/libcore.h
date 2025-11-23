@@ -21,6 +21,7 @@
 #define SMCC_STR(str) _SMCC_STR(str)
 
 #define SMCC_ARRLEN(arr) (sizeof(arr) / sizeof(arr[0]))
+#include <core_pos.h>
 #include <core_str.h>
 #include <core_stream.h>
 #include <core_vec.h>

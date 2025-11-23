@@ -9,18 +9,10 @@
 #include "lexer_token.h"
 #include <libcore.h>
 
-typedef struct lexer_loc {
-    const char *name;
-    usize name_len;
-    usize line;
-    usize column;
-    usize offset;
-} lexer_loc_t;
-
 typedef struct lexer_token {
     token_type_t type;
     core_cvalue_t value;
-    lexer_loc_t loc;
+    core_pos_t loc;
 } lexer_tok_t;
 
 /**
@@ -30,7 +22,7 @@ typedef struct lexer_token {
  */
 typedef struct cc_lexer {
     core_stream_t *stream;
-    lexer_loc_t pos;
+    core_pos_t pos;
 } smcc_lexer_t;
 
 /**

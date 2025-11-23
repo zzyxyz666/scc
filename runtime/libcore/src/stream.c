@@ -69,9 +69,14 @@ static void free_stream(core_stream_t *_stream) {
 
 core_stream_t *core_mem_stream_init(core_mem_stream_t *stream, const char *data,
                                     usize length, cbool need_copy) {
-    if (stream == null || data == NULL || length == 0) {
+    if (stream == null || data == null) {
         LOG_ERROR("param error");
         return null;
+    }
+
+    if (length == 0) {
+        LOG_WARN("input memory is empty");
+        need_copy = false;
     }
 
     stream->owned = need_copy;

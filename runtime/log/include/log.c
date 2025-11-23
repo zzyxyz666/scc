@@ -79,7 +79,11 @@ void init_logger(logger_t *logger, const char *name) {
     log_set_level(logger, LOG_LEVEL_ALL);
 }
 
-logger_t *log_get(const char *name) { return &__default_logger_root; }
+logger_t *log_get(const char *name) {
+    // TODO for -Wunused-parameter
+    (void)name;
+    return &__default_logger_root;
+}
 
 void log_set_level(logger_t *logger, int level) {
     if (logger)
@@ -95,4 +99,8 @@ void log_set_handler(logger_t *logger, log_handler handler) {
         __default_logger_root.handler = handler;
 }
 
-void logger_destroy(logger_t *logger) { return; }
+void logger_destroy(logger_t *logger) {
+    // TODO for -Wunused-parameter
+    (void)logger;
+    return;
+}
