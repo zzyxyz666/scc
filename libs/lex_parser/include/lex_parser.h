@@ -3,6 +3,14 @@
 
 #include <libcore.h>
 
+static inline cbool lex_parse_is_endline(int ch) {
+    return ch == '\n' || ch == '\r';
+}
+
+static inline cbool lex_parse_is_whitespace(int ch) {
+    return ch == ' ' || ch == '\t';
+}
+
 int lex_parse_char(core_stream_t *input, core_pos_t *pos);
 cbool lex_parse_string(core_stream_t *input, core_pos_t *pos,
                        cstring_t *output);

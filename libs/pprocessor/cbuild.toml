@@ -1,0 +1,8 @@
+[package]
+name = "smcc_pprocesser"
+
+dependencies = [
+    { name = "libcore", path = "../../runtime/libcore" },
+    { name = "libutils", path = "../../runtime/libutils" },
+    { name = "smcc_lex_parser", path = "../lex_parser" },
+]
