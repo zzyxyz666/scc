@@ -61,9 +61,9 @@
  */
 #define vec_push(vec, value)                                                   \
     do {                                                                       \
-        if (vec.size >= vec.cap) {                                             \
-            int cap = vec.cap ? vec.cap * 2 : 4;                               \
-            void *data = __vec_realloc(vec.data, cap * sizeof(*vec.data));     \
+        if ((vec).size >= (vec).cap) {                                         \
+            int cap = (vec).cap ? (vec).cap * 2 : 4;                           \
+            void *data = __vec_realloc((vec).data, cap * sizeof(*(vec).data)); \
             if (!data) {                                                       \
                 LOG_FATAL("vector_push: realloc failed\n");                    \
             }                                                                  \
