@@ -4,9 +4,9 @@ cbool check(const char *str, usize expect, usize *output) {
     // TODO maybe have other logger
     log_set_level(&__default_logger_root, 0);
     core_pos_t pos = core_pos_init();
-    core_mem_stream_t mem_stream;
-    core_stream_t *stream =
-        core_mem_stream_init(&mem_stream, str, smcc_strlen(str), false);
+    core_mem_probe_stream_t mem_stream;
+    core_probe_stream_t *stream =
+        core_mem_probe_stream_init(&mem_stream, str, smcc_strlen(str), false);
     return lex_parse_number(stream, &pos, output);
 }
 
@@ -16,6 +16,7 @@ cbool check(const char *str, usize expect, usize *output) {
         cbool ret = check(str, expect, &_output);                              \
         TEST_CHECK(ret == true);                                               \
         TEST_CHECK(_output == expect);                                         \
+        TEST_MSG("Produced: %llu", _output);                                   \
     } while (0)
 
 #define CHECK_INVALID(str)                                                     \

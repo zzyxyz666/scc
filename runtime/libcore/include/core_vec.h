@@ -70,6 +70,7 @@
             (vec).cap = cap;                                                   \
             (vec).data = data;                                                 \
         }                                                                      \
+        Assert((vec).data != null);                                            \
         (vec).data[(vec).size++] = value;                                      \
     } while (0)
 

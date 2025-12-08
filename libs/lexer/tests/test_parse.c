@@ -8,10 +8,10 @@ static inline void test_lexer_string(const char *input,
                                      token_type_t expected_type) {
     smcc_lexer_t lexer;
     lexer_tok_t token;
-    core_mem_stream_t stream;
+    core_mem_probe_stream_t stream;
 
-    lexer_init(&lexer,
-               core_mem_stream_init(&stream, input, strlen(input), false));
+    lexer_init(&lexer, core_mem_probe_stream_init(&stream, input, strlen(input),
+                                                  false));
     lexer_get_token(&lexer, &token);
 
     TEST_CHECK(token.type == expected_type);
