@@ -68,7 +68,7 @@ int main(int argc, char *argv[]) {
         core_mem_probe_stream_init(&mem_stream, buffer, fsize, false);
     Assert(stream != null);
     cstring_clear(&stream->name);
-    cstring_push_cstr(&stream->name, file_name, strlen(file_name));
+    cstring_append_cstr(&stream->name, file_name, strlen(file_name));
     lexer_init(&lexer, stream);
     lexer_tok_t tok;
 

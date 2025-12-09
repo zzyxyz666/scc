@@ -46,7 +46,7 @@ struct core_probe_stream {
     cbool (*is_at_end)(core_probe_stream_t *stream);
 
     /// @brief 销毁流并释放资源
-    void (*destroy)(core_probe_stream_t *stream);
+    void (*drop)(core_probe_stream_t *stream);
 };
 
 static inline int core_probe_stream_consume(core_probe_stream_t *self) {
@@ -86,8 +86,8 @@ static inline cbool core_probe_stream_has_more(core_probe_stream_t *self) {
     return !self->is_at_end(self);
 }
 
-static inline void core_probe_stream_destroy(core_probe_stream_t *self) {
-    self->destroy(self);
+static inline void core_probe_stream_drop(core_probe_stream_t *self) {
+    self->drop(self);
 }
 
 #ifndef __SMCC_CORE_NO_MEM_PROBE_STREAM__

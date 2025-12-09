@@ -293,7 +293,7 @@ cbool lex_parse_string(core_probe_stream_t *input, core_pos_t *pos,
             if (val == -1) {
                 LOG_ERROR("Invalid escape character it is \\%c [%d]", ch, ch);
             } else {
-                cstring_push(&str, val);
+                cstring_append_ch(&str, val);
                 continue;
             }
         } else if (ch == '"') {
@@ -304,7 +304,7 @@ cbool lex_parse_string(core_probe_stream_t *input, core_pos_t *pos,
 
         core_probe_stream_consume(stream);
         core_pos_next(pos);
-        cstring_push(&str, ch);
+        cstring_append_ch(&str, ch);
     }
 
     *output = str;
@@ -419,7 +419,7 @@ cbool lex_parse_identifier(core_probe_stream_t *input, core_pos_t *pos,
     } else if (ch == '_' || (ch >= 'a' && ch <= 'z') ||
                (ch >= 'A' && ch <= 'Z')) {
         while (1) {
-            cstring_push(output, ch);
+            cstring_append_ch(output, ch);
             core_probe_stream_consume(stream);
             core_pos_next(pos);
             ch = core_probe_stream_peek(stream);
