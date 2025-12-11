@@ -5,8 +5,8 @@
  * 提供跨平台的终端文本颜色和样式控制支持
  */
 
-#ifndef __SMCC_TERMINAL_COLOR_H__
-#define __SMCC_TERMINAL_COLOR_H__
+#ifndef __SCC_TERMINAL_COLOR_H__
+#define __SCC_TERMINAL_COLOR_H__
 
 /* clang-format off */
 /// @name 前景色控制码
@@ -58,4 +58,4 @@
 #define ANSI_FMT(str, fmt) str ///< 禁用样式输出
 #endif
 
-#endif // __SMCC_TERMINAL_COLOR_H__
+#endif /* __SCC_TERMINAL_COLOR_H__ */

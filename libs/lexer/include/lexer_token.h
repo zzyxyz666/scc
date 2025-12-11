@@ -3,138 +3,138 @@
 
 #include <libcore.h>
 
-typedef enum ckeyword {
-    CSTD_C89,
-    CSTD_C99,
-    CEXT_ASM,
-} ckeyword_t;
+typedef enum scc_cstd {
+    SCC_CSTD_C89,
+    SCC_CSTD_C99,
+    SCC_CEXT_ASM,
+} scc_cstd_t;
 
 /* clang-format off */
 // WARNING: Using Binary Search To Fast Find Keyword
 // 你必须确保其中是按照字典序排列
-#define KEYWORD_TABLE \
-    X(asm           , TK_BASIC_KEYWORD  , TOKEN_ASM       , CEXT_ASM) \
-    X(break         , TK_BASIC_KEYWORD  , TOKEN_BREAK     , CSTD_C89) \
-    X(case          , TK_BASIC_KEYWORD  , TOKEN_CASE      , CSTD_C89) \
-    X(char          , TK_BASIC_KEYWORD  , TOKEN_CHAR      , CSTD_C89) \
-    X(const         , TK_BASIC_KEYWORD  , TOKEN_CONST     , CSTD_C89) \
-    X(continue      , TK_BASIC_KEYWORD  , TOKEN_CONTINUE  , CSTD_C89) \
-    X(default       , TK_BASIC_KEYWORD  , TOKEN_DEFAULT   , CSTD_C89) \
-    X(do            , TK_BASIC_KEYWORD  , TOKEN_DO        , CSTD_C89) \
-    X(double        , TK_BASIC_KEYWORD  , TOKEN_DOUBLE    , CSTD_C89) \
-    X(else          , TK_BASIC_KEYWORD  , TOKEN_ELSE      , CSTD_C89) \
-    X(enum          , TK_BASIC_KEYWORD  , TOKEN_ENUM      , CSTD_C89) \
-    X(extern        , TK_BASIC_KEYWORD  , TOKEN_EXTERN    , CSTD_C89) \
-    X(float         , TK_BASIC_KEYWORD  , TOKEN_FLOAT     , CSTD_C89) \
-    X(for           , TK_BASIC_KEYWORD  , TOKEN_FOR       , CSTD_C89) \
-    X(goto          , TK_BASIC_KEYWORD  , TOKEN_GOTO      , CSTD_C89) \
-    X(if            , TK_BASIC_KEYWORD  , TOKEN_IF        , CSTD_C89) \
-    X(inline        , TK_BASIC_KEYWORD  , TOKEN_INLINE    , CSTD_C99) \
-    X(int           , TK_BASIC_KEYWORD  , TOKEN_INT       , CSTD_C89) \
-    X(long          , TK_BASIC_KEYWORD  , TOKEN_LONG      , CSTD_C89) \
-    X(register      , TK_BASIC_KEYWORD  , TOKEN_REGISTER  , CSTD_C89) \
-    X(restrict      , TK_BASIC_KEYWORD  , TOKEN_RESTRICT  , CSTD_C99) \
-    X(return        , TK_BASIC_KEYWORD  , TOKEN_RETURN    , CSTD_C89) \
-    X(short         , TK_BASIC_KEYWORD  , TOKEN_SHORT     , CSTD_C89) \
-    X(signed        , TK_BASIC_KEYWORD  , TOKEN_SIGNED    , CSTD_C89) \
-    X(sizeof        , TK_BASIC_KEYWORD  , TOKEN_SIZEOF    , CSTD_C89) \
-    X(static        , TK_BASIC_KEYWORD  , TOKEN_STATIC    , CSTD_C89) \
-    X(struct        , TK_BASIC_KEYWORD  , TOKEN_STRUCT    , CSTD_C89) \
-    X(switch        , TK_BASIC_KEYWORD  , TOKEN_SWITCH    , CSTD_C89) \
-    X(typedef       , TK_BASIC_KEYWORD  , TOKEN_TYPEDEF   , CSTD_C89) \
-    X(union         , TK_BASIC_KEYWORD  , TOKEN_UNION     , CSTD_C89) \
-    X(unsigned      , TK_BASIC_KEYWORD  , TOKEN_UNSIGNED  , CSTD_C89) \
-    X(void          , TK_BASIC_KEYWORD  , TOKEN_VOID      , CSTD_C89) \
-    X(volatile      , TK_BASIC_KEYWORD  , TOKEN_VOLATILE  , CSTD_C89) \
-    X(while         , TK_BASIC_KEYWORD  , TOKEN_WHILE     , CSTD_C89) \
+#define SCC_CKEYWORD_TABLE \
+    X(asm           , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_ASM       , SCC_CEXT_ASM) \
+    X(break         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_BREAK     , SCC_CSTD_C89) \
+    X(case          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_CASE      , SCC_CSTD_C89) \
+    X(char          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_CHAR      , SCC_CSTD_C89) \
+    X(const         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_CONST     , SCC_CSTD_C89) \
+    X(continue      , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_CONTINUE  , SCC_CSTD_C89) \
+    X(default       , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_DEFAULT   , SCC_CSTD_C89) \
+    X(do            , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_DO        , SCC_CSTD_C89) \
+    X(double        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_DOUBLE    , SCC_CSTD_C89) \
+    X(else          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_ELSE      , SCC_CSTD_C89) \
+    X(enum          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_ENUM      , SCC_CSTD_C89) \
+    X(extern        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_EXTERN    , SCC_CSTD_C89) \
+    X(float         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_FLOAT     , SCC_CSTD_C89) \
+    X(for           , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_FOR       , SCC_CSTD_C89) \
+    X(goto          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_GOTO      , SCC_CSTD_C89) \
+    X(if            , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_IF        , SCC_CSTD_C89) \
+    X(inline        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_INLINE    , SCC_CSTD_C99) \
+    X(int           , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_INT       , SCC_CSTD_C89) \
+    X(long          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_LONG      , SCC_CSTD_C89) \
+    X(register      , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_REGISTER  , SCC_CSTD_C89) \
+    X(restrict      , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_RESTRICT  , SCC_CSTD_C99) \
+    X(return        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_RETURN    , SCC_CSTD_C89) \
+    X(short         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_SHORT     , SCC_CSTD_C89) \
+    X(signed        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_SIGNED    , SCC_CSTD_C89) \
+    X(sizeof        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_SIZEOF    , SCC_CSTD_C89) \
+    X(static        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_STATIC    , SCC_CSTD_C89) \
+    X(struct        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_STRUCT    , SCC_CSTD_C89) \
+    X(switch        , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_SWITCH    , SCC_CSTD_C89) \
+    X(typedef       , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_TYPEDEF   , SCC_CSTD_C89) \
+    X(union         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_UNION     , SCC_CSTD_C89) \
+    X(unsigned      , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_UNSIGNED  , SCC_CSTD_C89) \
+    X(void          , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_VOID      , SCC_CSTD_C89) \
+    X(volatile      , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_VOLATILE  , SCC_CSTD_C89) \
+    X(while         , SCC_TOK_SUBTYPE_KEYWORD  , SCC_TOK_WHILE     , SCC_CSTD_C89) \
     // KEYWORD_TABLE
 
-#define TOKEN_TABLE \
-    X(unknown        , TK_BASIC_INVALID,        TOKEN_UNKNOWN           ) \
-    X(EOF            , TK_BASIC_EOF,            TOKEN_EOF               ) \
-    X(blank          , TK_BASIC_EMPTYSPACE,     TOKEN_BLANK             ) \
-    X("=="           , TK_BASIC_OPERATOR,       TOKEN_EQ                ) \
-    X("="            , TK_BASIC_OPERATOR,       TOKEN_ASSIGN            ) \
-    X("++"           , TK_BASIC_OPERATOR,       TOKEN_ADD_ADD           ) \
-    X("+="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_ADD        ) \
-    X("+"            , TK_BASIC_OPERATOR,       TOKEN_ADD               ) \
-    X("--"           , TK_BASIC_OPERATOR,       TOKEN_SUB_SUB           ) \
-    X("-="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_SUB        ) \
-    X("->"           , TK_BASIC_OPERATOR,       TOKEN_DEREF             ) \
-    X("-"            , TK_BASIC_OPERATOR,       TOKEN_SUB               ) \
-    X("*="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_MUL        ) \
-    X("*"            , TK_BASIC_OPERATOR,       TOKEN_MUL               ) \
-    X("/="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_DIV        ) \
-    X("/"            , TK_BASIC_OPERATOR,       TOKEN_DIV               ) \
-    X("//"           , TK_BASIC_COMMENT ,       TOKEN_LINE_COMMENT      ) \
-    X("/* */"        , TK_BASIC_COMMENT ,       TOKEN_BLOCK_COMMENT     ) \
-    X("%="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_MOD        ) \
-    X("%"            , TK_BASIC_OPERATOR,       TOKEN_MOD               ) \
-    X("&&"           , TK_BASIC_OPERATOR,       TOKEN_AND_AND           ) \
-    X("&="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_AND        ) \
-    X("&"            , TK_BASIC_OPERATOR,       TOKEN_AND               ) \
-    X("||"           , TK_BASIC_OPERATOR,       TOKEN_OR_OR             ) \
-    X("|="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_OR         ) \
-    X("|"            , TK_BASIC_OPERATOR,       TOKEN_OR                ) \
-    X("^="           , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_XOR        ) \
-    X("^"            , TK_BASIC_OPERATOR,       TOKEN_XOR               ) \
-    X("<<="          , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_L_SH       ) \
-    X("<<"           , TK_BASIC_OPERATOR,       TOKEN_L_SH              ) \
-    X("<="           , TK_BASIC_OPERATOR,       TOKEN_LE                ) \
-    X("<"            , TK_BASIC_OPERATOR,       TOKEN_LT                ) \
-    X(">>="          , TK_BASIC_OPERATOR,       TOKEN_ASSIGN_R_SH       ) \
-    X(">>"           , TK_BASIC_OPERATOR,       TOKEN_R_SH              ) \
-    X(">="           , TK_BASIC_OPERATOR,       TOKEN_GE                ) \
-    X(">"            , TK_BASIC_OPERATOR,       TOKEN_GT                ) \
-    X("!"            , TK_BASIC_OPERATOR,       TOKEN_NOT               ) \
-    X("!="           , TK_BASIC_OPERATOR,       TOKEN_NEQ               ) \
-    X("~"            , TK_BASIC_OPERATOR,       TOKEN_BIT_NOT           ) \
-    X("["            , TK_BASIC_OPERATOR,       TOKEN_L_BRACKET         ) \
-    X("]"            , TK_BASIC_OPERATOR,       TOKEN_R_BRACKET         ) \
-    X("("            , TK_BASIC_OPERATOR,       TOKEN_L_PAREN           ) \
-    X(")"            , TK_BASIC_OPERATOR,       TOKEN_R_PAREN           ) \
-    X("{"            , TK_BASIC_OPERATOR,       TOKEN_L_BRACE           ) \
-    X("}"            , TK_BASIC_OPERATOR,       TOKEN_R_BRACE           ) \
-    X(";"            , TK_BASIC_OPERATOR,       TOKEN_SEMICOLON         ) \
-    X(","            , TK_BASIC_OPERATOR,       TOKEN_COMMA             ) \
-    X(":"            , TK_BASIC_OPERATOR,       TOKEN_COLON             ) \
-    X("."            , TK_BASIC_OPERATOR,       TOKEN_DOT               ) \
-    X("..."          , TK_BASIC_OPERATOR,       TOKEN_ELLIPSIS          ) \
-    X("?"            , TK_BASIC_OPERATOR,       TOKEN_COND              ) \
-    X(ident          , TK_BASIC_IDENTIFIER,     TOKEN_IDENT             ) \
-    X(int_literal    , TK_BASIC_LITERAL,        TOKEN_INT_LITERAL       ) \
-    X(float_literal  , TK_BASIC_LITERAL,        TOKEN_FLOAT_LITERAL     ) \
-    X(char_literal   , TK_BASIC_LITERAL,        TOKEN_CHAR_LITERAL      ) \
-    X(string_literal , TK_BASIC_LITERAL,        TOKEN_STRING_LITERAL    ) \
+#define SCC_CTOK_TABLE \
+    X(unknown        , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_UNKNOWN           ) \
+    X(EOF            , SCC_TOK_SUBTYPE_EOF,            SCC_TOK_EOF               ) \
+    X(blank          , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_BLANK             ) \
+    X("=="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_EQ                ) \
+    X("="            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN            ) \
+    X("++"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ADD_ADD           ) \
+    X("+="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_ADD        ) \
+    X("+"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ADD               ) \
+    X("--"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_SUB_SUB           ) \
+    X("-="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_SUB        ) \
+    X("->"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_DEREF             ) \
+    X("-"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_SUB               ) \
+    X("*="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_MUL        ) \
+    X("*"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_MUL               ) \
+    X("/="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_DIV        ) \
+    X("/"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_DIV               ) \
+    X("//"           , SCC_TOK_SUBTYPE_COMMENT ,       SCC_TOK_LINE_COMMENT      ) \
+    X("/* */"        , SCC_TOK_SUBTYPE_COMMENT ,       SCC_TOK_BLOCK_COMMENT     ) \
+    X("%="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_MOD        ) \
+    X("%"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_MOD               ) \
+    X("&&"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_AND_AND           ) \
+    X("&="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_AND        ) \
+    X("&"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_AND               ) \
+    X("||"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_OR_OR             ) \
+    X("|="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_OR         ) \
+    X("|"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_OR                ) \
+    X("^="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_XOR        ) \
+    X("^"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_XOR               ) \
+    X("<<="          , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_L_SH       ) \
+    X("<<"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_L_SH              ) \
+    X("<="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_LE                ) \
+    X("<"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_LT                ) \
+    X(">>="          , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN_R_SH       ) \
+    X(">>"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_R_SH              ) \
+    X(">="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_GE                ) \
+    X(">"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_GT                ) \
+    X("!"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_NOT               ) \
+    X("!="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_NEQ               ) \
+    X("~"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_BIT_NOT           ) \
+    X("["            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_L_BRACKET         ) \
+    X("]"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_R_BRACKET         ) \
+    X("("            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_L_PAREN           ) \
+    X(")"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_R_PAREN           ) \
+    X("{"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_L_BRACE           ) \
+    X("}"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_R_BRACE           ) \
+    X(";"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_SEMICOLON         ) \
+    X(","            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_COMMA             ) \
+    X(":"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_COLON             ) \
+    X("."            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_DOT               ) \
+    X("..."          , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ELLIPSIS          ) \
+    X("?"            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_COND              ) \
+    X(ident          , SCC_TOK_SUBTYPE_IDENTIFIER,     SCC_TOK_IDENT             ) \
+    X(int_literal    , SCC_TOK_SUBTYPE_LITERAL,        SCC_TOK_INT_LITERAL       ) \
+    X(float_literal  , SCC_TOK_SUBTYPE_LITERAL,        SCC_TOK_FLOAT_LITERAL     ) \
+    X(char_literal   , SCC_TOK_SUBTYPE_LITERAL,        SCC_TOK_CHAR_LITERAL      ) \
+    X(string_literal , SCC_TOK_SUBTYPE_LITERAL,        SCC_TOK_STRING_LITERAL    ) \
     // END
 /* clang-format on */
 
 // 定义TokenType枚举
-typedef enum cc_tktype {
+typedef enum scc_tok_type {
 // 处理普通token
 #define X(str, subtype, tok) tok,
-    TOKEN_TABLE
+    SCC_CTOK_TABLE
 #undef X
 
 // 处理关键字（保持原有格式）
 #define X(name, subtype, tok, std) tok,
-        KEYWORD_TABLE
+        SCC_CKEYWORD_TABLE
 #undef X
-} token_type_t;
+} scc_tok_type_t;
 
-typedef enum token_subtype {
-    TK_BASIC_INVALID,    // 错误占位
-    TK_BASIC_KEYWORD,    // 关键字
-    TK_BASIC_OPERATOR,   // 操作符
-    TK_BASIC_IDENTIFIER, // 标识符
-    TK_BASIC_LITERAL,    // 字面量
+typedef enum scc_tok_subtype {
+    SCC_TOK_SUBTYPE_INVALID,    // 错误占位
+    SCC_TOK_SUBTYPE_KEYWORD,    // 关键字
+    SCC_TOK_SUBTYPE_OPERATOR,   // 操作符
+    SCC_TOK_SUBTYPE_IDENTIFIER, // 标识符
+    SCC_TOK_SUBTYPE_LITERAL,    // 字面量
 
-    TK_BASIC_EMPTYSPACE, // 空白
-    TK_BASIC_COMMENT,    // 注释
-    TK_BASIC_EOF         // 结束标记
-} token_subtype_t;
+    SCC_TOK_SUBTYPE_EMPTYSPACE, // 空白
+    SCC_TOK_SUBTYPE_COMMENT,    // 注释
+    SCC_TOK_SUBTYPE_EOF         // 结束标记
+} scc_tok_subtype_t;
 
-token_subtype_t get_tok_subtype(token_type_t type);
-const char *get_tok_name(token_type_t type);
+scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
+const char *scc_get_tok_name(scc_tok_type_t type);
 
 #endif

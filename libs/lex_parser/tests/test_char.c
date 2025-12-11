@@ -4,10 +4,10 @@
 
 cbool check_char(const char *str, int expect, int *output) {
     log_set_level(&__default_logger_root, 0);
-    core_pos_t pos = core_pos_init();
-    core_mem_probe_stream_t mem_stream;
-    core_probe_stream_t *stream =
-        core_mem_probe_stream_init(&mem_stream, str, smcc_strlen(str), false);
+    scc_pos_t pos = scc_pos_init();
+    scc_mem_probe_stream_t mem_stream;
+    scc_probe_stream_t *stream =
+        scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
     *output = lex_parse_char(stream, &pos);
     return *output == expect;
 }

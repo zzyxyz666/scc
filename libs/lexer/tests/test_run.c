@@ -62,27 +62,28 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    smcc_lexer_t lexer;
-    core_mem_probe_stream_t mem_stream = {0};
-    core_probe_stream_t *stream =
-        core_mem_probe_stream_init(&mem_stream, buffer, fsize, false);
+    scc_lexer_t lexer;
+    scc_mem_probe_stream_t mem_stream = {0};
+    scc_probe_stream_t *stream =
+        scc_mem_probe_stream_init(&mem_stream, buffer, fsize, false);
     Assert(stream != null);
-    cstring_clear(&stream->name);
-    cstring_append_cstr(&stream->name, file_name, strlen(file_name));
-    lexer_init(&lexer, stream);
+    scc_cstring_clear(&stream->name);
+    scc_cstring_append_cstr(&stream->name, file_name, strlen(file_name));
+    scc_lexer_init(&lexer, stream);
     lexer_tok_t tok;
 
     while (1) {
-        lexer_get_valid_token(&lexer, &tok);
-        if (tok.type == TOKEN_EOF) {
+        scc_lexer_get_valid_token(&lexer, &tok);
+        if (tok.type ==  SCC_TOK_EOF) {
             break;
         }
-        LOG_DEBUG("token `%s` at %s:%u:%u", get_tok_name(tok.type),
-                  cstring_as_cstr(&tok.loc.name), tok.loc.line, tok.loc.col);
+        LOG_DEBUG("token `%s` at %s:%u:%u", scc_get_tok_name(tok.type),
+                  scc_cstring_as_cstr(&tok.loc.name), tok.loc.line,
+                  tok.loc.col);
         Assert(tok.loc.offset <= fsize);
         // LOG_DEBUG("%s", tok.val.str);
         // printf("line: %d, column: %d, type: %3d, typename: %s\n",
-        //     lexer.line, lexer.index, tok.type, get_tok_name(tok.type));
+        //     lexer.line, lexer.index, tok.type, scc_get_tok_name(tok.type));
     }
 
     free(buffer);

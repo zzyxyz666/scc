@@ -1,7 +1,7 @@
-#ifndef __SMCC_CORE_TYPE_H__
-#define __SMCC_CORE_TYPE_H__
+#ifndef __SCC_CORE_TYPE_H__
+#define __SCC_CORE_TYPE_H__
 
-#ifndef __SMCC_BUILTIN_TYPE__
+#ifndef __SCC_BUILTIN_TYPE__
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -32,25 +32,25 @@ typedef bool        cbool;
 static_assert(sizeof(cbool) == 1, "cbool size must 1");
 
 #else
-#define __smcc_i8
-#define __smcc_i16
-#define __smcc_i32
-#define __smcc_i64
-#define __smcc_u8
-#define __smcc_u16
-#define __smcc_u32
-#define __smcc_u64
-#define __smcc_f32
-#define __smcc_f64
-#define __smcc_bool
-#define __smcc_char
-#define __smcc_void
-#define __smcc_null
-#define __smcc_isize
-#define __smcc_usize
+#define __scc_i8
+#define __scc_i16
+#define __scc_i32
+#define __scc_i64
+#define __scc_u8
+#define __scc_u16
+#define __scc_u32
+#define __scc_u64
+#define __scc_f32
+#define __scc_f64
+#define __scc_bool
+#define __scc_char
+#define __scc_void
+#define __scc_null
+#define __scc_isize
+#define __scc_usize
 #endif
 
-typedef union core_cvalue {
+typedef union scc_cvalue {
     long double ld;
     double d;
     float f;
@@ -68,6 +68,6 @@ typedef union core_cvalue {
 
     /* 16 byte == 128 bit */
     char val[16];
-} core_cvalue_t;
+} scc_cvalue_t;
 
-#endif
+#endif /* __SCC_CORE_TYPE_H__ */

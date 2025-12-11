@@ -1,5 +1,4 @@
 #include <core_mem.h>
-#include <stdint.h>
 
 // 判断是否支持非对齐访问（x86/x64 支持）
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) ||            \
@@ -9,7 +8,7 @@
 #define UNALIGNED_ACCESS_ALLOWED 0
 #endif
 
-void *smcc_memcpy(void *dest, const void *restrict src, usize n) {
+void *scc_memcpy(void *dest, const void *restrict src, usize n) {
     char *d = (char *)dest;
     const char *s = (const char *)src;
 
@@ -74,7 +73,7 @@ void *smcc_memcpy(void *dest, const void *restrict src, usize n) {
     return dest;
 }
 
-void *smcc_memmove(void *dest, const void *src, usize n) {
+void *scc_memmove(void *dest, const void *src, usize n) {
     char *d = (char *)dest;
     const char *s = (const char *)src;
 
@@ -85,7 +84,7 @@ void *smcc_memmove(void *dest, const void *src, usize n) {
 
     // 内存区域无重叠或前向拷贝
     if (d < s || d >= s + n) {
-        return smcc_memcpy(d, s, n);
+        return scc_memcpy(d, s, n);
     } else {
         // 后向拷贝处理重叠情况
         d += n;
@@ -98,7 +97,7 @@ void *smcc_memmove(void *dest, const void *src, usize n) {
     return dest;
 }
 
-void *smcc_memset(void *s, int c, usize n) {
+void *scc_memset(void *s, int c, usize n) {
     unsigned char *p = (unsigned char *)s;
     unsigned char byte_val = (unsigned char)c;
 
@@ -167,7 +166,7 @@ void *smcc_memset(void *s, int c, usize n) {
     return s;
 }
 
-int smcc_memcmp(const void *s1, const void *s2, usize n) {
+int scc_memcmp(const void *s1, const void *s2, usize n) {
     const unsigned char *p1 = (const unsigned char *)s1;
     const unsigned char *p2 = (const unsigned char *)s2;
 

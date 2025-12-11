@@ -1,9 +1,11 @@
-#ifndef __SMCC_CORE_MACRO_H__
-#define __SMCC_CORE_MACRO_H__
+#ifndef __SCC_CORE_MACRO_H__
+#define __SCC_CORE_MACRO_H__
 
-#define _SMCC_STR(str) #str
-#define SMCC_STR(str) _SMCC_STR(str)
+#define _SCC_STR(str) #str
+#define SCC_STR(str) _SCC_STR(str)
 
-#define SMCC_ARRLEN(arr) (sizeof(arr) / sizeof(arr[0]))
+#define SCC_ARRLEN(arr) (sizeof(arr) / sizeof(arr[0]))
 
-#endif // __SMCC_CORE_MACRO_H__
+#define SCC_FUNC
+
+#endif // __SCC_CORE_MACRO_H__

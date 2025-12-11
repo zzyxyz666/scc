@@ -5,8 +5,8 @@
  * 提供字符串驻留（String Interning）功能，保证相同字符串的唯一性存储
  */
 
-#ifndef __SMCC_STRPOOL_H__
-#define __SMCC_STRPOOL_H__
+#ifndef __SCC_STRPOOL_H__
+#define __SCC_STRPOOL_H__
 
 #include "hashmap.h"
 #include <libcore.h>
@@ -47,4 +47,4 @@ const char *strpool_intern(strpool_t *pool, const char *str);
  */
 void strpool_destroy(strpool_t *pool);
 
-#endif // __SMCC_STRPOOL_H__
+#endif /* __SCC_STRPOOL_H__ */

@@ -5,8 +5,8 @@
  * 提供基于向量容器的哈希表实现，支持动态扩容和墓碑机制
  */
 
-#ifndef __SMCC_HASHMAP_H__
-#define __SMCC_HASHMAP_H__
+#ifndef __SCC_HASHMAP_H__
+#define __SCC_HASHMAP_H__
 
 #include <libcore.h>
 
@@ -40,9 +40,9 @@ typedef struct hashmap_entry {
  * 使用开放寻址法实现，采用墓碑标记处理删除操作
  */
 typedef struct smcc_hashmap {
-    VEC(hashmap_entry_t) entries; /**< 条目存储容器 */
-    u32 count;                    /**< 有效条目数量（不含墓碑） */
-    u32 tombstone_count;          /**< 墓碑条目数量 */
+    SCC_VEC(hashmap_entry_t) entries; /**< 条目存储容器 */
+    u32 count;                        /**< 有效条目数量（不含墓碑） */
+    u32 tombstone_count;              /**< 墓碑条目数量 */
     /**
      * @brief 哈希函数指针
      * @param key 键指针
@@ -119,4 +119,4 @@ typedef int (*hashmap_iter_fn)(const void *key, void *value, void *context);
  */
 void hashmap_foreach(hashmap_t *ht, hashmap_iter_fn iter_func, void *context);
 
-#endif // __SMCC_HASHMAP_H__
+#endif /* __SCC_HASHMAP_H__ */
