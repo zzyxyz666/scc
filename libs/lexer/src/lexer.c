@@ -105,7 +105,7 @@ static void parse_line(scc_lexer_t *lexer, lexer_tok_t *token) {
 
     for (int i = 0; i < (int)sizeof(line); i++) {
         ch = scc_probe_stream_consume(stream);
-        core_pos_next(&lexer->pos);
+        scc_pos_next(&lexer->pos);
         if (ch != line[i]) {
             LEX_WARN("Maroc does not support in lexer rather in preprocessor, "
                      "it will be ignored");
@@ -453,13 +453,13 @@ void scc_lexer_get_token(scc_lexer_t *lexer, lexer_tok_t *token) {
     goto once_char;
 triple_char:
     scc_probe_stream_consume(stream);
-    core_pos_next(&lexer->pos);
+    scc_pos_next(&lexer->pos);
 double_char:
     scc_probe_stream_consume(stream);
-    core_pos_next(&lexer->pos);
+    scc_pos_next(&lexer->pos);
 once_char:
     scc_probe_stream_consume(stream);
-    core_pos_next(&lexer->pos);
+    scc_pos_next(&lexer->pos);
     token->type = type;
 END:
     LEX_DEBUG("get token `%s` in %s:%d:%d", scc_get_tok_name(token->type),

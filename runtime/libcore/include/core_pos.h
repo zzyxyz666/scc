@@ -14,12 +14,12 @@ static inline scc_pos_t scc_pos_init() {
     return (scc_pos_t){scc_cstring_new(), 1, 1, 0};
 }
 
-static inline void core_pos_next(scc_pos_t *pos) {
+static inline void scc_pos_next(scc_pos_t *pos) {
     pos->offset++;
     pos->col++;
 }
 
-static inline void core_pos_next_line(scc_pos_t *pos) {
+static inline void scc_pos_next_line(scc_pos_t *pos) {
     pos->offset++;
     pos->line++;
     pos->col = 1;

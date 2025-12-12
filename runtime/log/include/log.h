@@ -96,16 +96,6 @@ extern logger_t __default_logger_root;
  */
 void init_logger(logger_t *logger, const char *name);
 
-// TODO log_set(); 暂未实现 日志注册
-
-/**
- * @brief 获取或创建日志器实例
- * @param[in] name 日志器名称（NULL表示获取默认日志器）
- * @return 日志器实例指针
- * @warning 若没有找到相应日志器则会返回根日志器
- */
-logger_t *log_get(const char *name);
-
 /**
  * @brief 设置日志级别
  * @param[in] logger 目标日志器实例
@@ -119,11 +109,6 @@ void log_set_level(logger_t *logger, int level);
  * @param[in] handler 自定义处理函数（NULL恢复默认处理）
  */
 void log_set_handler(logger_t *logger, log_handler handler);
-
-/**
- * @todo TODO impliment
- */
-void logger_destroy(logger_t *logger);
 
 #ifndef LOG_MAX_MAROC_BUF_SIZE
 #define LOG_MAX_MAROC_BUF_SIZE LOGGER_MAX_BUF_SIZE ///< 宏展开缓冲区尺寸
