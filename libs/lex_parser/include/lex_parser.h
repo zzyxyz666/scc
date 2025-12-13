@@ -11,7 +11,8 @@ static inline cbool scc_lex_parse_is_whitespace(int ch) {
     return ch == ' ' || ch == '\t';
 }
 
-static inline cbool scc_lex_parse_is_identifier_header(int ch) {
+// TODO identifier check is right?
+static inline cbool scc_lex_parse_is_identifier_prefix(int ch) {
     return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
 }
 

@@ -136,7 +136,13 @@ static inline void scc_cstring_append_ch(scc_cstring_t *str, char ch) {
  * @return usize 字符串实际长度
  */
 static inline usize scc_cstring_len(const scc_cstring_t *str) {
-    return str ? str->size - 1 : 0;
+    if (str == null) {
+        return 0;
+    }
+    if (str->size == 0) {
+        return 0;
+    }
+    return str->size - 1;
 }
 
 /**

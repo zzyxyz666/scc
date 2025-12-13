@@ -417,8 +417,7 @@ cbool scc_lex_parse_identifier(scc_probe_stream_t *input, scc_pos_t *pos,
 
     if (ch == scc_stream_eof) {
         LOG_WARN("Unexpected EOF at begin");
-    } else if (ch == '_' || (ch >= 'a' && ch <= 'z') ||
-               (ch >= 'A' && ch <= 'Z')) {
+    } else if (scc_lex_parse_is_identifier_prefix(ch)) {
         while (1) {
             scc_cstring_append_ch(output, ch);
             scc_probe_stream_consume(stream);

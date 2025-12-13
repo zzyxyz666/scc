@@ -104,7 +104,7 @@ typedef struct scc_mem_probe_stream {
 } scc_mem_probe_stream_t;
 
 /**
- * @brief 初始化内存探针流
+ * @brief 初始化内存探针流(由你负责scc_mem_probe_stream_t的释放)
  *
  * @param stream 流结构指针
  * @param data 数据指针
@@ -115,6 +115,16 @@ typedef struct scc_mem_probe_stream {
 scc_probe_stream_t *scc_mem_probe_stream_init(scc_mem_probe_stream_t *stream,
                                               const char *data, usize length,
                                               cbool need_copy);
+/**
+ * @brief 构造内存探针流(其中drop会自动释放内存)
+ *
+ * @param data
+ * @param length
+ * @param need_copy
+ * @return scc_probe_stream_t*
+ */
+scc_probe_stream_t *scc_mem_probe_stream_new(const char *data, usize length,
+                                             cbool need_copy);
 #endif
 
 #endif /* __SMCC_CORE_PROBE_STREAM_H__ */
