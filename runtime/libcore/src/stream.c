@@ -8,7 +8,7 @@ static int mem_probe_stream_consume(scc_probe_stream_t *_stream) {
     scc_mem_probe_stream_t *stream = (scc_mem_probe_stream_t *)_stream;
 
     if (stream->curr_pos >= stream->data_length) {
-        return core_stream_eof;
+        return scc_stream_eof;
     }
 
     unsigned char ch = stream->data[stream->curr_pos++];
@@ -24,7 +24,7 @@ static int mem_probe_stream_peek(scc_probe_stream_t *_stream) {
     scc_mem_probe_stream_t *stream = (scc_mem_probe_stream_t *)_stream;
 
     if (stream->probe_pos >= stream->data_length) {
-        return core_stream_eof;
+        return scc_stream_eof;
     }
 
     // 只查看而不移动探针位置
@@ -36,7 +36,7 @@ static int mem_probe_stream_next(scc_probe_stream_t *_stream) {
     scc_mem_probe_stream_t *stream = (scc_mem_probe_stream_t *)_stream;
 
     if (stream->probe_pos >= stream->data_length) {
-        return core_stream_eof;
+        return scc_stream_eof;
     }
 
     // 返回探针位置的字符，并将探针位置向前移动

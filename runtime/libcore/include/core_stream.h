@@ -9,7 +9,7 @@
 struct scc_probe_stream;
 typedef struct scc_probe_stream scc_probe_stream_t;
 
-#define core_stream_eof (-1)
+#define scc_stream_eof (-1)
 
 /**
  * @brief 带探针的流接口
@@ -113,8 +113,8 @@ typedef struct scc_mem_probe_stream {
  * @return core_probe_stream_t* 成功返回流指针，失败返回NULL
  */
 scc_probe_stream_t *scc_mem_probe_stream_init(scc_mem_probe_stream_t *stream,
-                                             const char *data, usize length,
-                                             cbool need_copy);
+                                              const char *data, usize length,
+                                              cbool need_copy);
 #endif
 
 #endif /* __SMCC_CORE_PROBE_STREAM_H__ */

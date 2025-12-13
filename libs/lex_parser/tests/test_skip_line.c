@@ -9,13 +9,13 @@ void check_skip_line(const char *str, const char *expect_remaining) {
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
 
-    lex_parse_skip_line(stream, &pos);
+    scc_lex_parse_skip_line(stream, &pos);
 
     // Check remaining content
     char buffer[256] = {0};
     int i = 0;
     int ch;
-    while ((ch = scc_probe_stream_consume(stream)) != core_stream_eof &&
+    while ((ch = scc_probe_stream_consume(stream)) != scc_stream_eof &&
            i < 255) {
         buffer[i++] = (char)ch;
     }

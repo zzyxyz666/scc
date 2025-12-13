@@ -7,7 +7,7 @@
 static inline void test_lexer_string(const char *input,
                                      scc_tok_type_t expected_type) {
     scc_lexer_t lexer;
-    lexer_tok_t token;
+    scc_lexer_tok_t token;
     scc_mem_probe_stream_t stream;
 
     scc_lexer_init(&lexer, scc_mem_probe_stream_init(&stream, input,

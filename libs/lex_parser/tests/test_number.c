@@ -9,7 +9,7 @@ cbool check(const char *str, usize expect, usize *output) {
     scc_mem_probe_stream_t mem_stream;
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
-    return lex_parse_number(stream, &pos, output);
+    return scc_lex_parse_number(stream, &pos, output);
 }
 
 #define CHECK_VALID(str, expect)                                               \

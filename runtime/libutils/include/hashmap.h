@@ -14,7 +14,7 @@
  * @enum hp_entry_state_t
  * @brief 哈希表条目状态标识
  */
-typedef enum scc_hashmap_entry_state {
+typedef enum scc_hashtable_entry_state {
     ENTRY_EMPTY,    /**< 空槽位（从未使用过） */
     ENTRY_ACTIVE,   /**< 有效条目（包含键值对） */
     ENTRY_TOMBSTONE /**< 墓碑标记（已删除条目） */
@@ -118,7 +118,7 @@ typedef int (*scc_hashtable_iter_fn)(const void *key, void *value,
  * @param iter_func 迭代回调函数
  * @param context 用户上下文指针
  */
-void scc_hashmap_foreach(scc_hashtable_t *ht, scc_hashtable_iter_fn iter_func,
-                         void *context);
+void scc_hashtable_foreach(scc_hashtable_t *ht, scc_hashtable_iter_fn iter_func,
+                           void *context);
 
 #endif /* __SCC_HASHMAP_H__ */

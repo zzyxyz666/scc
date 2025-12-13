@@ -8,7 +8,7 @@ cbool check_char(const char *str, int expect, int *output) {
     scc_mem_probe_stream_t mem_stream;
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
-    *output = lex_parse_char(stream, &pos);
+    *output = scc_lex_parse_char(stream, &pos);
     return *output == expect;
 }
 
@@ -22,8 +22,8 @@ cbool check_char(const char *str, int expect, int *output) {
 #define CHECK_CHAR_INVALID(str)                                                \
     do {                                                                       \
         int _output;                                                           \
-        check_char(str, core_stream_eof, &_output);                            \
-        TEST_CHECK(_output == core_stream_eof);                                \
+        check_char(str, scc_stream_eof, &_output);                             \
+        TEST_CHECK(_output == scc_stream_eof);                                 \
     } while (0)
 
 void test_simple_char(void) {

@@ -28,5 +28,5 @@ void scc_strpool_drop(scc_strpool_t *pool) { scc_hashtable_drop(&pool->ht); }
 
 void scc_strpool_foreach(scc_strpool_t *pool, scc_strpool_iter_fn iter_func,
                          void *context) {
-    scc_hashmap_foreach(&pool->ht, (scc_hashtable_iter_fn)iter_func, context);
+    scc_hashtable_foreach(&pool->ht, (scc_hashtable_iter_fn)iter_func, context);
 }

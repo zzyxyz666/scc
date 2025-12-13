@@ -142,12 +142,12 @@ void scc_hashtable_drop(scc_hashtable_t *ht) {
     ht->tombstone_count = 0;
 }
 
-void scc_hashmap_foreach(scc_hashtable_t *ht, scc_hashtable_iter_fn iter_func,
-                         void *context) {
+void scc_hashtable_foreach(scc_hashtable_t *ht, scc_hashtable_iter_fn iter_func,
+                           void *context) {
     for (usize i = 0; i < ht->entries.cap; i++) {
         scc_hashtable_entry_t *entry = &scc_vec_at(ht->entries, i);
         if (entry->state == ENTRY_ACTIVE) {
-            if (!iter_func(entry->key, entry->value, context)) {
+            if (iter_func(entry->key, entry->value, context)) {
                 break; // enable callback function terminal the iter
             }
         }

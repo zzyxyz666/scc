@@ -10,7 +10,7 @@ cbool check_identifier(const char *str, const char *expect,
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
 
-    cbool ret = lex_parse_identifier(stream, &pos, output);
+    cbool ret = scc_lex_parse_identifier(stream, &pos, output);
     if (ret && expect) {
         return strcmp(output->data, expect) == 0;
     }
