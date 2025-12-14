@@ -28,7 +28,7 @@ typedef struct if_stack_item {
 typedef struct scc_pproc {
     scc_probe_stream_t *stream; // 输出流
     scc_strpool_t strpool;      // 字符串池
-    scc_macro_table_t macro_table;
+    scc_pp_macro_table_t macro_table;
     SCC_VEC(if_stack_item_t) if_stack; // 条件编译栈
 } scc_pproc_t;
 

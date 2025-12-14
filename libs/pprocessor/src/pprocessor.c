@@ -30,9 +30,23 @@ RETRY:
                                &stream->self->macro_table);
         goto RETRY;
     } else if (scc_lex_parse_is_identifier_prefix(ch)) {
-        scc_pp_expand_macro(stream->input, &stream->self->macro_table,
-                            &stream->tmp_stream, MAX_MACRO_EXPANSION_DEPTH);
+        scc_pp_macro_table_t tmp_table;
+        scc_pp_marco_table_init(&tmp_table);
+        cbool ret = scc_pp_expand_macro(
+            stream->input, &stream->self->macro_table, &tmp_table,
+            &stream->tmp_stream, MAX_MACRO_EXPANSION_DEPTH);
+        scc_pp_macro_table_drop(&tmp_table);
+        if (ret == false) {
+            LOG_ERROR("macro_expand_error");
+        }
         goto READ_BUF;
+    } else if (scc_probe_stream_next(stream->input) == '/') {
+        ch = scc_probe_stream_peek(stream->input);
+        if (ch == '/') {
+            scc_lex_parse_skip_line(stream->input, &stream->pos);
+        } else if (ch == '*') {
+            scc_lex_parse_skip_block_comment(stream->input, &stream->pos);
+        }
     }
 
     // 非标识符字符，直接消费并返回

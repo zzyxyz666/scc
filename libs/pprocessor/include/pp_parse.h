@@ -4,8 +4,10 @@
 #include <libcore.h>
 #include <pp_macro.h>
 void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
-                            scc_macro_table_t *macros);
-cbool scc_pp_expand_macro(scc_probe_stream_t *stream, scc_macro_table_t *macros,
+                            scc_pp_macro_table_t *macros);
+cbool scc_pp_expand_macro(scc_probe_stream_t *stream,
+                          scc_pp_macro_table_t *macros,
+                          scc_pp_macro_table_t *expand_stack,
                           scc_probe_stream_t **out_stream, int depth);
 
 #endif /* __SCC_PP_PARSE_H__ */

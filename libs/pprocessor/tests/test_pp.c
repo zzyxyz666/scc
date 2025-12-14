@@ -22,7 +22,7 @@ static scc_probe_stream_t *from_file_stream(FILE *fp) {
 
     scc_mem_probe_stream_t *mem_stream = malloc(sizeof(scc_mem_probe_stream_t));
     scc_probe_stream_t *stream =
-        scc_mem_probe_stream_init(mem_stream, buffer, fsize, true);
+        scc_mem_probe_stream_init(mem_stream, buffer, read_ret, true);
     return stream;
 }
 
@@ -38,32 +38,50 @@ static void test_file(const char *name) {
     assert(fexpect != NULL);
 
     scc_pproc_t pp;
-    scc_mem_probe_stream_t stream;
     scc_probe_stream_t *output_stream =
         scc_pproc_init(&pp, from_file_stream(fsrc));
     scc_probe_stream_t *expect_stream = from_file_stream(fexpect);
+
+    fclose(fsrc);
+    fclose(fexpect);
+
     TEST_CASE(src_fname);
-    while (1) {
-        int output_ch = scc_probe_stream_consume(output_stream);
-        int expect_ch = scc_probe_stream_consume(expect_stream);
-        TEST_CHECK(output_ch == expect_ch);
-        TEST_MSG("output: %c %x, expect: %c %x", output_ch, output_ch,
-                 expect_ch, expect_ch);
-        if (output_ch != expect_ch) {
-            break;
-        }
-        if (output_ch == scc_stream_eof) {
+#define BUFFER_LEN 4096
+    int ch;
+    char expect_buffer[BUFFER_LEN];
+    char output_buffer[BUFFER_LEN];
+    usize size_produced = 0, size_expected = 0;
+    for (usize i = 0; i < BUFFER_LEN; ++i) {
+        ch = scc_probe_stream_consume(expect_stream);
+        if (ch != scc_stream_eof) {
+            expect_buffer[i] = (char)ch;
+        } else {
+            size_expected = i;
             break;
         }
     }
+    for (usize i = 0; i < BUFFER_LEN; ++i) {
+        ch = scc_probe_stream_consume(output_stream);
+        if (ch != scc_stream_eof) {
+            output_buffer[i] = (char)ch;
+        } else {
+            size_produced = i;
+            break;
+        }
+    }
+    TEST_CHECK(size_produced == size_expected &&
+               memcmp(output_buffer, expect_buffer, size_produced) == 0);
+    TEST_DUMP("Expected:", expect_buffer, size_expected);
+    TEST_DUMP("Produced:", output_buffer, size_produced);
+
     scc_pproc_drop(&pp);
 }
 
 static void test_basic(void) {
     char name[32];
     for (int i = 1; i <= 22; ++i) {
-        // snprintf(name, sizeof(name), "%02d", i);
-        // test_file(name);
+        snprintf(name, sizeof(name), "%02d", i);
+        test_file(name);
     }
 }
 
