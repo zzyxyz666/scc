@@ -79,7 +79,7 @@ void scc_lexer_init(scc_lexer_t *lexer, scc_probe_stream_t *stream) {
     lexer->stream = stream;
     lexer->pos = scc_pos_init();
     // FIXME
-    lexer->pos.name = scc_cstring_from_cstr(scc_cstring_as_cstr(&stream->name));
+    lexer->pos.name = scc_cstring_copy(&stream->name);
 }
 
 #define set_err_token(token) ((token)->type = SCC_TOK_UNKNOWN)
@@ -135,7 +135,7 @@ static void parse_line(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
     scc_lex_parse_skip_line(lexer->stream, &lexer->pos);
     token->loc.line = n;
     // FIXME memory leak
-    token->loc.name = scc_cstring_from_cstr(scc_cstring_as_cstr(&str));
+    token->loc.name = scc_cstring_copy(&str);
     scc_cstring_free(&str);
     return;
 SKIP_LINE:

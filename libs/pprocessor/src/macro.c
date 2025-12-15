@@ -9,7 +9,7 @@ scc_pp_macro_t *scc_pp_macro_new(const scc_cstring_t *name,
         return null;
     }
 
-    macro->name = scc_cstring_from_cstr(scc_cstring_as_cstr(name));
+    macro->name = scc_cstring_copy(name);
     macro->type = type;
     scc_vec_init(macro->params);
     scc_vec_init(macro->replaces);

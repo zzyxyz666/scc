@@ -20,6 +20,7 @@ typedef struct scc_cstring {
  *
  * @return cstring_t 初始化后的对象
  */
+// FIXME need using `init` beacuse it not malloc
 static inline scc_cstring_t scc_cstring_new(void) {
     return (scc_cstring_t){.data = null, .size = 0, .cap = 0};
 }
@@ -46,6 +47,10 @@ static inline scc_cstring_t scc_cstring_from_cstr(const char *s) {
     data[len] = '\0';
 
     return (scc_cstring_t){.size = len + 1, .cap = len + 1, .data = data};
+}
+
+static inline scc_cstring_t scc_cstring_copy(const scc_cstring_t *s) {
+    return scc_cstring_from_cstr(s->data);
 }
 
 /**
@@ -180,6 +185,17 @@ static inline char *scc_cstring_as_cstr(const scc_cstring_t *str) {
         return "";
     }
     return str->data;
+}
+
+static inline char *scc_cstring_move_cstr(scc_cstring_t *str) {
+    if (str == null || str->data == null) {
+        return "";
+    }
+    char *ret = str->data;
+    str->data = null;
+    str->cap = 0;
+    str->size = 0;
+    return ret;
 }
 
 #endif /* __SCC_CORE_STR_H__ */

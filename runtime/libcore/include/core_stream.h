@@ -100,7 +100,7 @@ typedef struct scc_mem_probe_stream {
     usize data_length;
     usize curr_pos;  // 当前读取位置
     usize probe_pos; // 探针位置（用于peek）
-    cbool owned;     // 是否拥有数据（需要释放）
+    cbool owned;     // 是否拥有数据（如果拥有将会自动释放）
 } scc_mem_probe_stream_t;
 
 /**
@@ -109,22 +109,22 @@ typedef struct scc_mem_probe_stream {
  * @param stream 流结构指针
  * @param data 数据指针
  * @param length 数据长度
- * @param need_copy 是否需要复制数据
+ * @param owned 是否拥有数据（如果拥有将会自动释放）
  * @return core_probe_stream_t* 成功返回流指针，失败返回NULL
  */
 scc_probe_stream_t *scc_mem_probe_stream_init(scc_mem_probe_stream_t *stream,
                                               const char *data, usize length,
-                                              cbool need_copy);
+                                              cbool owned);
 /**
  * @brief 构造内存探针流(其中drop会自动释放内存)
  *
  * @param data
  * @param length
- * @param need_copy
+ * @param owned 是否拥有数据（如果拥有将会自动释放）
  * @return scc_probe_stream_t*
  */
 scc_probe_stream_t *scc_mem_probe_stream_new(const char *data, usize length,
-                                             cbool need_copy);
+                                             cbool owned);
 #endif
 
 #endif /* __SMCC_CORE_PROBE_STREAM_H__ */

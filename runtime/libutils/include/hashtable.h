@@ -1,12 +1,12 @@
 /**
- * @file hashmap.h
+ * @file hashtable.h
  * @brief 开放寻址法哈希表实现
  *
  * 提供基于向量容器的哈希表实现，支持动态扩容和墓碑机制
  */
 
-#ifndef __SCC_HASHMAP_H__
-#define __SCC_HASHMAP_H__
+#ifndef __SCC_HASHTABLE_H__
+#define __SCC_HASHTABLE_H__
 
 #include <libcore.h>
 
@@ -121,4 +121,4 @@ typedef int (*scc_hashtable_iter_fn)(const void *key, void *value,
 void scc_hashtable_foreach(scc_hashtable_t *ht, scc_hashtable_iter_fn iter_func,
                            void *context);
 
-#endif /* __SCC_HASHMAP_H__ */
+#endif /* __SCC_HASHTABLE_H__ */

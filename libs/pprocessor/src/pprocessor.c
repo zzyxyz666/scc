@@ -9,7 +9,11 @@
 #include <pp_token.h>
 #include <pprocessor.h>
 
+#ifdef TEST_MODE
+#define MAX_MACRO_EXPANSION_DEPTH 16
+#else
 #define MAX_MACRO_EXPANSION_DEPTH 64 // 防止无限递归的最大展开深度
+#endif
 
 static int pp_stream_read_char(scc_probe_stream_t *_stream) {
     scc_pp_stream_t *stream = (scc_pp_stream_t *)_stream;
@@ -30,12 +34,9 @@ RETRY:
                                &stream->self->macro_table);
         goto RETRY;
     } else if (scc_lex_parse_is_identifier_prefix(ch)) {
-        scc_pp_macro_table_t tmp_table;
-        scc_pp_marco_table_init(&tmp_table);
-        cbool ret = scc_pp_expand_macro(
-            stream->input, &stream->self->macro_table, &tmp_table,
-            &stream->tmp_stream, MAX_MACRO_EXPANSION_DEPTH);
-        scc_pp_macro_table_drop(&tmp_table);
+        cbool ret =
+            scc_pp_expand_macro(stream->input, &stream->self->macro_table,
+                                &stream->tmp_stream, MAX_MACRO_EXPANSION_DEPTH);
         if (ret == false) {
             LOG_ERROR("macro_expand_error");
         }
