@@ -100,7 +100,7 @@ scc_pp_macro_t *scc_pp_macro_table_set(scc_pp_macro_table_t *pp,
 
 // 查找宏定义
 scc_pp_macro_t *scc_pp_macro_table_get(scc_pp_macro_table_t *pp,
-                                       scc_cstring_t *name) {
+                                       const scc_cstring_t *name) {
     return scc_hashtable_get(&pp->table, name);
 }
 

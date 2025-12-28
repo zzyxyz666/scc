@@ -4,7 +4,7 @@
 #include <pp_parse.h>
 
 static inline void scc_generate_cstr(scc_cstring_t *buff) {
-    scc_cstring_t out_buff = scc_cstring_new();
+    scc_cstring_t out_buff = scc_cstring_create();
     scc_cstring_append_ch(&out_buff, '\"');
     // TODO it is too simple
     scc_cstring_append(&out_buff, buff);
@@ -34,7 +34,7 @@ static inline void scc_generate_cstr(scc_cstring_t *buff) {
         scc_cstring_append(out_buff, &scc_vec_at(*list, font));                \
     }
 // for # ## to generator string
-static inline cbool scc_pp_expand_string_unsafe(scc_pp_macro_list_t *list,
+static inline cbool scc_pp_expand_string_unsafe(const scc_pp_macro_list_t *list,
                                                 scc_cstring_t *out_buff) {
     for (usize i = 0; i < list->size; ++i) {
         if (SCC_PP_IS_LIST_BLANK(i + 1)) {
@@ -52,7 +52,7 @@ static inline cbool scc_pp_expand_string_unsafe(scc_pp_macro_list_t *list,
             if (i < list->size) {
                 scc_generate_cstr(&scc_vec_at(*list, i));
             } else {
-                LOG_WARN("# need a valid literator");
+                LOG_ERROR("# need a valid literator");
                 break;
             }
         }
@@ -62,7 +62,7 @@ static inline cbool scc_pp_expand_string_unsafe(scc_pp_macro_list_t *list,
 }
 
 // 展开对象宏
-cbool scc_pp_expand_object_macro(scc_pp_macro_t *macro,
+cbool scc_pp_expand_object_macro(const scc_pp_macro_t *macro,
                                  scc_cstring_t *out_buff) {
     Assert(macro->type == SCC_PP_MACRO_OBJECT && macro->params.size == 0);
     Assert(scc_cstring_is_empty(out_buff) == true);
@@ -72,14 +72,14 @@ cbool scc_pp_expand_object_macro(scc_pp_macro_t *macro,
 }
 
 // 展开函数宏
-cbool scc_pp_expand_function_macro(scc_pp_macro_t *macro,
-                                   scc_pp_macro_list_t *origin_params,
+cbool scc_pp_expand_function_macro(const scc_pp_macro_t *macro,
+                                   const scc_pp_macro_list_t *origin_params,
                                    scc_pp_macro_list_t *params,
                                    scc_cstring_t *out_buff) {
     Assert(macro->type == SCC_PP_MACRO_FUNCTION);
     Assert(out_buff != null);
     Assert(scc_cstring_is_empty(out_buff) == true);
-    Assert(params->size == macro->params.size);
+    Assert(params->size == macro->params.size || params->size == 0);
 
     scc_pp_macro_list_t list;
     scc_vec_init(list);
@@ -88,11 +88,16 @@ cbool scc_pp_expand_function_macro(scc_pp_macro_t *macro,
         for (usize j = 0; j < macro->params.size; ++j) {
             if (scc_strcmp(
                     scc_cstring_as_cstr(&scc_vec_at(macro->replaces, i)),
-                    scc_cstring_as_cstr(&scc_vec_at(macro->params, j))) == 0) {
-                Assert(&scc_vec_at(*params, j) != null);
-                scc_vec_push(list, scc_cstring_copy(&scc_vec_at(*params, j)));
+                    scc_cstring_as_cstr(&scc_vec_at(macro->params, j))) != 0) {
+                continue;
+            }
+            if (params->size == 0) {
+                scc_vec_push(list, scc_cstring_from_cstr(""));
                 goto END;
             }
+            Assert(&scc_vec_at(*params, j) != null);
+            scc_vec_push(list, scc_cstring_copy(&scc_vec_at(*params, j)));
+            goto END;
         }
         scc_vec_push(list, scc_cstring_copy(&scc_vec_at(macro->replaces, i)));
     END:;
@@ -110,10 +115,10 @@ typedef struct {
     scc_pp_macro_table_t *macros;
     scc_pp_macro_table_t painted_blue; // 正在展开的宏
     int depth;
-} macro_expansion_state_t;
+} scc_expansion_ctx_t;
 
 // 进入宏展开
-static void enter_macro_expansion(macro_expansion_state_t *state,
+static void enter_macro_expansion(scc_expansion_ctx_t *state,
                                   scc_pp_macro_t *macro) {
     // 添加到活动宏集合
     scc_pp_macro_table_set(&state->painted_blue,
@@ -121,45 +126,152 @@ static void enter_macro_expansion(macro_expansion_state_t *state,
 }
 
 // 离开宏展开（开始重新扫描）
-static void leave_macro_expansion(macro_expansion_state_t *state,
+static void leave_macro_expansion(scc_expansion_ctx_t *state,
                                   scc_pp_macro_t *macro) {
     // 从活动宏移除，添加到禁用宏
     scc_pp_macro_table_remove(&state->painted_blue, &macro->name);
 }
 
 // 检查是否可以展开
-static cbool can_expand_macro(macro_expansion_state_t *state,
+static cbool can_expand_macro(scc_expansion_ctx_t *state,
                               scc_pp_macro_t *macro) {
     return scc_pp_macro_table_get(&state->painted_blue, &macro->name) == null;
 }
 
-static cbool _scc_pp_expand_macro(scc_probe_stream_t *stream,
-                                  macro_expansion_state_t *state,
-                                  scc_probe_stream_t **out_stream);
+typedef struct {
+    scc_cstring_t identifier;
+    scc_pp_macro_list_t args;
+} scc_expand_unit_t;
 
-static cbool expanded_buffer(const scc_cstring_t *in, scc_cstring_t *out,
-                             macro_expansion_state_t *state) {
-    scc_probe_stream_t *in_stream = scc_mem_probe_stream_new(
+void scc_pp_parse_expand_macro(scc_probe_stream_t *stream, scc_pos_t *pos,
+                               scc_expand_unit_t *unit) {
+    Assert(stream != null && pos != null && unit != null);
+    // TODO Assert empty unit
+    scc_cstring_init(&unit->identifier);
+    scc_vec_init(unit->args);
+    cbool ret = scc_lex_parse_identifier(stream, pos, &unit->identifier);
+    Assert(ret == true);
+    scc_probe_stream_sync(stream);
+    do {
+        if (scc_lex_parse_is_whitespace(scc_probe_stream_peek(stream))) {
+            scc_lex_parse_skip_whitespace(stream, pos);
+        }
+        if (scc_probe_stream_peek(stream) != '(') {
+            // TODO maybe error
+            // 因为没能正确表述空值
+            break;
+        }
+        // TODO maybe like f()() => maybe twice expand
+        ret = scc_pp_parse_macro_arguments(stream, &unit->args);
+        scc_probe_stream_sync(stream);
+        Assert(ret == true);
+    } while (0);
+}
+
+static cbool expand_buffer(const scc_cstring_t *in, scc_cstring_t *out,
+                           scc_expansion_ctx_t *state);
+
+static inline void args2str_append(const scc_pp_macro_list_t *args,
+                                   scc_cstring_t *out) {
+    Assert(args != null);
+    if (args->size != 0) {
+        scc_cstring_append_ch(out, '(');
+        for (usize i = 0; i < args->size; ++i) {
+            scc_cstring_append(out, &scc_vec_at(*args, i));
+            if (i != args->size - 1) {
+                scc_cstring_append_ch(out, ',');
+                scc_cstring_append_ch(out, ' ');
+            }
+        }
+        scc_cstring_append_ch(out, ')');
+    }
+}
+
+static cbool expand_macro(const scc_expand_unit_t *unit, scc_cstring_t *out,
+                          scc_expansion_ctx_t *state) {
+    scc_pp_macro_t *macro =
+        scc_pp_macro_table_get(state->macros, &unit->identifier);
+    if (macro == null) {
+        scc_cstring_append(out, &unit->identifier);
+        args2str_append(&unit->args, out);
+        return true;
+    }
+    cbool ret;
+    if (macro->type == SCC_PP_MACRO_OBJECT) {
+        if (can_expand_macro(state, macro)) {
+            ret = scc_pp_expand_object_macro(macro, out);
+            Assert(ret == true);
+            args2str_append(&unit->args, out);
+        } else {
+            scc_cstring_append(out, &macro->name);
+            args2str_append(&unit->args, out);
+            return true;
+        }
+    } else if (macro->type == SCC_PP_MACRO_FUNCTION) {
+        /**
+         * 1. 参数先展开
+         * 2. 替换后重扫描
+         * 3. 蓝色集合中不展开
+         * 4. #, ## 不展开
+         * 5. 最后的括号要检查
+         */
+
+        scc_pp_macro_list_t expanded_params;
+        scc_vec_init(expanded_params);
+        // expand params fisrt and recursive
+        for (usize i = 0; i < unit->args.size; ++i) {
+            scc_cstring_t param = scc_vec_at(unit->args, i);
+            scc_cstring_t out = scc_cstring_create();
+            expand_buffer(&param, &out, state);
+            scc_vec_push(expanded_params, out);
+        }
+
+        if (can_expand_macro(state, macro)) {
+            ret = scc_pp_expand_function_macro(macro, &unit->args,
+                                               &expanded_params, out);
+            Assert(ret == true);
+        } else {
+            scc_cstring_append(out, &macro->name);
+            args2str_append(&expanded_params, out);
+            return true;
+        }
+        // TODO memory leak
+    } else {
+        UNREACHABLE();
+    }
+
+    // 重新扫描展开结果
+    scc_cstring_t rescanned = scc_cstring_create();
+    enter_macro_expansion(state, macro);
+    expand_buffer(out, &rescanned, state);
+    leave_macro_expansion(state, macro);
+
+    scc_cstring_free(out);
+    *out = rescanned;
+    return true;
+}
+
+static cbool expand_buffer(const scc_cstring_t *in, scc_cstring_t *out,
+                           scc_expansion_ctx_t *state) {
+    scc_probe_stream_t *in_stream = scc_mem_probe_stream_alloc(
         scc_cstring_as_cstr(in), scc_cstring_len(in), false);
 
-    // rescanning
     int ch;
+    scc_pos_t pos;
+    scc_expand_unit_t unit;
     while ((ch = scc_probe_stream_peek(in_stream)) != scc_stream_eof) {
         if (scc_lex_parse_is_identifier_prefix(ch)) {
             // 递归检查
-            scc_probe_stream_t *out_stream;
-            if (_scc_pp_expand_macro(in_stream, state, &out_stream) == false) {
-                scc_cstring_free(out);
+            scc_cstring_t expanded_buffer = scc_cstring_create();
+            scc_pp_parse_expand_macro(in_stream, &pos, &unit);
+            scc_probe_stream_reset(in_stream);
+            if (expand_macro(&unit, &expanded_buffer, state) == false) {
+                scc_cstring_free(&expanded_buffer);
                 return false;
+            } else {
+                scc_cstring_append(out, &expanded_buffer);
+                scc_cstring_free(&expanded_buffer);
             }
-
-            Assert(out_stream != null);
-            while (scc_probe_stream_peek(out_stream) != scc_stream_eof) {
-                scc_cstring_append_ch(out,
-                                      scc_probe_stream_consume(out_stream));
-            }
-            Assert(out_stream != null && out_stream->drop != null);
-            scc_probe_stream_drop(out_stream);
         } else {
             scc_cstring_append_ch(out, scc_probe_stream_consume(in_stream));
         }
@@ -169,128 +281,134 @@ static cbool expanded_buffer(const scc_cstring_t *in, scc_cstring_t *out,
     return true;
 }
 
-/**
- * 1. 参数先展开
- * 2. 替换后重扫描
- * 3. 蓝色集合中不展开
- * 4. #, ## 不展开
- * 5. 最后的括号要检查
- */
-static cbool _scc_pp_expand_macro(scc_probe_stream_t *stream,
-                                  macro_expansion_state_t *state,
-                                  scc_probe_stream_t **out_stream) {
-    // TODO self position and it maybe is a stack on #include ?
-    // 递归扫描
-    if (state->depth-- <= 0) {
-        *out_stream = null;
-        return false;
-    }
-    scc_pp_macro_table_t *macros = state->macros;
-    scc_cstring_t identifier = scc_cstring_new();
-    scc_pos_t pos = scc_pos_init();
+// static cbool scc_pp_expand_macro_impl(scc_probe_stream_t *stream,
+//                                       scc_expansion_ctx_t *ctx, scc_pos_t
+//                                       *pos, scc_cstring_t *output) {
+//     // TODO self position and it maybe is a stack on #include ?
+//     // 递归扫描
+//     if (ctx->depth-- <= 0) {
+//         scc_cstring_free(output);
+//         return false;
+//     }
+//     cbool ret;
+//     scc_pp_macro_table_t *macros = ctx->macros;
 
-    cbool ret;
-    ret = scc_lex_parse_identifier(stream, &pos, &identifier);
-    Assert(ret == true);
+//     scc_cstring_t identifier = scc_cstring_create();
+//     ret = scc_lex_parse_identifier(stream, pos, &identifier);
+//     Assert(ret == true);
 
-    scc_pp_macro_t *macro = scc_pp_macro_table_get(macros, &identifier);
+//     scc_pp_macro_t *macro = scc_pp_macro_table_get(macros, &identifier);
 
-    // 1. 不是宏，直接输出标识符
-    if (macro == null) {
-        // 不是宏，直接输出
-        usize length = scc_cstring_len(&identifier);
-        *out_stream = scc_mem_probe_stream_new(
-            scc_cstring_move_cstr(&identifier), length, true);
-        return true;
-    } else {
-        scc_cstring_free(&identifier);
-    }
+//     // 1. 不是宏，直接输出标识符
+//     if (macro == null) {
+//         // 不是宏，直接输出
+//         usize length = scc_cstring_len(&identifier);
+//         *out_stream = scc_mem_probe_stream_alloc(
+//             scc_cstring_move_cstr(&identifier), length, true);
+//         return true;
+//     } else {
+//         scc_cstring_free(&identifier);
+//     }
 
-    // 收集参数（如果是函数宏）
-    scc_pp_macro_list_t params;
-    scc_vec_init(params);
-    if (macro->type == SCC_PP_MACRO_FUNCTION) {
-        // TODO when expand need check another func with () at the end
-        scc_lex_parse_skip_whitespace(stream, &pos);
-        if (scc_probe_stream_peek(stream) != '(') {
-            goto ORIGIN;
-        }
-        ret = scc_pp_parse_macro_arguments(stream, &params);
-        Assert(ret == true);
-    }
+//     // 收集参数（如果是函数宏）
+//     scc_pp_macro_list_t params;
+//     scc_pp_macro_list_t expanded_params;
+//     scc_vec_init(params);
+//     scc_vec_init(expanded_params);
+//     if (macro->type == SCC_PP_MACRO_FUNCTION) {
+//         // TODO when expand need check another func with () at the end
+//         scc_lex_parse_skip_whitespace(stream, &pos);
+//         if (scc_probe_stream_peek(stream) != '(') {
+//             goto ORIGIN;
+//         }
+//         ret = scc_pp_parse_macro_arguments(stream, &params);
+//         Assert(ret == true);
 
-    // 2. 检查到重复展开跳过
-    // 检查是否可以展开
-    if (!can_expand_macro(state, macro)) {
-    ORIGIN:
-        // 输出原始调用
-        scc_cstring_t original = scc_cstring_new();
-        scc_cstring_append(&original, &macro->name);
-        if (macro->type == SCC_PP_MACRO_FUNCTION && params.size != 0) {
-            scc_cstring_append_ch(&original, '(');
-            for (usize i = 0; i < params.size; ++i) {
-                scc_cstring_append(&original, &scc_vec_at(params, i));
-                if (i != params.size - 1) {
-                    scc_cstring_append_ch(&original, ',');
-                    scc_cstring_append_ch(&original, ' ');
-                }
-            }
-            scc_cstring_append_ch(&original, ')');
-        }
-        *out_stream = scc_mem_probe_stream_new(
-            scc_cstring_as_cstr(&original), scc_cstring_len(&original), true);
-        scc_vec_free(params);
-        return true;
-    }
+//         // expand params fisrt and recursive
+//         for (usize i = 0; i < params.size; ++i) {
+//             scc_cstring_t param = scc_vec_at(params, i);
+//             scc_cstring_t out = scc_cstring_create();
+//             expand_buffer(&param, &out, ctx);
+//             scc_vec_push(expanded_params, out);
+//         }
+//     }
 
-    // 开始展开
-    scc_cstring_t expanded = scc_cstring_new();
-    if (macro->type == SCC_PP_MACRO_OBJECT) {
-        ret = scc_pp_expand_object_macro(macro, &expanded);
-        Assert(ret == true);
-        goto RESCANNING;
-    } else if (macro->type != SCC_PP_MACRO_FUNCTION) {
-        TODO();
-    }
+//     // 2. 检查到重复展开跳过
+//     // 检查是否可以展开
+//     if (!can_expand_macro(ctx, macro)) {
+//     ORIGIN:
+//         // 输出原始调用
+//         scc_cstring_t original = scc_cstring_create();
+//         scc_cstring_append(&original, &macro->name);
+//         if (macro->type == SCC_PP_MACRO_FUNCTION && expanded_params.size !=
+//         0) {
+//             scc_cstring_append_ch(&original, '(');
+//             for (usize i = 0; i < expanded_params.size; ++i) {
+//                 scc_cstring_append(&original, &scc_vec_at(expanded_params,
+//                 i)); if (i != expanded_params.size - 1) {
+//                     scc_cstring_append_ch(&original, ',');
+//                     scc_cstring_append_ch(&original, ' ');
+//                 }
+//             }
+//             scc_cstring_append_ch(&original, ')');
+//         }
+//         *out_stream = scc_mem_probe_stream_alloc(
+//             scc_cstring_as_cstr(&original), scc_cstring_len(&original),
+//             true);
+//         scc_vec_free(params);
+//         scc_vec_free(expanded_params);
+//         return true;
+//     }
 
-    Assert(macro->type == SCC_PP_MACRO_FUNCTION);
+//     // 开始展开
+//     scc_cstring_t expanded = scc_cstring_create();
+//     if (macro->type == SCC_PP_MACRO_OBJECT) {
+//         ret = scc_pp_expand_object_macro(macro, &expanded);
+//         Assert(ret == true);
+//     } else if (macro->type == SCC_PP_MACRO_FUNCTION) {
+//         ret = scc_pp_expand_function_macro(macro, &params, &expanded_params,
+//                                            &expanded);
+//         Assert(ret == true);
+//     } else {
+//         UNREACHABLE();
+//     }
 
-    scc_pp_macro_list_t expanded_params;
-    scc_vec_init(expanded_params);
-    // expand params fisrt and recursive
-    for (usize i = 0; i < params.size; ++i) {
-        scc_cstring_t param = scc_vec_at(params, i);
-        scc_cstring_t out = scc_cstring_new();
-        expanded_buffer(&param, &out, state);
-        scc_vec_push(expanded_params, out);
-    }
-    ret = scc_pp_expand_function_macro(macro, &params, &expanded_params,
-                                       &expanded);
-    Assert(ret == true);
+//     // 重新扫描展开结果
+//     // 将展开内容变换成stream并递归展开
+//     scc_cstring_t rescanned = scc_cstring_create();
+//     enter_macro_expansion(ctx, macro);
+//     expand_buffer(&expanded, &rescanned, ctx);
+//     leave_macro_expansion(ctx, macro);
 
-RESCANNING:
-    // 重新扫描展开结果
-    // 将展开内容变换成stream并递归展开
-    scc_cstring_t rescanned = scc_cstring_new();
-    enter_macro_expansion(state, macro);
-    expanded_buffer(&expanded, &rescanned, state);
-    leave_macro_expansion(state, macro);
+//     scc_cstring_free(&expanded);
+//     // TODO memory leak
 
-    scc_cstring_free(&expanded);
-    *out_stream = scc_mem_probe_stream_new(scc_cstring_as_cstr(&rescanned),
-                                           scc_cstring_len(&rescanned), true);
-    return true;
-}
+//     *out_stream = scc_mem_probe_stream_alloc(scc_cstring_as_cstr(&rescanned),
+//                                              scc_cstring_len(&rescanned),
+//                                              true);
+//     return true;
+// }
 
 cbool scc_pp_expand_macro(scc_probe_stream_t *stream,
                           scc_pp_macro_table_t *macros,
                           scc_probe_stream_t **out_stream, int depth) {
     Assert(depth > 0 && stream != null && macros != null && out_stream != null);
-    macro_expansion_state_t state;
+    scc_expansion_ctx_t state;
     state.depth = depth;
     scc_pp_marco_table_init(&state.painted_blue);
     state.macros = macros;
-    cbool ret = _scc_pp_expand_macro(stream, &state, out_stream);
+    scc_cstring_t buffer = scc_cstring_create();
+    scc_pos_t pos;
+    // cbool ret = scc_pp_expand_macro_impl(stream, &state, &pos, &buffer);
+
+    // expand_buffer(stream, &buffer, &state);
+    scc_expand_unit_t unit;
+    scc_pp_parse_expand_macro(stream, &pos, &unit);
+    scc_probe_stream_reset(stream);
+    expand_macro(&unit, &buffer, &state);
+
+    *out_stream = scc_mem_probe_stream_alloc(scc_cstring_as_cstr(&buffer),
+                                             scc_cstring_len(&buffer), true);
     scc_pp_macro_table_drop(&state.painted_blue);
-    return ret;
+    return true;
 }

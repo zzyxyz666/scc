@@ -123,8 +123,8 @@ scc_probe_stream_t *scc_mem_probe_stream_init(scc_mem_probe_stream_t *stream,
  * @param owned 是否拥有数据（如果拥有将会自动释放）
  * @return scc_probe_stream_t*
  */
-scc_probe_stream_t *scc_mem_probe_stream_new(const char *data, usize length,
-                                             cbool owned);
+scc_probe_stream_t *scc_mem_probe_stream_alloc(const char *data, usize length,
+                                               cbool owned);
 #endif
 
 #endif /* __SMCC_CORE_PROBE_STREAM_H__ */

@@ -4,12 +4,13 @@
 
 void check_skip_block_comment(const char *str, const char *expect_remaining) {
     log_set_level(&__default_logger_root, 0);
-    scc_pos_t pos = scc_pos_init();
+    scc_pos_t pos = scc_pos_create();
     scc_mem_probe_stream_t mem_stream;
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);
 
     scc_lex_parse_skip_block_comment(stream, &pos);
+    scc_probe_stream_sync(stream);
 
     // Check remaining content
     char buffer[256] = {0};

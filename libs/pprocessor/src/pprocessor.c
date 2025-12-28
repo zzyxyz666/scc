@@ -32,6 +32,7 @@ RETRY:
     if (ch == '#') {
         scc_pp_parse_directive(stream->input, &stream->pos,
                                &stream->self->macro_table);
+        scc_probe_stream_sync(stream->input);
         goto RETRY;
     } else if (scc_lex_parse_is_identifier_prefix(ch)) {
         cbool ret =
@@ -44,9 +45,13 @@ RETRY:
     } else if (scc_probe_stream_next(stream->input) == '/') {
         ch = scc_probe_stream_peek(stream->input);
         if (ch == '/') {
+            scc_probe_stream_reset(stream->input);
             scc_lex_parse_skip_line(stream->input, &stream->pos);
+            scc_probe_stream_sync(stream->input);
         } else if (ch == '*') {
+            scc_probe_stream_reset(stream->input);
             scc_lex_parse_skip_block_comment(stream->input, &stream->pos);
+            scc_probe_stream_sync(stream->input);
         }
     }
 
@@ -81,7 +86,7 @@ static scc_probe_stream_t *pp_stream_init(scc_pproc_t *self,
     stream->input = input;
 
     stream->tmp_stream = null;
-    stream->pos = scc_pos_init();
+    stream->pos = scc_pos_create();
 
     stream->stream.name = scc_cstring_from_cstr("pp_stream");
     stream->stream.consume = pp_stream_read_char;

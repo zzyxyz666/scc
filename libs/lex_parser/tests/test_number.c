@@ -5,7 +5,7 @@ cbool check(const char *str, usize expect, usize *output) {
     // TODO maybe have other logger
     (void)(expect);
     log_set_level(&__default_logger_root, 0);
-    scc_pos_t pos = scc_pos_init();
+    scc_pos_t pos = scc_pos_create();
     scc_mem_probe_stream_t mem_stream;
     scc_probe_stream_t *stream =
         scc_mem_probe_stream_init(&mem_stream, str, scc_strlen(str), false);

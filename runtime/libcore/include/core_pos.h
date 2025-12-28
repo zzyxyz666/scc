@@ -10,8 +10,8 @@ typedef struct scc_pos {
     usize offset;
 } scc_pos_t;
 
-static inline scc_pos_t scc_pos_init() {
-    return (scc_pos_t){scc_cstring_new(), 1, 1, 0};
+static inline scc_pos_t scc_pos_create() {
+    return (scc_pos_t){scc_cstring_create(), 1, 1, 0};
 }
 
 static inline void scc_pos_next(scc_pos_t *pos) {

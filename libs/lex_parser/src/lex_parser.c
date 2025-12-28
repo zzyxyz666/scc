@@ -2,17 +2,17 @@
 
 void scc_lex_parse_skip_endline(scc_probe_stream_t *input, scc_pos_t *pos) {
     Assert(input != null && pos != null);
-    scc_probe_stream_reset(input);
+    // scc_probe_stream_reset(input);
     int ch = scc_probe_stream_peek(input);
     if (ch == '\r') {
-        scc_probe_stream_consume(input);
+        scc_probe_stream_next(input);
         ch = scc_probe_stream_peek(input);
         if (ch == '\n') {
-            scc_probe_stream_consume(input);
+            scc_probe_stream_next(input);
         }
         scc_pos_next_line(pos);
     } else if (ch == '\n') {
-        scc_probe_stream_consume(input);
+        scc_probe_stream_next(input);
         scc_pos_next_line(pos);
     } else {
         LOG_WARN("not a newline character");
@@ -60,7 +60,7 @@ static inline int got_simple_escape(int ch) {
 void scc_lex_parse_skip_line(scc_probe_stream_t *input, scc_pos_t *pos) {
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null);
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     while (1) {
         int ch = scc_probe_stream_peek(stream);
 
@@ -73,7 +73,7 @@ void scc_lex_parse_skip_line(scc_probe_stream_t *input, scc_pos_t *pos) {
             scc_lex_parse_skip_endline(stream, pos);
             return;
         } else {
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_pos_next(pos);
         }
     }
@@ -84,18 +84,18 @@ void scc_lex_parse_skip_block_comment(scc_probe_stream_t *input,
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null);
     int ch;
-    scc_probe_stream_reset(stream);
-    ch = scc_probe_stream_consume(stream);
+    // scc_probe_stream_reset(stream);
+    ch = scc_probe_stream_next(stream);
     scc_pos_next(pos);
     // FIXME Assertion
     Assert(ch == '/');
-    ch = scc_probe_stream_consume(stream);
+    ch = scc_probe_stream_next(stream);
     scc_pos_next(pos);
     Assert(ch == '*');
 
     // all ready match `/*`
     while (1) {
-        scc_probe_stream_reset(stream);
+        // scc_probe_stream_reset(stream);
         ch = scc_probe_stream_peek(stream);
 
         if (ch == scc_stream_eof) {
@@ -107,12 +107,12 @@ void scc_lex_parse_skip_block_comment(scc_probe_stream_t *input,
             scc_lex_parse_skip_endline(stream, pos);
             continue;
         }
-        scc_probe_stream_consume(stream);
+        scc_probe_stream_next(stream);
         scc_pos_next(pos);
         if (ch == '*') {
             ch = scc_probe_stream_peek(stream);
             if (ch == '/') {
-                scc_probe_stream_consume(stream);
+                scc_probe_stream_next(stream);
                 scc_pos_next(pos);
                 return;
             }
@@ -123,7 +123,7 @@ void scc_lex_parse_skip_block_comment(scc_probe_stream_t *input,
 void scc_lex_parse_skip_whitespace(scc_probe_stream_t *input, scc_pos_t *pos) {
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null);
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     while (1) {
         int ch = scc_probe_stream_peek(stream);
 
@@ -131,7 +131,7 @@ void scc_lex_parse_skip_whitespace(scc_probe_stream_t *input, scc_pos_t *pos) {
             return;
         }
 
-        scc_probe_stream_consume(stream);
+        scc_probe_stream_next(stream);
         scc_pos_next(pos);
     }
 }
@@ -143,7 +143,7 @@ static inline cbool _lex_parse_uint(scc_probe_stream_t *input, scc_pos_t *pos,
         return false;
     }
     Assert(base == 2 || base == 8 || base == 10 || base == 16);
-    scc_probe_stream_reset(input);
+    // scc_probe_stream_reset(input);
     int ch, tmp;
     usize n = 0;
     usize offset = pos->offset;
@@ -167,7 +167,7 @@ static inline cbool _lex_parse_uint(scc_probe_stream_t *input, scc_pos_t *pos,
             return false;
         }
 
-        scc_probe_stream_consume(input);
+        scc_probe_stream_next(input);
         scc_pos_next(pos);
         n = n * base + tmp;
         // TODO number overflow
@@ -191,8 +191,8 @@ static inline cbool _lex_parse_uint(scc_probe_stream_t *input, scc_pos_t *pos,
 int scc_lex_parse_char(scc_probe_stream_t *input, scc_pos_t *pos) {
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null);
-    scc_probe_stream_reset(stream);
-    int ch = scc_probe_stream_peek(stream);
+    int ch = scc_probe_stream_next(stream);
+    scc_pos_next(pos);
     int ret = scc_stream_eof;
 
     if (ch == scc_stream_eof) {
@@ -202,17 +202,16 @@ int scc_lex_parse_char(scc_probe_stream_t *input, scc_pos_t *pos) {
         LOG_WARN("Unexpected character '%c' at begin", ch);
         goto ERR;
     }
-    scc_probe_stream_consume(stream);
-    scc_pos_next(pos);
+    // scc_probe_stream_next(stream);
 
-    ch = scc_probe_stream_consume(stream);
+    ch = scc_probe_stream_next(stream);
     scc_pos_next(pos);
 
     if (ch == scc_stream_eof) {
         LOG_WARN("Unexpected EOF at middle");
         goto ERR;
     } else if (ch == '\\') {
-        ch = scc_probe_stream_consume(stream);
+        ch = scc_probe_stream_next(stream);
         scc_pos_next(pos);
         if (ch == '0') {
             // 数字转义序列
@@ -238,7 +237,7 @@ int scc_lex_parse_char(scc_probe_stream_t *input, scc_pos_t *pos) {
     } else {
         ret = ch;
     }
-    if ((ch = scc_probe_stream_consume(stream)) != '\'') {
+    if ((ch = scc_probe_stream_next(stream)) != '\'') {
         LOG_ERROR("Unclosed character literal '%c' at end, expect `'`", ch);
         scc_pos_next(pos);
         goto ERR;
@@ -262,7 +261,7 @@ cbool scc_lex_parse_string(scc_probe_stream_t *input, scc_pos_t *pos,
                            scc_cstring_t *output) {
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null && output != null);
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     int ch = scc_probe_stream_peek(stream);
 
     Assert(scc_cstring_is_empty(output));
@@ -273,7 +272,7 @@ cbool scc_lex_parse_string(scc_probe_stream_t *input, scc_pos_t *pos,
         LOG_WARN("Unexpected character '%c' at begin", ch);
         goto ERR;
     }
-    scc_probe_stream_consume(stream);
+    scc_probe_stream_next(stream);
     scc_pos_next(pos);
 
     scc_cstring_t str = scc_cstring_from_cstr("");
@@ -288,8 +287,8 @@ cbool scc_lex_parse_string(scc_probe_stream_t *input, scc_pos_t *pos,
             goto ERR;
         } else if (ch == '\\') {
             // TODO bad practice and maybe bugs here
-            scc_probe_stream_consume(stream);
-            ch = scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
+            ch = scc_probe_stream_next(stream);
             int val = got_simple_escape(ch);
             if (val == -1) {
                 LOG_ERROR("Invalid escape character it is \\%c [%d]", ch, ch);
@@ -298,12 +297,12 @@ cbool scc_lex_parse_string(scc_probe_stream_t *input, scc_pos_t *pos,
                 continue;
             }
         } else if (ch == '"') {
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_pos_next(pos);
             break;
         }
 
-        scc_probe_stream_consume(stream);
+        scc_probe_stream_next(stream);
         scc_pos_next(pos);
         scc_cstring_append_ch(&str, ch);
     }
@@ -328,7 +327,7 @@ cbool scc_lex_parse_number(scc_probe_stream_t *input, scc_pos_t *pos,
                            usize *output) {
     scc_probe_stream_t *stream = input;
     Assert(stream != null && pos != null && output != null);
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     int ch = scc_probe_stream_peek(stream);
     int base = 10; // 默认十进制
 
@@ -339,7 +338,7 @@ cbool scc_lex_parse_number(scc_probe_stream_t *input, scc_pos_t *pos,
 
     if (ch == '0') {
         // 消费 '0'
-        scc_probe_stream_consume(stream);
+        scc_probe_stream_next(stream);
         scc_pos_next(pos);
 
         // 查看下一个字符
@@ -347,12 +346,12 @@ cbool scc_lex_parse_number(scc_probe_stream_t *input, scc_pos_t *pos,
         if (ch == 'x' || ch == 'X') {
             // 十六进制
             base = 16;
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_pos_next(pos);
         } else if (ch == 'b' || ch == 'B') {
             // 二进制 (C23扩展)
             base = 2;
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_pos_next(pos);
         } else if (ch >= '0' && ch <= '7') {
             // 八进制
@@ -375,7 +374,7 @@ cbool scc_lex_parse_number(scc_probe_stream_t *input, scc_pos_t *pos,
     }
 
     // 解析整数部分
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     usize n;
     if (_lex_parse_uint(stream, pos, base, &n) == false) {
         // 如果没有匹配任何数字，但输入是 '0'，已经处理过了
@@ -384,7 +383,7 @@ cbool scc_lex_parse_number(scc_probe_stream_t *input, scc_pos_t *pos,
             // 单个数字的情况，例如 "1"
             // 我们需要消费这个数字并返回它的值
             if (ch >= '1' && ch <= '9') {
-                scc_probe_stream_consume(stream);
+                scc_probe_stream_next(stream);
                 scc_pos_next(pos);
                 *output = ch - '0';
                 return true;
@@ -412,7 +411,7 @@ cbool scc_lex_parse_identifier(scc_probe_stream_t *input, scc_pos_t *pos,
     Assert(input != null && pos != null && output != null);
     Assert(scc_cstring_is_empty(output));
     scc_probe_stream_t *stream = input;
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     int ch = scc_probe_stream_peek(stream);
 
     if (ch == scc_stream_eof) {
@@ -420,7 +419,7 @@ cbool scc_lex_parse_identifier(scc_probe_stream_t *input, scc_pos_t *pos,
     } else if (scc_lex_parse_is_identifier_prefix(ch)) {
         while (1) {
             scc_cstring_append_ch(output, ch);
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_pos_next(pos);
             ch = scc_probe_stream_peek(stream);
             if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||

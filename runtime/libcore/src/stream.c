@@ -164,8 +164,8 @@ static void scc_owned_mem_stream_drop(scc_probe_stream_t *_stream) {
     scc_free(stream);
 }
 
-scc_probe_stream_t *scc_mem_probe_stream_new(const char *data, usize length,
-                                             cbool owned) {
+scc_probe_stream_t *scc_mem_probe_stream_alloc(const char *data, usize length,
+                                               cbool owned) {
     scc_mem_probe_stream_t *stream =
         (scc_mem_probe_stream_t *)scc_malloc(sizeof(scc_mem_probe_stream_t));
     if (stream == null) {

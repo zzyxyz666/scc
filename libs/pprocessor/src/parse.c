@@ -51,19 +51,19 @@ static inline void try_to_cut_list(scc_pp_macro_list_t *list,
                                    scc_cstring_t *buff) {
     if (scc_cstring_len(buff) != 0) {
         scc_vec_push(*list, *buff);
-        *buff = scc_cstring_new();
+        *buff = scc_cstring_create();
     }
 }
 
 cbool scc_pp_parse_macro_replace_list(scc_probe_stream_t *stream,
                                       scc_pp_macro_list_t *list) {
     Assert(stream != null && list != null);
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
 
     scc_vec_init(*list);
-    scc_cstring_t replacement = scc_cstring_new();
+    scc_cstring_t replacement = scc_cstring_create();
     int ch;
-    scc_pos_t pos = scc_pos_init();
+    scc_pos_t pos = scc_pos_create();
 
     while ((ch = scc_probe_stream_peek(stream)) != scc_stream_eof) {
         if (scc_lex_parse_is_endline(ch)) {
@@ -76,13 +76,13 @@ cbool scc_pp_parse_macro_replace_list(scc_probe_stream_t *stream,
             try_to_cut_list(list, &replacement);
         } else if (ch == '#') {
             // 处理 # 和 ## 操作符
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             try_to_cut_list(list, &replacement);
 
             scc_cstring_append_ch(&replacement, '#');
             if (scc_probe_stream_peek(stream) == '#') {
                 // ## 连接操作符
-                scc_probe_stream_consume(stream);
+                scc_probe_stream_next(stream);
                 scc_cstring_append_ch(&replacement, '#');
             }
             // 我需要尽可能防止空白字符干扰解析
@@ -94,14 +94,14 @@ cbool scc_pp_parse_macro_replace_list(scc_probe_stream_t *stream,
             scc_cstring_append_ch(&replacement, ' ');
             try_to_cut_list(list, &replacement);
         } else {
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
             scc_cstring_append_ch(&replacement, (char)ch);
         }
     }
 
     if (scc_cstring_len(&replacement) != 0) {
         scc_vec_push(*list, replacement);
-        replacement = scc_cstring_new();
+        replacement = scc_cstring_create();
     }
 
     // for (usize i = 0; i < list->size; ++i) {
@@ -118,18 +118,18 @@ cbool scc_pp_parse_macro_arguments(scc_probe_stream_t *stream,
 
     scc_vec_init(*args);
     int ch;
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
 
     // 跳过 '('
     ch = scc_probe_stream_peek(stream);
     if (ch != '(') {
         return false;
     }
-    scc_probe_stream_consume(stream); // 消费 '('
+    scc_probe_stream_next(stream); // 消费 '('
 
     int paren_depth = 1;
-    scc_cstring_t current_arg = scc_cstring_new();
-    scc_pos_t pos = scc_pos_init();
+    scc_cstring_t current_arg = scc_cstring_create();
+    scc_pos_t pos = scc_pos_create();
 
     while (paren_depth > 0) {
         ch = scc_probe_stream_peek(stream);
@@ -142,23 +142,23 @@ cbool scc_pp_parse_macro_arguments(scc_probe_stream_t *stream,
         if (ch == '(') {
             paren_depth++;
             scc_cstring_append_ch(&current_arg, (char)ch);
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
         } else if (ch == ')') {
             paren_depth--;
             if (paren_depth > 0) {
                 scc_cstring_append_ch(&current_arg, (char)ch);
             }
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
         } else if (ch == ',' && paren_depth == 1) {
             // 参数分隔符
             scc_vec_push(*args, current_arg);
-            current_arg = scc_cstring_new();
-            scc_probe_stream_consume(stream);
+            current_arg = scc_cstring_create();
+            scc_probe_stream_next(stream);
             // 跳过参数后的空白
             scc_lex_parse_skip_whitespace(stream, &pos);
         } else {
             scc_cstring_append_ch(&current_arg, (char)ch);
-            scc_probe_stream_consume(stream);
+            scc_probe_stream_next(stream);
         }
     }
 
@@ -175,7 +175,7 @@ cbool scc_pp_parse_macro_arguments(scc_probe_stream_t *stream,
 
 static cbool safe_skip_backspace_if_endline(scc_probe_stream_t *stream,
                                             scc_pos_t *pos) {
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     int ch = scc_probe_stream_peek(stream);
     // FIXME maybe it not correct
     while (ch == '\r' || ch == '\n' || ch == ' ' || ch == '\t') {
@@ -183,10 +183,10 @@ static cbool safe_skip_backspace_if_endline(scc_probe_stream_t *stream,
             scc_lex_parse_skip_endline(stream, pos);
             return true;
         }
-        scc_probe_stream_consume(stream);
+        scc_probe_stream_next(stream);
         ch = scc_probe_stream_peek(stream);
     }
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     return false;
 }
 
@@ -194,19 +194,19 @@ void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
                             scc_pp_macro_table_t *macros) {
     Assert(stream != null);
 
-    scc_probe_stream_reset(stream);
+    // scc_probe_stream_reset(stream);
     // 跳过 '#' 和后续空白
     if (scc_probe_stream_peek(stream) != '#') {
         LOG_WARN("Invalid directive");
         return;
     }
     scc_pos_next(pos);
-    scc_probe_stream_consume(stream);
+    scc_probe_stream_next(stream);
     if (safe_skip_backspace_if_endline(stream, pos))
         return;
 
     // 解析指令名称
-    scc_cstring_t directive = scc_cstring_new();
+    scc_cstring_t directive = scc_cstring_create();
     if (!scc_lex_parse_identifier(stream, pos, &directive)) {
         goto ERR;
     }
@@ -216,16 +216,15 @@ void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
     scc_pp_token_t token = keyword_cmp(scc_cstring_as_cstr(&directive),
                                        scc_cstring_len(&directive));
 
-    scc_cstring_t name = scc_cstring_new();
+    scc_cstring_t name = scc_cstring_create();
     switch (token) {
     case SCC_PP_TOK_DEFINE: {
         if (!scc_lex_parse_identifier(stream, pos, &name)) {
-            scc_cstring_free(&name);
             goto ERR;
         }
 
         // 检查是否是函数宏：宏名后是否直接跟着 '('（没有空白字符）
-        scc_probe_stream_reset(stream);
+        // scc_probe_stream_reset(stream);
         int ch = scc_probe_stream_peek(stream);
         cbool has_whitespace = scc_lex_parse_is_whitespace(ch);
         if (has_whitespace && safe_skip_backspace_if_endline(stream, pos)) {
@@ -241,7 +240,7 @@ void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
 
             ch = scc_probe_stream_peek(stream);
             if (ch == ')') {
-                scc_probe_stream_consume(stream); // 消费 ')'
+                scc_probe_stream_next(stream); // 消费 ')'
             }
             if (safe_skip_backspace_if_endline(stream, pos)) {
                 goto FREE;
@@ -256,13 +255,12 @@ void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
             scc_pp_parse_macro_replace_list(stream, &replacement);
             scc_pp_add_object_macro(macros, &name, &replacement);
         }
-        scc_cstring_free(&name);
         break;
     }
     case SCC_PP_TOK_UNDEF: {
         if (scc_lex_parse_identifier(stream, pos, &name)) {
-            // TODO ret value
-            scc_pp_macro_table_remove(macros, &name);
+            cbool ret = scc_pp_macro_table_remove(macros, &name);
+            Assert(ret == true);
         }
         break;
     }
@@ -279,9 +277,10 @@ void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
     case SCC_PP_TOK_EMBED:
     case SCC_PP_TOK_ERROR:
     case SCC_PP_TOK_WARNING:
-    case SCC_PP_TOK_PRAMA:
+    case SCC_PP_TOK_PRAGMA:
         // 暂时跳过这一行
         scc_lex_parse_skip_line(stream, pos);
+        TODO();
         break;
     default:
         LOG_WARN("Unknown preprocessor directive: %s",
