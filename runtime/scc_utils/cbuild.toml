@@ -1,0 +1,5 @@
+[package]
+name = "scc_utils"
+version = "0.1.0"
+
+dependencies = [{ name = "core", path = "../scc_core" }]

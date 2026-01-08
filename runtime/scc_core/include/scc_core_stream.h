@@ -1,10 +1,10 @@
 #ifndef __SMCC_CORE_PROBE_STREAM_H__
 #define __SMCC_CORE_PROBE_STREAM_H__
 
-#include "core_impl.h"
-#include "core_macro.h"
-#include "core_mem.h"
-#include "core_str.h"
+#include "scc_core_impl.h"
+#include "scc_core_macro.h"
+#include "scc_core_mem.h"
+#include "scc_core_str.h"
 
 struct scc_probe_stream;
 typedef struct scc_probe_stream scc_probe_stream_t;

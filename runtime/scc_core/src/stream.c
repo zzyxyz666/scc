@@ -1,5 +1,5 @@
-#include <core_log.h>
-#include <core_stream.h>
+#include <scc_core_log.h>
+#include <scc_core_stream.h>
 
 #ifndef __SCC_CORE_NO_MEM_PROBE_STREAM__
 

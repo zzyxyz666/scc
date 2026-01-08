@@ -1,8 +1,8 @@
 #ifndef __SCC_PP_PARSE_H__
 #define __SCC_PP_PARSE_H__
 
-#include <libcore.h>
 #include <pp_macro.h>
+#include <scc_core.h>
 void scc_pp_parse_directive(scc_probe_stream_t *stream, scc_pos_t *pos,
                             scc_pp_macro_table_t *macros);
 cbool scc_pp_parse_macro_replace_list(scc_probe_stream_t *stream,

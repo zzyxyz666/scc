@@ -1,9 +1,10 @@
 #ifndef __SCC_CORE_STR_H__
 #define __SCC_CORE_STR_H__
 
-#include "core_impl.h"
-#include "core_log.h"
-#include "core_type.h"
+#include "scc_core_impl.h"
+#include "scc_core_log.h"
+#include "scc_core_mem.h"
+#include "scc_core_type.h"
 
 /**
  * @brief 动态字符串结构体
@@ -68,7 +69,7 @@ static inline void scc_cstring_free(scc_cstring_t *str) {
     if (str == null) {
         return;
     }
-    if (str->cap != 0 && str->data != null) {
+    if (str->data != null) {
         scc_free(str->data);
         str->data = null;
     }
@@ -188,14 +189,14 @@ static inline void scc_cstring_clear(scc_cstring_t *str) {
  */
 static inline char *scc_cstring_as_cstr(const scc_cstring_t *str) {
     if (str == null || str->data == null) {
-        return "";
+        return null;
     }
     return str->data;
 }
 
 static inline char *scc_cstring_move_cstr(scc_cstring_t *str) {
     if (str == null || str->data == null) {
-        return "";
+        return null;
     }
     char *ret = str->data;
     str->data = null;

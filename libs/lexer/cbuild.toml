@@ -3,6 +3,6 @@ name = "scc_lex"
 version = "0.1.0"
 
 dependencies = [
-    { name = "libcore", path = "../../runtime/libcore" },
+    { name = "scc_core", path = "../../runtime/scc_core" },
     { name = "lex_parser", path = "../lex_parser" },
 ]

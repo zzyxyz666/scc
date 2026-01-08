@@ -6,9 +6,9 @@
 #ifndef __SCC_PP_H__
 #define __SCC_PP_H__
 
-#include <libcore.h>
-#include <libutils.h>
 #include <pp_macro.h>
+#include <scc_core.h>
+#include <scc_utils.h>
 
 // 条件编译状态
 typedef enum {
@@ -59,4 +59,4 @@ typedef struct pp_stream {
     scc_probe_stream_t *tmp_stream;
 } scc_pp_stream_t;
 
-#endif /* __SMC_PP_H__ */
+#endif /* __SCC_PP_H__ */

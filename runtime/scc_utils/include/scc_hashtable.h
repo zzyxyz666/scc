@@ -8,7 +8,7 @@
 #ifndef __SCC_HASHTABLE_H__
 #define __SCC_HASHTABLE_H__
 
-#include <libcore.h>
+#include <scc_core.h>
 
 /**
  * @enum hp_entry_state_t

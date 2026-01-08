@@ -1,7 +1,7 @@
 #ifndef __SCC_CORE_MEM_H__
 #define __SCC_CORE_MEM_H__
 
-#include "core_type.h"
+#include "scc_core_type.h"
 
 void *scc_memcpy(void *dest, const void *src, usize n);
 void *scc_memmove(void *dest, const void *src, usize n);

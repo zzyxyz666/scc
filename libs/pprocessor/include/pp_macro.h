@@ -1,8 +1,8 @@
 #ifndef __SCC_PP_MACRO_H__
 #define __SCC_PP_MACRO_H__
 
-#include <libcore.h>
-#include <libutils.h>
+#include <scc_core.h>
+#include <scc_utils.h>
 
 // 宏定义类型
 typedef enum {

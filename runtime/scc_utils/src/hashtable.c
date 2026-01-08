@@ -1,4 +1,4 @@
-#include <hashtable.h>
+#include <scc_hashtable.h>
 
 #ifndef SCC_INIT_HASHMAP_SIZE
 #define SCC_INIT_HASHMAP_SIZE (32)

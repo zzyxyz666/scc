@@ -1,5 +1,5 @@
 [package]
-name = "libcore"
+name = "scc_core"
 version = "0.1.0"
 
 default_features = ["std_impl"]

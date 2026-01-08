@@ -8,8 +8,8 @@
 #ifndef __SCC_STRPOOL_H__
 #define __SCC_STRPOOL_H__
 
-#include "hashtable.h"
-#include <libcore.h>
+#include "scc_hashtable.h"
+#include <scc_core.h>
 
 /**
  * @struct strpool_t

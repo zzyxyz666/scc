@@ -1,4 +1,4 @@
-#include "strpool.h"
+#include <scc_strpool.h>
 
 void scc_strpool_init(scc_strpool_t *pool) {
     pool->ht.hash_func = (u32 (*)(const void *))scc_strhash32;

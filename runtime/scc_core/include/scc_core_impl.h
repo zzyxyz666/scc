@@ -1,7 +1,7 @@
 #ifndef __SCC_CORE_IMPL_H__
 #define __SCC_CORE_IMPL_H__
 
-#include "core_type.h"
+#include "scc_core_type.h"
 
 /* ====== 内存管理核心接口 ====== */
 

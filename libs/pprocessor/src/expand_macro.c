@@ -1,8 +1,6 @@
 #include <lex_parser.h>
-#include <libutils.h>
 #include <pp_macro.h>
 #include <pp_parse.h>
-
 static inline void scc_generate_cstr(scc_cstring_t *buff) {
     scc_cstring_t out_buff = scc_cstring_create();
     scc_cstring_append_ch(&out_buff, '\"');

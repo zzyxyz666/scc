@@ -1,7 +1,7 @@
 #ifndef __SCC_LEX_PARSER_H__
 #define __SCC_LEX_PARSER_H__
 
-#include <libcore.h>
+#include <scc_core.h>
 
 static inline cbool scc_lex_parse_is_endline(int ch) {
     return ch == '\n' || ch == '\r';

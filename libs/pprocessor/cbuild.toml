@@ -2,7 +2,7 @@
 name = "scc_pprocesser"
 
 dependencies = [
-    { name = "libcore", path = "../../runtime/libcore" },
-    { name = "libutils", path = "../../runtime/libutils" },
+    { name = "scc_core", path = "../../runtime/scc_core" },
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
     { name = "lex_parser", path = "../lex_parser" },
 ]

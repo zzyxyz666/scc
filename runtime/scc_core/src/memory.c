@@ -1,4 +1,4 @@
-#include <core_mem.h>
+#include <scc_core_mem.h>
 
 // 判断是否支持非对齐访问（x86/x64 支持）
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) ||            \

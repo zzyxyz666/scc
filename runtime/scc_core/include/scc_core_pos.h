@@ -1,8 +1,8 @@
 #ifndef __SCC_CORE_POS_H__
 #define __SCC_CORE_POS_H__
 
-#include "core_str.h"
-#include "core_type.h"
+#include "scc_core_str.h"
+#include "scc_core_type.h"
 typedef struct scc_pos {
     scc_cstring_t name;
     usize line;

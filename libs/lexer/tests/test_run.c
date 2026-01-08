@@ -27,7 +27,7 @@ int main(int argc, char *argv[]) {
         log_set_level(NULL, LOG_LEVEL_ALL);
     } else {
         // FIXME it is a hack lexer_logger
-        log_set_level(&__smcc_lexer_log, LOG_LEVEL_NOTSET);
+        log_set_level(&__scc_lexer_log, LOG_LEVEL_NOTSET);
         log_set_level(NULL, LOG_LEVEL_INFO | LOG_LEVEL_WARN | LOG_LEVEL_ERROR |
                                 LOG_LEVEL_FATAL);
     }

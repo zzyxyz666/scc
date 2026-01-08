@@ -1,9 +1,9 @@
 #ifndef __SMCC_UTILS_H__
 #define __SMCC_UTILS_H__
 
-#include "hashtable.h"
 #include "kllist.h"
-#include "strpool.h"
-#include <libcore.h>
+#include "scc_hashtable.h"
+#include "scc_strpool.h"
+#include <scc_core.h>
 
 #endif /* __SMCC_UTILS_H__ */

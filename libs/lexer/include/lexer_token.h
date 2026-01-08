@@ -1,7 +1,7 @@
-#ifndef __SMCC_CC_TOKEN_H__
-#define __SMCC_CC_TOKEN_H__
+#ifndef __SCC_LEXER_TOKEN_H__
+#define __SCC_LEXER_TOKEN_H__
 
-#include <libcore.h>
+#include <scc_core.h>
 
 typedef enum scc_cstd {
     SCC_CSTD_C89,
@@ -137,4 +137,24 @@ typedef enum scc_tok_subtype {
 scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
 const char *scc_get_tok_name(scc_tok_type_t type);
 
-#endif
+typedef struct scc_lexer_token {
+    scc_tok_type_t type;
+    scc_cvalue_t value;
+    scc_pos_t loc;
+} scc_lexer_tok_t;
+
+static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
+                                        scc_tok_type_t type) {
+    return tok->type == type;
+}
+
+static inline cbool scc_lexer_tok_expect(const scc_lexer_tok_t *tok,
+                                         scc_tok_type_t type) {
+    if (!scc_lexer_tok_match(tok, type)) {
+        LOG_ERROR("expected token %d, got %d\n", type, tok->type);
+        return false;
+    }
+    return true;
+}
+
+#endif /* __SCC_LEXER_TOKEN_H__ */

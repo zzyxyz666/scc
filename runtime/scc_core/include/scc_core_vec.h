@@ -8,11 +8,34 @@
 #ifndef __SCC_CORE_VEC_H__
 #define __SCC_CORE_VEC_H__
 
-#include "core_impl.h"
-#include "core_type.h"
+#ifndef __SCC_CORE_VEC_USE_STD__
+#include "scc_core_impl.h"
+#include "scc_core_type.h"
 
 #define __scc_vec_realloc scc_realloc
 #define __scc_vec_free scc_free
+#else
+#include <stddef.h>
+#include <stdlib.h>
+
+typedef size_t usize;
+#define __scc_vec_realloc realloc
+#define __scc_vec_free free
+
+#ifndef LOG_FATAL
+#include <stdio.h>
+#define LOG_FATAL(...)                                                         \
+    do {                                                                       \
+        printf(__VA_ARGS__);                                                   \
+        exit(1);                                                               \
+    } while (0)
+#endif
+
+#ifndef Assert
+#include <assert.h>
+#define Assert(cond) assert(cond)
+#endif
+#endif
 
 /** @defgroup vec_struct 数据结构定义 */
 
@@ -51,6 +74,22 @@
         (vec).size = 0, (vec).cap = 0, (vec).data = 0;                         \
     } while (0)
 
+#define scc_vec_realloc(vec, new_cap)                                          \
+    do {                                                                       \
+        void *data =                                                           \
+            __scc_vec_realloc((vec).data, new_cap * sizeof(*(vec).data));      \
+        if (!data) {                                                           \
+            LOG_FATAL("vector_push: realloc failed\n");                        \
+        }                                                                      \
+        (vec).cap = new_cap;                                                   \
+        (vec).data = data;                                                     \
+    } while (0)
+
+#define scc_vec_size(vec) ((vec).size)
+#define scc_vec_cap(vec) ((vec).cap)
+#define scc_vec_foreach(vec, idx)                                              \
+    for (usize idx = 0; idx < scc_vec_size(vec); ++idx)
+
 /**
  * @def scc_vec_push(vec, value)
  * @brief 添加元素到向量末尾
@@ -64,13 +103,7 @@
     do {                                                                       \
         if ((vec).size >= (vec).cap) {                                         \
             int cap = (vec).cap ? (vec).cap * 2 : 4;                           \
-            void *data =                                                       \
-                __scc_vec_realloc((vec).data, cap * sizeof(*(vec).data));      \
-            if (!data) {                                                       \
-                LOG_FATAL("vector_push: realloc failed\n");                    \
-            }                                                                  \
-            (vec).cap = cap;                                                   \
-            (vec).data = data;                                                 \
+            scc_vec_realloc(vec, cap);                                         \
         }                                                                      \
         Assert((vec).data != null);                                            \
         (vec).data[(vec).size++] = value;                                      \

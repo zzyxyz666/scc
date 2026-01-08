@@ -2,7 +2,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
-#include <core_impl.h>
+#include <scc_core_impl.h>
 #define __SCC_LOG_IMPORT_SRC__
 #define log_snprintf scc_snprintf
 #define log_printf scc_printf
