@@ -148,13 +148,4 @@ static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
     return tok->type == type;
 }
 
-static inline cbool scc_lexer_tok_expect(const scc_lexer_tok_t *tok,
-                                         scc_tok_type_t type) {
-    if (!scc_lexer_tok_match(tok, type)) {
-        LOG_ERROR("expected token %d, got %d\n", type, tok->type);
-        return false;
-    }
-    return true;
-}
-
 #endif /* __SCC_LEXER_TOKEN_H__ */

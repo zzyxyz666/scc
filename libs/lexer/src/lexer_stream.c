@@ -14,6 +14,7 @@ static void lexer_stream_extend(scc_lexer_stream_t *stream, usize n) {
             scc_realloc(null, new_cap * sizeof(scc_lexer_tok_t));
         if (!new_data) {
             LOG_FATAL("lexer_stream_extend: realloc failed\n");
+            return;
         }
 
         // 将旧缓冲区中的数据拷贝到新缓冲区，保持顺序
