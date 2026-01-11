@@ -30,14 +30,14 @@ struct scc_probe_stream {
     /// @brief 移动探针位置并返回字符
     int (*next)(scc_probe_stream_t *stream);
 
+    /// @brief 回退一个字符（单次后退，探针位置后退一步）
+    cbool (*back)(scc_probe_stream_t *stream);
+
     /// @brief 移动头指针到探针位置
     void (*sync)(scc_probe_stream_t *stream);
 
     /// @brief 重置探针位置到头指针位置
     void (*reset)(scc_probe_stream_t *stream);
-
-    /// @brief 回退一个字符（单次后退，头指针后退一步）
-    cbool (*back)(scc_probe_stream_t *stream);
 
     /// @brief 读取指定数量的字符到缓冲区
     usize (*read_buf)(scc_probe_stream_t *stream, char *buffer, usize count);

@@ -59,12 +59,13 @@ static cbool mem_probe_stream_back(scc_probe_stream_t *_stream) {
     Assert(_stream != null);
     scc_mem_probe_stream_t *stream = (scc_mem_probe_stream_t *)_stream;
 
-    // 只能回退一个字符，且不能回退到探针位置之前
-    if (stream->curr_pos == 0 || stream->curr_pos <= stream->probe_pos) {
+    // 只能回退一个字符
+    if (stream->probe_pos == 0)
         return false;
-    }
+    if (stream->curr_pos + 1 > stream->probe_pos)
+        return false;
 
-    stream->curr_pos--;
+    stream->probe_pos--;
     return true;
 }
 
