@@ -4,6 +4,6 @@ version = "0.1.0"
 authors = []
 description = ""
 
-# dependencies = []
+dependencies = [{ name = "tree_dump", path = "../tree_dump" }]
 # features = {}
 # default_features = []

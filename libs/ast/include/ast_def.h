@@ -138,8 +138,8 @@ typedef SCC_VEC(scc_ast_expr_t *) scc_ast_expr_vec_t;
 typedef SCC_VEC(scc_ast_stmt_t *) scc_ast_stmt_vec_t;
 typedef SCC_VEC(scc_ast_decl_t *) scc_ast_decl_vec_t;
 
-// 通过指针实现泛型
-typedef SCC_VEC(scc_ast_node_type_t *) scc_ast_block_item_vec_t;
+// 通过指针实现泛型 only stmt or decl
+typedef SCC_VEC(scc_ast_node_t *) scc_ast_block_item_vec_t;
 
 /**
  * @brief 类型表示
