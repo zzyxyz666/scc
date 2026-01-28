@@ -1,0 +1,10 @@
+[package]
+name = "scc_parser"
+version = "0.1.0"
+
+dependencies = [
+    { name = "scc_core", path = "../../runtime/scc_core" },
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
+    { name = "lexer", path = "../lexer" },
+    { name = "ast", path = "../ast" },
+]
