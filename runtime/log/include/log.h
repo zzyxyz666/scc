@@ -3,17 +3,18 @@
  * @brief 日志系统核心模块（支持多级日志、断言和异常处理）
  */
 
-#ifndef __SCC_LOG_H__
-#define __SCC_LOG_H__
+#ifndef __SCC_LOG_IMPL_H__
+#define __SCC_LOG_IMPL_H__
 
 #include "color.h"
+#include <stdarg.h>
 
-#ifdef __SCC_LOG_USE_STD_IMPL__
+#ifdef __SCC_LOG_IMPL_USE_STD_IMPL__
 #include <stdio.h>
 #include <stdlib.h>
-#define log_snprintf snprintf
-#define log_printf printf
-#define log_exit exit
+#define log_vsnprintf vsnprintf
+#define log_puts puts
+#define log_exit scc_exit
 #endif
 
 #ifdef __GNUC__ // GCC, Clang, ICC
@@ -26,14 +27,14 @@
 #define __smcc_log_unreachable()
 #endif
 
-#ifndef log_snprintf
-#define log_snprintf(...)
-#warning "log_snprintf not defined"
+#ifndef log_vsnprintf
+#define log_vsnprintf(...)
+#warning "log_vsnprintf not defined"
 #endif
 
-#ifndef log_printf
-#define log_printf(...)
-#warning "log_printf not defined"
+#ifndef log_puts
+#define log_puts(...)
+#warning "log_puts not defined"
 #endif
 
 #ifndef log_exit
@@ -57,36 +58,30 @@ typedef enum log_level {
     LOG_LEVEL_ALL = 0xFF,     ///< 全级别标志（组合所有日志级别）
 } log_level_t;
 
-/**
- * @brief 日志处理回调函数类型
- * @param level 日志级别
- * @param module 模块名称（可为NULL）
- * @param file 源文件名
- * @param line 代码行号
- * @param message 格式化后的日志消息
- * @todo 待实现模块名称，输入的模块名称，都将被忽略
- */
-typedef void (*log_handler)(log_level_t level, const char *module,
-                            const char *file, int line, const char *message);
-
 #ifndef LOGGER_MAX_BUF_SIZE
 #define LOGGER_MAX_BUF_SIZE 512 ///< 单条日志最大缓冲区尺寸
 #endif
+
+typedef struct logger logger_t;
+
+typedef int (*log_handler)(logger_t *module, log_level_t level,
+                           const char *file, int line, const char *func,
+                           const char *fmt, ...);
 
 /**
  * @brief 日志器实例结构体
  *
  * 每个日志器实例维护独立的配置和缓冲区
  */
-typedef struct logger {
+struct logger {
     const char *name;              ///< 日志器名称（用于模块区分）
     log_level_t level;             ///< 当前设置的日志级别
     log_handler handler;           ///< 日志处理回调函数
     char buf[LOGGER_MAX_BUF_SIZE]; ///< 格式化缓冲区
-} logger_t;
+};
 
-void log_default_handler(log_level_t level, const char *module,
-                         const char *file, int line, const char *message);
+int log_default_handler(logger_t *module, log_level_t level, const char *file,
+                        int line, const char *func, const char *fmt, ...);
 extern logger_t __default_logger_root;
 
 /**
@@ -114,46 +109,38 @@ void log_set_handler(logger_t *logger, log_handler handler);
 #define LOG_MAX_MAROC_BUF_SIZE LOGGER_MAX_BUF_SIZE ///< 宏展开缓冲区尺寸
 #endif
 
-/**
- * @def _LOG
- * @brief 内部日志宏（供其他日志宏调用）
- * @param _module_ 模块实例（NULL表示使用默认日志器）
- * @param _level_ 日志级别
- * @param _msg_ 格式字符串
- * @param ... 可变参数列表
- */
-#define _LOG(_module_, _level_, _msg_, ...)                                    \
+#define SCC_LOG_HANDLE_ARGS(_module_, _level_, ...)                            \
+    (_module_), (_level_), __FILE__, __LINE__, __func__, ##__VA_ARGS__
+
+#define SCC_LOG_IMPL(_module_, _level_, _fmt_, ...)                            \
     do {                                                                       \
-        logger_t *_logger = _module_;                                          \
-        if (_logger && _logger->handler && (_logger->level & (_level_))) {     \
-            log_snprintf(_logger->buf, sizeof(_logger->buf), (_msg_),          \
-                         ##__VA_ARGS__);                                       \
-            _logger->handler((_level_), _logger->name, __FILE__, __LINE__,     \
-                             _logger->buf);                                    \
-        }                                                                      \
+        /* TODO check _module_ is NULL */                                      \
+        if ((_module_)->handler && ((_module_)->level & (_level_)))            \
+            (_module_)->handler(                                               \
+                SCC_LOG_HANDLE_ARGS(_module_, _level_, _fmt_, ##__VA_ARGS__)); \
     } while (0)
 
 /* clang-format off */
 /// @name 模块日志宏
 /// @{
-#define MLOG_NOTSET(module, ...)_LOG(module, LOG_LEVEL_NOTSET, __VA_ARGS__) ///< 未分类日志
-#define MLOG_DEBUG(module, ...) _LOG(module, LOG_LEVEL_DEBUG, __VA_ARGS__) ///< 调试日志（需启用DEBUG级别）
-#define MLOG_INFO(module, ...)  _LOG(module, LOG_LEVEL_INFO, __VA_ARGS__) ///< 信息日志（常规运行日志）
-#define MLOG_WARN(module, ...)  _LOG(module, LOG_LEVEL_WARN, __VA_ARGS__) ///< 警告日志（潜在问题）
-#define MLOG_ERROR(module, ...) _LOG(module, LOG_LEVEL_ERROR, __VA_ARGS__) ///< 错误日志（可恢复错误）
-#define MLOG_FATAL(module, ...) _LOG(module, LOG_LEVEL_FATAL, __VA_ARGS__) ///< 致命错误日志（程序终止前）
-#define MLOG_TRACE(module, ...) _LOG(module, LOG_LEVEL_TRACE, __VA_ARGS__) ///< 追踪日志（调用栈跟踪）
+#define MLOG_NOTSET(module, ...)SCC_LOG_IMPL(module, LOG_LEVEL_NOTSET, __VA_ARGS__) ///< 未分类日志
+#define MLOG_DEBUG(module, ...) SCC_LOG_IMPL(module, LOG_LEVEL_DEBUG, __VA_ARGS__) ///< 调试日志（需启用DEBUG级别）
+#define MLOG_INFO(module, ...)  SCC_LOG_IMPL(module, LOG_LEVEL_INFO, __VA_ARGS__) ///< 信息日志（常规运行日志）
+#define MLOG_WARN(module, ...)  SCC_LOG_IMPL(module, LOG_LEVEL_WARN, __VA_ARGS__) ///< 警告日志（潜在问题）
+#define MLOG_ERROR(module, ...) SCC_LOG_IMPL(module, LOG_LEVEL_ERROR, __VA_ARGS__) ///< 错误日志（可恢复错误）
+#define MLOG_FATAL(module, ...) SCC_LOG_IMPL(module, LOG_LEVEL_FATAL, __VA_ARGS__) ///< 致命错误日志（程序终止前）
+#define MLOG_TRACE(module, ...) SCC_LOG_IMPL(module, LOG_LEVEL_TRACE, __VA_ARGS__) ///< 追踪日志（调用栈跟踪）
 /// @}
 
 /// @name 快捷日志宏
 /// @{
-#define LOG_NOTSET(...) _LOG(&__default_logger_root, LOG_LEVEL_NOTSET, __VA_ARGS__) ///< 未分类日志
-#define LOG_DEBUG(...)  _LOG(&__default_logger_root, LOG_LEVEL_DEBUG, __VA_ARGS__) ///< 调试日志（需启用DEBUG级别）
-#define LOG_INFO(...)   _LOG(&__default_logger_root, LOG_LEVEL_INFO, __VA_ARGS__) ///< 信息日志（常规运行日志）
-#define LOG_WARN(...)   _LOG(&__default_logger_root, LOG_LEVEL_WARN, __VA_ARGS__) ///< 警告日志（潜在问题）
-#define LOG_ERROR(...)  _LOG(&__default_logger_root, LOG_LEVEL_ERROR, __VA_ARGS__) ///< 错误日志（可恢复错误）
-#define LOG_FATAL(...)  _LOG(&__default_logger_root, LOG_LEVEL_FATAL, __VA_ARGS__) ///< 致命错误日志（程序终止前）
-#define LOG_TRACE(...)  _LOG(&__default_logger_root, LOG_LEVEL_TRACE, __VA_ARGS__) ///< 追踪日志（调用栈跟踪）
+#define LOG_NOTSET(...) SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_NOTSET, __VA_ARGS__) ///< 未分类日志
+#define LOG_DEBUG(...)  SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_DEBUG, __VA_ARGS__) ///< 调试日志（需启用DEBUG级别）
+#define LOG_INFO(...)   SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_INFO, __VA_ARGS__) ///< 信息日志（常规运行日志）
+#define LOG_WARN(...)   SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_WARN, __VA_ARGS__) ///< 警告日志（潜在问题）
+#define LOG_ERROR(...)  SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_ERROR, __VA_ARGS__) ///< 错误日志（可恢复错误）
+#define LOG_FATAL(...)  SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_FATAL, __VA_ARGS__) ///< 致命错误日志（程序终止前）
+#define LOG_TRACE(...)  SCC_LOG_IMPL(&__default_logger_root, LOG_LEVEL_TRACE, __VA_ARGS__) ///< 追踪日志（调用栈跟踪）
 /// @}
 /* clang-format on */
 
@@ -164,35 +151,48 @@ void log_set_handler(logger_t *logger, log_handler handler);
  * @param ... 错误信息参数（格式字符串+参数）
  */
 #define _Assert(cond, ...)                                                     \
-    do {                                                                       \
-        if (!(cond)) {                                                         \
-            LOG_FATAL(__VA_ARGS__);                                            \
-            log_exit(1);                                                       \
-            __smcc_log_unreachable();                                          \
-        }                                                                      \
-    } while (0)
+    ((void)((cond) ||                                                          \
+            (__default_logger_root.handler(SCC_LOG_HANDLE_ARGS(                \
+                 &__default_logger_root, LOG_LEVEL_FATAL, __VA_ARGS__)),       \
+             log_exit(1), __smcc_log_unreachable(), 0)))
 
 /// @name 断言工具宏
 /// @{
-#define __INNER_LOG_STR(str) #str
-#define __LOG_STR(str) __INNER_LOG_STR(str)
+#define __INNERSCC_LOG_IMPL_STR(str) #str
+#define _SCC_LOG_IMPL_STR(str) __INNERSCC_LOG_IMPL_STR(str)
 #define AssertFmt(cond, format, ...)                                           \
     _Assert(cond, "Assertion Failure: " format,                                \
             ##__VA_ARGS__) ///< 带格式的断言检查
 #define PanicFmt(format, ...)                                                  \
     _Assert(0, "Panic: " format, ##__VA_ARGS__) ///< 立即触发致命错误
 #define Assert(cond)                                                           \
-    AssertFmt(cond, "cond is `" __LOG_STR(cond) "`") ///< 基础断言检查
+    AssertFmt(cond, "cond is `" _SCC_LOG_IMPL_STR(cond) "`") ///< 基础断言检查
 #define Panic(...) PanicFmt(__VA_ARGS__) ///< 触发致命错误（带自定义消息）
 #define TODO()                                                                 \
     PanicFmt("TODO please implement me") ///< 标记未实现代码（触发致命错误）
 #define UNREACHABLE() PanicFmt("UNREACHABLE") ///< 触发致命错误（代码不可达）
 #define FIXME(str)                                                             \
-    PanicFmt("FIXME " __LOG_STR(str)) ///< 提醒开发者修改代码（触发致命错误）
+    PanicFmt("FIXME " _SCC_LOG_IMPL_STR(                                       \
+        str)) ///< 提醒开发者修改代码（触发致命错误）
 /// @}
 
-#ifdef __SCC_LOG_IMPORT_SRC__
+/**
+ * @brief 静态断言（编译时）
+ *
+ * 利用数组大小不能为负的特性
+ * 或使用 _Static_assert (C11)
+ */
+#ifdef static_assert
+#undef static_assert
+#endif
+#if __STDC_VERSION__ >= 201112L
+#define static_assert _Static_assert
+#else
+#define static_assert(cond, msg) extern char __static_assertion[(cond) ? 1 : -1]
+#endif
+
+#ifdef __SCC_LOG_IMPL_IMPORT_SRC__
 #include "log.c"
 #endif
 
-#endif /* __SCC_LOG_H__ */
+#endif /* __SCC_LOG_IMPL_H__ */

@@ -2,10 +2,11 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 
+#define __SCC_CORE_FMT_IMPL__
 #include <scc_core_impl.h>
-#define __SCC_LOG_IMPORT_SRC__
-#define log_snprintf scc_snprintf
-#define log_printf scc_printf
+#define __SCC_LOG_IMPL_IMPORT_SRC__
+#define log_vsnprintf vsnprintf_
+#define log_puts(str) scc_printf("%s", str)
 #define log_exit scc_exit
 #include <log.h>
 
@@ -15,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+void putchar_(char c) { putchar(c); }
 /* ====== 内存管理核心接口实现 ====== */
 
 void *scc_malloc(usize size) { return malloc(size); }
@@ -69,15 +71,6 @@ cbool scc_fexists(const char *path) {
         return false;
     scc_fclose(fp);
     return true;
-}
-
-/* ====== 输入输出核心接口实现 ====== */
-
-void scc_snprintf(char *buf, usize size, const char *format, ...) {
-    va_list args;
-    va_start(args, format);
-    vsnprintf(buf, size, format, args); // NOLINT
-    va_end(args);
 }
 
 void scc_printf(const char *format, ...) {

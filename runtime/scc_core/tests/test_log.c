@@ -1,4 +1,4 @@
-#include <libcore.h>
+#include <scc_core.h>
 #include <stdio.h>
 
 int main(void) {

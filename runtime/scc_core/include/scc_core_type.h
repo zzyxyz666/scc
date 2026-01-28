@@ -58,7 +58,8 @@ typedef union scc_cvalue {
 
     char ch;
     /* number value */
-    uint64_t n;
+    uint64_t u;
+    int64_t i;
 
     /* string value */
     struct {

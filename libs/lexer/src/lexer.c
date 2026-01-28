@@ -92,7 +92,7 @@ static void parse_line(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
 
     if (scc_probe_stream_consume(stream) != ' ') {
         scc_lex_parse_skip_line(stream, &lexer->pos);
-        token->loc.line = token->value.n;
+        token->loc.line = token->value.u;
     }
 
     if (scc_probe_stream_next(stream) != '"') {
@@ -385,7 +385,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         scc_probe_stream_reset(stream);
         if (scc_lex_parse_number(stream, &lexer->pos, &output) == true) {
             scc_probe_stream_sync(stream);
-            token->value.n = output;
+            token->value.u = output;
         } else {
             LEX_ERROR("Unexpected number literal");
             token->type = SCC_TOK_UNKNOWN;
