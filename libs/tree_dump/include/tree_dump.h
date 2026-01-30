@@ -80,7 +80,7 @@ static inline void scc_tree_dump_push_level(scc_tree_dump_ctx_t *ctx,
 
 // 弹出当前层级
 static inline void scc_tree_dump_pop_level(scc_tree_dump_ctx_t *ctx) {
-    scc_vec_pop(ctx->stack);
+    (void)scc_vec_pop(ctx->stack);
 }
 
 // 获取当前层级深度

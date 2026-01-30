@@ -32,3 +32,7 @@ build
 
 # external
 external/
+
+# dot file and svg file
+*.dot
+*.svg
