@@ -15,6 +15,19 @@
 
 // #define ANSI_FMT
 
+#define SCC_TREE_DUMP_PRINT_COLORED(ctx, color, before_str, fmt, after_str,    \
+                                    ...)                                       \
+    scc_printf(before_str "%s" fmt "%s" after_str,                             \
+               ctx->use_color ? color : "", ##__VA_ARGS__,                     \
+               ctx->use_color ? ANSI_NONE : "");
+
+#define SCC_TREE_DUMP_PRINT_AROUND(ctx, color, around_str, fmt, ...)           \
+    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, around_str, fmt, around_str,       \
+                                ##__VA_ARGS__)
+
+#define SCC_TREE_DUMP_PRINT_PURE(ctx, color, fmt, ...)                         \
+    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, "", fmt, "", ##__VA_ARGS__)
+
 typedef SCC_VEC(cbool) scc_ast_dump_stack_t;
 
 typedef struct {

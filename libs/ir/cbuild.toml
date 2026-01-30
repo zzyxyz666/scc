@@ -4,7 +4,10 @@ version = "0.1.0"
 authors = []
 description = ""
 
-dependencies = [{ name = "scc_core", path = "../../runtime/scc_core" }]
+dependencies = [
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
+    { name = "tree_dump", path = "../tree_dump" },
+]
 # dependencies = []
 # features = {}
 # default_features = []
