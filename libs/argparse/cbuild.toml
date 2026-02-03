@@ -1,0 +1,10 @@
+[package]
+name = "argparse"
+version = "0.1.0"
+authors = []
+description = ""
+
+dependencies = [{ name = "scc_core", path = "../../runtime/scc_core" }]
+# dependencies = []
+# features = {}
+# default_features = []
