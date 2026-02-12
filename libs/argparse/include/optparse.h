@@ -5,15 +5,14 @@ typedef struct scc_optparse_opt {
     char prefix;
     char short_name;
     const char *long_name;
-    const char *default_value;
-    void (*invoke)(void *value);
+    void (*handle)(void *user_data);
+    void *user_data;
     int min_args;
     int max_args;
 } scc_optparse_opt_t;
 
-#define SCC_OPTPARSE_OPT(prefix, short_name, long_name, min_args, max_args,    \
-                         default_value, invoke)                                \
-    {prefix, short_name, long_name, default_value, invoke, min_args, max_args}
+#define SCC_OPTPARSE_OPT(prefix, short_name, long_name, min_args, max_args)    \
+    {prefix, short_name, long_name, 0, 0, min_args, max_args}
 #define SCC_OPTPARSE_OPT_END() {0}
 
 typedef enum scc_optparse_error {
@@ -24,10 +23,18 @@ typedef enum scc_optparse_error {
     SCC_OPT_ERROR_TOO_MANY_ARGS,
 } scc_optparse_error_t;
 
+typedef struct {
+    const scc_optparse_opt_t *opt;
+    int count;   // check for min_args <= count <= max_args
+    int arg_pos; // for argv pos
+    int opt_pos; // for short pos
+} scc_optparse_state_t;
+
 typedef struct scc_optparse_result {
     const scc_optparse_opt_t *opt;
     const char *value;
     int error;
+    const char *raw_arg;
 } scc_optparse_result_t;
 
 typedef struct {
@@ -36,12 +43,7 @@ typedef struct {
     const scc_optparse_opt_t *opts;
     int handle_positional;
     int greedy_mode;
-    struct {
-        const scc_optparse_opt_t *opt;
-        int count;   // check for min_args <= count <= max_args
-        int arg_pos; // for argv pos
-        int opt_pos; // for short pos
-    } current;
+    scc_optparse_state_t current;
 } scc_optparse_t;
 
 void scc_optparse_init(scc_optparse_t *parser, int argc, const char **argv);

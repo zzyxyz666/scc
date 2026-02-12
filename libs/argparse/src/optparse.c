@@ -145,7 +145,7 @@ int scc_optparse_parse(scc_optparse_t *parser, scc_optparse_result_t *res) {
             goto RETURN;
         }
 
-        for (const scc_optparse_opt_t *opt = opts; opt->prefix; ++opt) {
+        for (const scc_optparse_opt_t *opt = opts; opt && opt->prefix; ++opt) {
             if (arg[0] != opt->prefix) {
                 continue;
             }
@@ -216,5 +216,6 @@ RETURN:
         parser->current.count > res->opt->max_args) {
         res->error = SCC_OPT_ERROR_TOO_MANY_ARGS;
     }
-    return res->opt != 0 || res->value != 0;
+    // res->raw_arg = arg;
+    return res->opt != 0 || res->value != 0 || res->error != SCC_OPT_ERROR_NONE;
 }

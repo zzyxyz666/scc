@@ -6,13 +6,13 @@
 
 // 测试用例配置
 static scc_optparse_opt_t test_opts[] = {
-    SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'v', "verbose", 0, 0, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'f', "file", 1, 1, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'o', "output", 1, 1, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'l', "list", 0, 10, NULL, NULL),
-    SCC_OPTPARSE_OPT('-', 'c', "count", 1, 3, NULL, NULL),
+    SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0),
+    SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0),
+    SCC_OPTPARSE_OPT('-', 'v', "verbose", 0, 0),
+    SCC_OPTPARSE_OPT('-', 'f', "file", 1, 1),
+    SCC_OPTPARSE_OPT('-', 'o', "output", 1, 1),
+    SCC_OPTPARSE_OPT('-', 'l', "list", 0, 10),
+    SCC_OPTPARSE_OPT('-', 'c', "count", 1, 3),
     SCC_OPTPARSE_OPT_END(),
 };
 
@@ -528,7 +528,7 @@ void test_non_dash_prefix(void) {
     scc_optparse_result_t res;
 
     static scc_optparse_opt_t custom_opts[] = {
-        SCC_OPTPARSE_OPT('/', 'h', "help", 0, 0, NULL, NULL),
+        SCC_OPTPARSE_OPT('/', 'h', "help", 0, 0),
         SCC_OPTPARSE_OPT_END(),
     };
 
@@ -544,33 +544,34 @@ void test_non_dash_prefix(void) {
 }
 
 // 测试22: 默认值功能测试
+// TODO
 void test_default_value(void) {
-    scc_optparse_t parser;
-    scc_optparse_result_t res;
+    // scc_optparse_t parser;
+    // scc_optparse_result_t res;
 
-    static scc_optparse_opt_t default_opts[] = {
-        SCC_OPTPARSE_OPT('-', 'o', "output", 0, 1, "default.txt", NULL),
-        SCC_OPTPARSE_OPT_END(),
-    };
+    // static scc_optparse_opt_t default_opts[] = {
+    //     SCC_OPTPARSE_OPT('-', 'o', "output", 0, 1, "default.txt", NULL),
+    //     SCC_OPTPARSE_OPT_END(),
+    // };
 
-    // 测试1: 不提供选项，应该有默认值
-    const char *argv1[] = {"program"};
-    INIT_OPTPARSE(argv1);
-    parser.opts = default_opts;
+    // // 测试1: 不提供选项，应该有默认值
+    // const char *argv1[] = {"program"};
+    // INIT_OPTPARSE(argv1);
+    // parser.opts = default_opts;
 
-    scc_optparse_parse(&parser, &res);
-    // 注意：这个测试需要修改解析器以支持默认值
-    // 当前实现不支持，所以只是演示
+    // scc_optparse_parse(&parser, &res);
+    // // 注意：这个测试需要修改解析器以支持默认值
+    // // 当前实现不支持，所以只是演示
 
-    // 测试2: 提供选项但没有值，应该使用默认值
-    const char *argv2[] = {"program", "-o"};
-    INIT_OPTPARSE(argv2);
-    parser.opts = default_opts;
+    // // 测试2: 提供选项但没有值，应该使用默认值
+    // const char *argv2[] = {"program", "-o"};
+    // INIT_OPTPARSE(argv2);
+    // parser.opts = default_opts;
 
-    scc_optparse_parse(&parser, &res);
-    TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt && res.opt->short_name == 'o');
-    // 这里可以检查默认值，但当前实现不支持
+    // scc_optparse_parse(&parser, &res);
+    // TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
+    // TEST_CHECK(res.opt && res.opt->short_name == 'o');
+    // // 这里可以检查默认值，但当前实现不支持
 }
 
 // 测试23: 回调函数测试
@@ -579,13 +580,13 @@ static void test_callback(void *value) {
     (void)value;
     callback_called = 1;
 }
-
+// TODO
 void test_callback_function(void) {
     scc_optparse_t parser;
     scc_optparse_result_t res;
 
     static scc_optparse_opt_t callback_opts[] = {
-        SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0, NULL, test_callback),
+        SCC_OPTPARSE_OPT('-', 'h', "help", 0, 0),
         SCC_OPTPARSE_OPT_END(),
     };
 
@@ -599,11 +600,11 @@ void test_callback_function(void) {
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "help") == 0);
 
-    // 调用回调函数
-    if (res.opt->invoke) {
-        res.opt->invoke(NULL);
-        TEST_CHECK(callback_called == 1);
-    }
+    // // 调用回调函数
+    // if (res.opt->invoke) {
+    //     res.opt->invoke(NULL);
+    //     TEST_CHECK(callback_called == 1);
+    // }
 }
 
 // 测试24: 复杂的短选项组合
