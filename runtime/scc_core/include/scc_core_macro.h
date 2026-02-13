@@ -8,4 +8,7 @@
 
 #define SCC_FUNC
 
+#define scc_min(a, b) ((a) < (b) ? (a) : (b))
+#define scc_max(a, b) ((a) > (b) ? (a) : (b))
+
 #endif // __SCC_CORE_MACRO_H__

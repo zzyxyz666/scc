@@ -174,6 +174,9 @@ void scc_argparse_print_help(scc_argparse_t *parser, scc_argparse_cmd_t *cmd) {
 
 const char *scc_argparse_find_similar_arg(scc_argparse_cmd_t *cmd,
                                           const char *arg) {
+    if (arg == null || cmd == null) {
+        return null;
+    }
     if (arg[0] == '-' && arg[1] == '-' && arg[2] != '\0') {
         // opt arg
         scc_vec_foreach(cmd->opts, i) {

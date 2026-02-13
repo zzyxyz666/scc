@@ -43,7 +43,7 @@ scc_optparse_get_long_name(const scc_optparse_opt_t *opts, const char *name,
                 break;
             }
         }
-        if (name[i] == '\0' || name[i] == end)
+        if (opt->long_name[i] == '\0' && (name[i] == '\0' || name[i] == end))
             return opt;
     }
     return 0;

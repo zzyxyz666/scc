@@ -57,6 +57,8 @@ typedef enum scc_cstd {
     X(unknown        , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_UNKNOWN           ) \
     X(EOF            , SCC_TOK_SUBTYPE_EOF,            SCC_TOK_EOF               ) \
     X(blank          , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_BLANK             ) \
+    X(endline        , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_ENDLINE           ) \
+    X("#"            , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_SHARP             ) \
     X("=="           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_EQ                ) \
     X("="            , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN            ) \
     X("++"           , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ADD_ADD           ) \

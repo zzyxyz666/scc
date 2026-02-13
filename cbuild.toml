@@ -1,0 +1,13 @@
+[package]
+name = "scc"
+version = "0.1.0"
+
+dependencies = [
+    { name = "argparse", path = "./libs/argparse" },
+    { name = "pprocessor", path = "./libs/pprocessor" },
+    { name = "lexer", path = "./libs/lexer" },
+    { name = "parser", path = "./libs/parser" },
+    { name = "ast", path = "./libs/ast" },
+    { name = "ast2ir", path = "./libs/ast2ir" },
+    { name = "ir", path = "./libs/ir" },
+]

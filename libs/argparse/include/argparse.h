@@ -33,6 +33,7 @@ typedef enum scc_argparse_val_type {
 
 typedef enum scc_argparse_err {
     SCC_ARGPARSE_ERR_NONE,
+    SCC_ARGPARSE_ERR_PNT_DEFAULT,
     SCC_ARGPARSE_ERR_UNKNOWN_ERR,
     SCC_ARGPARSE_ERR_INVALID_ARG,
     SCC_ARGPARSE_ERR_INVALID_VALUE,
@@ -204,6 +205,14 @@ static inline void scc_argparse_spec_setup_float(scc_argparse_spec_t *spec,
                                                  float *store) {
     spec->value_type = SCC_ARGPARSE_VAL_TYPE_FLOAT;
     spec->store.float_store = store;
+}
+
+static inline void scc_argparse_spec_setup_choices(scc_argparse_spec_t *spec,
+                                                   const char **values,
+                                                   int count) {
+    spec->value_type = SCC_ARGPARSE_VAL_TYPE_ENUM;
+    spec->choices.values = values;
+    spec->choices.count = count;
 }
 
 #define SCC_ARGPARSE_MACRO_SETTER(attr)                                        \

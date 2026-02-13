@@ -334,11 +334,11 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         scc_probe_stream_back(stream);
         scc_lex_parse_skip_endline(stream, &lexer->pos);
         scc_probe_stream_sync(stream);
-        token->type = SCC_TOK_BLANK;
+        token->type = SCC_TOK_ENDLINE;
         goto END;
     case '#':
         parse_line(lexer, token);
-        token->type = SCC_TOK_BLANK;
+        token->type = SCC_TOK_SHARP;
         goto END;
     case '\0':
     case scc_stream_eof:
