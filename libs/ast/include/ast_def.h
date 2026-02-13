@@ -162,7 +162,7 @@ struct scc_ast_type {
         struct {
             scc_ast_type_t *return_type;
             scc_ast_type_vec_t param_types;
-            cbool is_variadic;
+            cbool is_variadic; // va_arg <=> ...
         } function;
         struct {
             const char *name;

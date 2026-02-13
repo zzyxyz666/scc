@@ -419,7 +419,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         token->type = type;
         goto END;
     default:
-        LEX_ERROR("unsupport char in sourse code `%c`", ch);
+        LEX_ERROR("unsupport char in sourse code `%c`:0x%x", ch, ch);
         break;
     }
     goto once_char;

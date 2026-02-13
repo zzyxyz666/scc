@@ -158,10 +158,10 @@ static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser) {
     while (!scc_parse_consume_if(parser->lex_stream, SCC_TOK_R_BRACE)) {
         /// TODO
         // scc_parse_is_decl();
-        scc_ast_node_type_t *ret = null;
-        ret = (scc_ast_node_type_t *)scc_parse_declaration(parser);
+        scc_ast_node_t *ret = null;
+        ret = (scc_ast_node_t *)scc_parse_declaration(parser);
         if (ret == null) {
-            ret = (scc_ast_node_type_t *)scc_parse_statement(parser);
+            ret = (scc_ast_node_t *)scc_parse_statement(parser);
         }
         if (ret == null) {
             LOG_ERROR("Invalid statement");

@@ -315,6 +315,19 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
         break;
     case SCC_AST_TYPE_FUNCTION:
         PRINT_QUOTED_VALUE(ctx, "function");
+        scc_printf("\n");
+        if (type->function.return_type) {
+            dump_type_impl(type->function.return_type, ctx);
+        }
+        if (scc_vec_size(type->function.param_types) != 0) {
+            scc_vec_foreach(type->function.param_types, i) {
+                dump_type_impl(scc_vec_at(type->function.param_types, i), ctx);
+            }
+        } else {
+            start_node_dump(&type->base, ctx);
+            PRINT_QUOTED_VALUE(ctx, "void");
+            // TODO?
+        }
         break;
     case SCC_AST_TYPE_STRUCT:
         if (type->record.name) {
