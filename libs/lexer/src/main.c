@@ -40,19 +40,27 @@ int main(int argc, char *argv[]) {
     scc_lexer_t lexer;
     scc_sstream_t stream;
     scc_sstream_init(&stream, file_name, 16);
-    scc_sstream_ring_t *ref = scc_sstream_ref_ring(&stream);
+    scc_sstream_ring_t *ref = scc_sstream_to_ring(&stream);
     scc_lexer_init(&lexer, ref);
     scc_lexer_tok_t token;
 
+    scc_lexer_tok_ring_t *tok_ring = scc_lexer_to_ring(&lexer, 16, false);
+    int ok;
     while (1) {
-        scc_lexer_get_valid_token(&lexer, &token);
-        if (token.type == SCC_TOK_EOF) {
+        // scc_lexer_get_valid_token(&lexer, &token);
+        // if (token.type == SCC_TOK_EOF) {
+        //     break;
+        // }
+
+        scc_ring_next_consume(*tok_ring, token, ok);
+        if (!ok) {
             break;
         }
-        LOG_DEBUG("get token [%-8s] `%s` at %s:%d:%d",
-                  scc_get_tok_name(token.type),
-                  scc_cstring_as_cstr(&token.lexeme), token.loc.name,
-                  token.loc.line, token.loc.col);
+
+        LOG_INFO("get token [%-8s] `%s` at %s:%d:%d",
+                 scc_get_tok_name(token.type),
+                 scc_cstring_as_cstr(&token.lexeme), token.loc.name,
+                 token.loc.line, token.loc.col);
         scc_cstring_free(&token.lexeme);
     }
     scc_sstream_drop_ring(ref);
