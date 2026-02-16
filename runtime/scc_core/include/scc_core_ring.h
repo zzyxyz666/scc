@@ -23,7 +23,7 @@
         usize head;                                                            \
         usize probe;                                                           \
         usize tail;                                                            \
-        cbool (*fill)(type * out, void *userdata);                             \
+        int (*fill)(type * out, void *userdata);                               \
         void *userdata;                                                        \
     }
 

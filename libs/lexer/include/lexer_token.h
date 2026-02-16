@@ -144,6 +144,10 @@ typedef enum scc_tok_subtype {
 scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
 const char *scc_get_tok_name(scc_tok_type_t type);
 
+/**
+ * @brief 词法分析结果
+ * @warning 需要手动释放lexeme否则会出现内存泄漏
+ */
 typedef struct scc_lexer_token {
     scc_tok_type_t type;
     scc_cstring_t lexeme;

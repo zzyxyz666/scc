@@ -26,7 +26,7 @@ typedef struct {
 int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size);
 int scc_sstream_init_by_buffer(scc_sstream_t *stream, const char *buffer,
                                usize len, int owned, int ring_size);
-scc_sstream_ring_t *scc_sstream_ref_ring(scc_sstream_t *stream);
+scc_sstream_ring_t *scc_sstream_to_ring(scc_sstream_t *stream);
 void scc_sstream_drop_ring(scc_sstream_ring_t *ring);
 void scc_sstream_drop(scc_sstream_t *stream);
 

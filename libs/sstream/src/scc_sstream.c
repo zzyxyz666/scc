@@ -66,7 +66,7 @@ static int sstream_scan_at(scc_sstream_t *stream, scc_pos_t scan_pos,
 }
 
 // 环形缓冲区填充回调（通过 userdata 获取流对象）
-static cbool fill_func(scc_sstream_char_t *out, void *userdata) {
+static int fill_func(scc_sstream_char_t *out, void *userdata) {
     scc_sstream_t *stream = (scc_sstream_t *)userdata;
     if (stream->fill_pos.offset >= stream->len)
         return false; // 已到文件尾
@@ -82,6 +82,10 @@ static cbool fill_func(scc_sstream_char_t *out, void *userdata) {
 int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
     Assert(stream != null && fname != null);
     scc_file_t file = scc_fopen(fname, SCC_FILE_READ);
+    if (file == null) {
+        LOG_ERROR("Failed to open file: %s", fname);
+        return 0;
+    }
     usize fsize = scc_fsize(file);
     if (fsize == 0) {
         LOG_WARN("file size is 0");
@@ -115,7 +119,7 @@ int scc_sstream_init_by_buffer(scc_sstream_t *stream, const char *buffer,
     return 0;
 }
 
-scc_sstream_ring_t *scc_sstream_ref_ring(scc_sstream_t *stream) {
+scc_sstream_ring_t *scc_sstream_to_ring(scc_sstream_t *stream) {
     Assert(stream != null);
     stream->used++;
     return &stream->ring;

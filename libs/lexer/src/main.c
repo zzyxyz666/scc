@@ -1,5 +1,5 @@
-#include <lexer.h>
 #include <lexer_log.h>
+#include <scc_lexer.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,10 +53,7 @@ int main(int argc, char *argv[]) {
                   scc_get_tok_name(token.type),
                   scc_cstring_as_cstr(&token.lexeme), token.loc.name,
                   token.loc.line, token.loc.col);
-        // LOG_DEBUG("%s", token.val.str);
-        // printf("line: %d, column: %d, type: %3d, typename: %s\n",
-        //     lexer.line, lexer.index, token.type,
-        //     scc_get_tok_name(token.type));
+        scc_cstring_free(&token.lexeme);
     }
     scc_sstream_drop_ring(ref);
     scc_sstream_drop(&stream);

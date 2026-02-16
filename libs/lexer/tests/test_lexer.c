@@ -1,5 +1,5 @@
 // test_lexer.c
-#include <lexer.h>
+#include <scc_lexer.h>
 #include <string.h>
 #include <utest/acutest.h>
 
