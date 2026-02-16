@@ -8,6 +8,7 @@
 
 #include "lexer_token.h"
 #include <scc_core.h>
+#include <scc_sstream.h>
 
 /**
  * @brief 词法分析器核心结构体
@@ -15,16 +16,11 @@
  * 封装词法分析所需的状态信息和缓冲区管理
  */
 typedef struct scc_lexer {
-    scc_probe_stream_t *stream;
-    scc_pos_t pos;
+    scc_sstream_ring_t stream_ref;
+    int jump_macro;
 } scc_lexer_t;
 
-/**
- * @brief 初始化词法分析器
- * @param[out] lexer 要初始化的词法分析器实例
- * @param[in] stream 输入流对象指针
- */
-void scc_lexer_init(scc_lexer_t *lexer, scc_probe_stream_t *stream);
+void scc_lexer_init(scc_lexer_t *lexer, scc_sstream_ring_t *stream_ref);
 
 /**
  * @brief 获取原始token

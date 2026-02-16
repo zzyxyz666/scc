@@ -4,5 +4,5 @@ version = "0.1.0"
 
 dependencies = [
     { name = "scc_core", path = "../../runtime/scc_core" },
-    { name = "lex_parser", path = "../lex_parser" },
+    { name = "lex_parser", path = "../sstream" },
 ]

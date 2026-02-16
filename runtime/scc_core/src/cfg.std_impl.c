@@ -53,6 +53,20 @@ void scc_fclose(scc_file_t file) {
     }
 }
 
+usize scc_fsize(scc_file_t file) {
+    FILE *fp = (FILE *)file;
+    if (fseek(fp, 0, SEEK_END) != 0) {
+        perror("fseek failed");
+        return 0;
+    }
+    usize fsize = ftell(fp);
+    if (fseek(fp, 0, SEEK_SET)) {
+        perror("fseek failed");
+        return 0;
+    }
+    return fsize;
+}
+
 usize scc_fread(scc_file_t file, void *buffer, usize size) {
     if (!file || !buffer)
         return 0;

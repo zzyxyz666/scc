@@ -18,6 +18,7 @@ typedef enum {
 
 scc_file_t scc_fopen(const char *path, scc_fmode_t mode);
 void scc_fclose(scc_file_t file);
+usize scc_fsize(scc_file_t file);
 usize scc_fread(scc_file_t file, void *buffer, usize size);
 usize scc_fwrite(scc_file_t file, const void *buffer, usize size);
 cbool scc_fexists(const char *path);

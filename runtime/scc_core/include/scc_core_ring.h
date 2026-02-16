@@ -1,0 +1,178 @@
+#ifndef __SCC_CORE_RING_H__
+#define __SCC_CORE_RING_H__
+
+#include <scc_core.h>
+
+/**
+ * @def SCC_RING(type)
+ * @brief 声明环形缓冲区结构体
+ * @param type 存储的元素类型
+ *
+ * 生成包含以下字段的结构体：
+ *   - data: 元素数组
+ *   - cap: 容量
+ *   - head: 已消费的逻辑索引
+ *   - probe: 预览索引
+ *   - tail: 已填充的逻辑末尾索引
+ *   - fill: 填充回调函数 (当需要新元素时调用)
+ */
+#define SCC_RING(type)                                                         \
+    struct {                                                                   \
+        type *data;                                                            \
+        usize cap;                                                             \
+        usize head;                                                            \
+        usize probe;                                                           \
+        usize tail;                                                            \
+        cbool (*fill)(type * out, void *userdata);                             \
+        void *userdata;                                                        \
+    }
+
+// ==================== 内部辅助宏 (不直接使用)  ====================
+
+#define scc_ring_phys(ring, idx) ((idx) % (ring).cap)
+
+/**
+ * @brief 确保 probe 位置有数据可用 (尝试填充)
+ * @param ring 环形缓冲区变量
+ * @param ok   变量名 (如 int ok_flag) ，宏会将其设置为 true 或 false
+ */
+#define scc_ring_ensure(ring, ok)                                              \
+    do {                                                                       \
+        ok = 1;                                                                \
+        if ((ring).probe < (ring).tail)                                        \
+            break;                                                             \
+        /* probe == tail，需要填充新元素 */                                    \
+        if (!(ring).fill) {                                                    \
+            ok = 0;                                                            \
+            break;                                                             \
+        }                                                                      \
+        if ((ring).tail - (ring).head >= (ring).cap) {                         \
+            ok = 0; /* 缓冲区满，无法填充 */                                   \
+            break;                                                             \
+        }                                                                      \
+        usize phys_tail = scc_ring_phys(ring, (ring).tail);                    \
+        if (!(ring).fill(&(ring).data[phys_tail], (ring).userdata)) {          \
+            ok = 0;                                                            \
+            break;                                                             \
+        }                                                                      \
+        (ring).tail++;                                                         \
+    } while (0)
+
+// ==================== 用户操作宏 ====================
+
+/**
+ * @brief 初始化环形缓冲区
+ * @param ring 环形缓冲区变量
+ * @param cap  容量
+ * @param fill_func 填充回调函数 (可传 NULL)
+ *
+ * 内存分配失败由 scc_malloc 内部处理 (如 LOG_FATAL)
+ */
+#define scc_ring_init(ring, _cap, fill_func, _userdata)                        \
+    do {                                                                       \
+        (ring).data = scc_malloc((_cap) * sizeof(*(ring).data));               \
+        (ring).cap = (_cap);                                                   \
+        (ring).head = 0;                                                       \
+        (ring).probe = 0;                                                      \
+        (ring).tail = 0;                                                       \
+        (ring).fill = (fill_func);                                             \
+        (ring).userdata = (_userdata);                                         \
+    } while (0)
+
+/**
+ * @brief 释放环形缓冲区内存
+ * @param ring 环形缓冲区变量
+ */
+#define scc_ring_free(ring)                                                    \
+    do {                                                                       \
+        scc_free((ring).data);                                                 \
+        (ring).data = NULL;                                                    \
+        (ring).cap = (ring).head = (ring).probe = (ring).tail = 0;             \
+    } while (0)
+
+/**
+ * @brief 预览 probe 位置的元素 (不移动 probe)
+ * @param ring 环形缓冲区变量
+ * @param val  变量名，用于接收元素值 (例如 int ch)
+ * @param ok   变量名，用于接收成功状态 (cbool 类型)
+ */
+#define scc_ring_peek(ring, val, ok)                                           \
+    do {                                                                       \
+        scc_ring_ensure(ring, ok);                                             \
+        if (!(ok))                                                             \
+            break;                                                             \
+        if ((ring).probe >= (ring).tail) {                                     \
+            ok = 0;                                                            \
+            break;                                                             \
+        }                                                                      \
+        usize _phys = scc_ring_phys(ring, (ring).probe);                       \
+        val = (ring).data[_phys];                                              \
+    } while (0)
+
+/**
+ * @brief 获取 probe 位置的元素，并将 probe 前进一步
+ * @param ring 环形缓冲区变量
+ * @param val  变量名，用于接收元素值 (例如 int ch)
+ * @param ok   变量名，用于接收成功状态 (cbool 类型)
+ */
+#define scc_ring_next(ring, val, ok)                                           \
+    do {                                                                       \
+        scc_ring_ensure(ring, ok);                                             \
+        if (!(ok))                                                             \
+            break;                                                             \
+        if ((ring).probe >= (ring).tail) {                                     \
+            ok = 0;                                                            \
+            break;                                                             \
+        }                                                                      \
+        usize _phys = scc_ring_phys(ring, (ring).probe);                       \
+        val = (ring).data[_phys];                                              \
+        (ring).probe++;                                                        \
+    } while (0)
+
+/**
+ * @brief 将 probe 后退一步 (不能低于 head)
+ * @param ring 环形缓冲区变量
+ * @param ok   变量名，用于接收成功状态 (cbool 类型)
+ */
+#define scc_ring_back(ring, ok)                                                \
+    do {                                                                       \
+        if ((ring).probe > (ring).head) {                                      \
+            (ring).probe--;                                                    \
+            ok = 1;                                                            \
+        } else {                                                               \
+            ok = 0;                                                            \
+        }                                                                      \
+    } while (0)
+
+/**
+ * @brief 将 probe 重置为 head
+ * @param ring 环形缓冲区变量
+ */
+#define scc_ring_reset(ring) ((ring).probe = (ring).head)
+
+/**
+ * @brief 将 head 移动到 probe 位置，标记 probe 之前的元素为已消费
+ * @param ring 环形缓冲区变量
+ */
+#define scc_ring_consume(ring) ((ring).head = (ring).probe)
+
+/**
+ * @brief 返回 probe 到 tail 之间的元素个数 (可预览数量)
+ * @param ring 环形缓冲区变量
+ * @return 可预览元素个数
+ */
+#define scc_ring_available(ring) ((ring).tail - (ring).probe)
+
+/**
+ * @brief 获取 probe 位置的元素，并将 probe 前进一步同时标记为已消费
+ * @param ring 环形缓冲区变量
+ * @param val  变量名，用于接收元素值 (例如 int ch)
+ * @param ok   变量名，用于接收成功状态 (cbool 类型)
+ */
+#define scc_ring_next_consume(ring, val, ok)                                   \
+    do {                                                                       \
+        scc_ring_next(ring, val, ok);                                          \
+        scc_ring_consume(ring);                                                \
+    } while (0)
+
+#endif /* __SCC_CORE_RING_H__ */
