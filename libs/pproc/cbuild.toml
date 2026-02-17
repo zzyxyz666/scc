@@ -1,0 +1,7 @@
+[package]
+name = "scc_pprocesser"
+
+dependencies = [
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
+    { name = "lexer", path = "../lexer" },
+]

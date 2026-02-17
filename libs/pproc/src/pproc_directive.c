@@ -1,0 +1,279 @@
+#include <scc_lexer_utils.h>
+#include <scc_pproc.h>
+static const struct {
+    const char *name;
+    scc_tok_type_t tok_type;
+} keywords[] = {
+#define X(name, type, tok) {#name, tok},
+    SCC_PPKEYWORD_TABLE
+#undef X
+};
+
+// 使用二分查找查找关键字
+static inline int keyword_cmp(const char *name, int len) {
+    int low = 0;
+    int high = sizeof(keywords) / sizeof(keywords[0]) - 1;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        const char *key = keywords[mid].name;
+        int cmp = 0;
+
+        // 自定义字符串比较逻辑
+        for (int i = 0; i < len; i++) {
+            if (name[i] != key[i]) {
+                cmp = (unsigned char)name[i] - (unsigned char)key[i];
+                break;
+            }
+            if (name[i] == '\0')
+                break; // 遇到终止符提前结束
+        }
+
+        if (cmp == 0) {
+            // 完全匹配检查（长度相同）
+            if (key[len] == '\0')
+                return mid;
+            cmp = -1; // 当前关键词比输入长
+        }
+
+        if (cmp < 0) {
+            high = mid - 1;
+        } else {
+            low = mid + 1;
+        }
+    }
+    return -1; // Not a keyword.
+}
+
+void scc_pproc_parse_macro_arguments(scc_pproc_t *pp,
+                                     scc_pproc_macro_list_t *args) {
+    Assert(pp != null && args != null);
+    scc_lexer_tok_t tok = {0};
+    scc_vec_init(*args);
+    int depth = 0;
+    do {
+        scc_lexer_next_non_blank(pp->cur_ring, &tok);
+        if (tok.type == SCC_TOK_L_PAREN) {
+            depth++;
+        } else if (tok.type == SCC_TOK_R_PAREN) {
+            depth--;
+        }
+        if (depth > 1) {
+            scc_vec_push(*args, tok);
+        } else {
+            scc_lexer_tok_drop(&tok);
+        }
+    } while (depth);
+}
+
+static inline void fill_replacements(scc_pproc_t *pp, scc_pp_macro_t *macro) {
+    int ok;
+    scc_lexer_tok_t tok;
+    ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
+    if (!ok || tok.type == SCC_TOK_EOF || tok.type == SCC_TOK_ENDLINE) {
+        return;
+    } else {
+        scc_vec_push(macro->replaces, tok);
+    }
+    while (1) {
+        scc_ring_next_consume(*pp->cur_ring, tok, ok);
+        if (!ok)
+            break;
+        if (tok.type == SCC_TOK_EOF || tok.type == SCC_TOK_ENDLINE) {
+            scc_lexer_tok_drop(&tok);
+            break;
+        }
+        scc_vec_push(macro->replaces, tok);
+    }
+}
+
+void scc_pproc_parse_function_macro(scc_pproc_t *pp,
+                                    const scc_lexer_tok_t *ident) {
+    scc_pproc_macro_list_t args;
+    scc_pproc_parse_macro_arguments(pp, &args);
+    scc_pp_macro_t *macro =
+        scc_pp_macro_new(&ident->lexeme, SCC_PP_MACRO_FUNCTION);
+    /*
+        check and set params
+        1. identifier-list(opt)
+        2. ...
+        3. identifier-list , ...
+    */
+    scc_vec_foreach(args, i) {
+        scc_lexer_tok_t *arg = &scc_vec_at(args, i);
+        if (arg->type == SCC_TOK_COMMA) {
+            scc_lexer_tok_drop(arg);
+            if (i % 2 != 1) {
+                LOG_FATAL("ERROR");
+            }
+        } else if (arg->type == SCC_TOK_IDENT) {
+            if (i % 2 != 0) {
+                LOG_FATAL("ERROR");
+            }
+            scc_vec_push(macro->params, *arg);
+        } else if (arg->type == SCC_TOK_ELLIPSIS) {
+            if (i % 2 != 0) {
+                LOG_FATAL("ERROR");
+            }
+            scc_cstring_t va_args = scc_cstring_from_cstr("__VA_ARGS__");
+            scc_cstring_free(&arg->lexeme);
+            arg->lexeme = va_args;
+            scc_vec_push(macro->params, *arg);
+        } else {
+            LOG_FATAL("ERROR");
+        }
+    }
+    fill_replacements(pp, macro);
+    scc_pp_macro_table_set(&pp->macro_table, macro);
+}
+
+void scc_pproc_parse_object_macro(scc_pproc_t *pp,
+                                  const scc_lexer_tok_t *ident) {
+    scc_pp_macro_t *macro =
+        scc_pp_macro_new(&ident->lexeme, SCC_PP_MACRO_OBJECT);
+    fill_replacements(pp, macro);
+    scc_pp_macro_table_set(&pp->macro_table, macro);
+}
+
+/*
+```txt
+6.10 Preprocessing directives
+    preprocessing-file:
+        group(opt)
+    group:
+        group-part
+        group group-part
+    group-part:
+        if-section
+        control-line
+        text-line
+        # non-directive
+    if-section:
+        if-group elif-groups(opt) else-group(opt) endif-line
+    if-group:
+        # if constant-expression new-line group(opt)
+        # ifdef identifier new-line group(opt)
+        # ifndef identifier new-line group(opt)
+    elif-groups:
+        elif-group
+        elif-groups elif-group
+    elif-group:
+        #elif constant-expression new-line group(opt)
+    else-group:
+        # else new-line group(opt)
+    endif-line:
+        # endif new-line
+    control-line:
+        # include pp-tokens new-line
+        # define identifier replacement-list new-line
+        # define identifier lparen identifier-list(opt) )
+            replacement-list new-line
+        # define identifier lparen ... ) replacement-list new-line
+        # define identifier lparen identifier-list ,... )
+            replacement-list new-line
+        # undef identifier new-line
+        # line pp-tokens new-line
+        # error pp-tokens(opt) new-line
+        # pragma pp-tokens(opt) new-line
+        # new-line
+    text-line:
+        pp-tokens(opt) new-line
+    non-directive:
+        pp-tokens new-line
+    lparen:
+        `a ( character not immediately preceded by white-space`
+    replacement-list:
+        pp-tokens(opt)
+    pp-tokens:
+        preprocessing-token
+        pp-tokens preprocessing-token
+    new-line:
+        the new-line character
+```
+ */
+void scc_pproc_handle_directive(scc_pproc_t *pp) {
+    scc_lexer_tok_t tok = {0};
+    int ok = 0;
+    scc_ring_next(*pp->cur_ring, tok, ok);
+    scc_lexer_tok_drop(&tok);
+
+    if (!scc_lexer_next_non_blank(pp->cur_ring, &tok) ||
+        tok.type != SCC_TOK_IDENT) {
+        scc_lexer_tok_drop(&tok);
+        LOG_ERROR("Invalid preprocessor directive");
+        goto ERROR;
+    }
+    int ret = keyword_cmp(scc_cstring_as_cstr(&tok.lexeme),
+                          scc_cstring_len(&tok.lexeme));
+    if (ret == -1) {
+        scc_lexer_tok_drop(&tok);
+        LOG_ERROR("Expected preprocessor keyword, got %s", tok.lexeme);
+        goto ERROR;
+    }
+
+    scc_tok_type_t type = keywords[ret].tok_type;
+    switch (type) {
+    case SCC_PP_TOK_DEFINE: {
+        scc_lexer_tok_drop(&tok);
+        scc_lexer_next_non_blank(pp->cur_ring, &tok);
+        if (tok.type != SCC_TOK_IDENT) {
+            scc_lexer_tok_drop(&tok);
+            LOG_ERROR("expected identifier");
+            goto ERROR;
+        }
+        scc_lexer_tok_t next_tok;
+        scc_ring_peek(*pp->cur_ring, next_tok, ok);
+        if (!ok) {
+            LOG_ERROR("unexpected EOF");
+            goto ERROR;
+        }
+        if (next_tok.type == SCC_TOK_L_PAREN) {
+            // function macro
+            scc_pproc_parse_function_macro(pp, &tok);
+        } else {
+            // object macro
+            scc_pproc_parse_object_macro(pp, &tok);
+        }
+        scc_lexer_tok_drop(&tok);
+        // FIXME
+        return;
+    }
+    case SCC_PP_TOK_UNDEF: {
+        scc_lexer_tok_drop(&tok);
+        scc_lexer_next_non_blank(pp->cur_ring, &tok);
+        if (tok.type != SCC_TOK_IDENT) {
+            scc_lexer_tok_drop(&tok);
+            LOG_ERROR("expected identifier");
+            goto ERROR;
+        }
+        scc_pp_macro_table_remove(&pp->macro_table, &tok.lexeme);
+        scc_lexer_tok_drop(&tok);
+        scc_lexer_next_non_blank(pp->cur_ring, &tok);
+        if (tok.type != SCC_TOK_ENDLINE) {
+            scc_lexer_tok_drop(&tok);
+            LOG_ERROR("expected newline");
+            goto ERROR;
+        }
+        scc_lexer_tok_drop(&tok);
+        break;
+    }
+    case SCC_PP_TOK_INCLUDE:
+    case SCC_PP_TOK_IF:
+    case SCC_PP_TOK_IFDEF:
+    case SCC_PP_TOK_IFNDEF:
+    case SCC_PP_TOK_ELSE:
+    case SCC_PP_TOK_ELIF:
+    case SCC_PP_TOK_ELIFDEF:
+    case SCC_PP_TOK_ELIFNDEF:
+    case SCC_PP_TOK_ENDIF:
+    case SCC_PP_TOK_LINE:
+    case SCC_PP_TOK_EMBED:
+    case SCC_PP_TOK_ERROR:
+    case SCC_PP_TOK_WARNING:
+    case SCC_PP_TOK_PRAGMA:
+    default:
+        LOG_WARN("Unhandled directive: %s", scc_cstring_as_cstr(&tok.lexeme));
+        break;
+    }
+ERROR:
+    scc_lexer_skip_until_newline(pp->cur_ring);
+}
