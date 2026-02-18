@@ -28,18 +28,18 @@ typedef struct {
     // 可能还需要保存当前位置等
 } scc_pproc_file_state_t;
 typedef SCC_VEC(scc_pproc_file_state_t) scc_pproc_file_stack_t;
-
 typedef SCC_VEC(scc_lexer_tok_ring_t *) scc_pproc_ring_vec_t;
+
 typedef struct scc_pproc {
     scc_lexer_tok_ring_t *cur_ring;
+    scc_lexer_tok_ring_t expanded_ring;
     scc_strpool_t strpool;
+    int at_line_start;
 
-    scc_pp_macro_table_t macro_table;
+    scc_pproc_macro_table_t macro_table;
     scc_pproc_if_stack_t if_stack;
     scc_pproc_file_stack_t file_stack;
 
-    scc_lexer_tok_vec_t cache;
-    int cache_pos;
     scc_lexer_tok_ring_t ring;
     int ring_ref_count;
 } scc_pproc_t;
@@ -49,10 +49,9 @@ scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size);
 void scc_pproc_drop(scc_pproc_t *pp);
 
 void scc_pproc_handle_directive(scc_pproc_t *pp);
-void scc_pproc_expand_macro(scc_pproc_t *pp, const scc_pp_macro_t *macro);
-
-void scc_pproc_parse_macro_arguments(scc_pproc_t *pp,
-                                     scc_pproc_macro_list_t *args);
+void scc_pproc_expand_by_src(scc_pproc_t *pp, const scc_pproc_macro_t *macro);
+void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
+                                     scc_lexer_tok_vec_t *args, int need_full);
 void scc_pproc_parse_function_macro(scc_pproc_t *pp,
                                     const scc_lexer_tok_t *ident);
 void scc_pproc_parse_object_macro(scc_pproc_t *pp,

@@ -44,28 +44,34 @@ static inline int keyword_cmp(const char *name, int len) {
     return -1; // Not a keyword.
 }
 
-void scc_pproc_parse_macro_arguments(scc_pproc_t *pp,
-                                     scc_pproc_macro_list_t *args) {
-    Assert(pp != null && args != null);
+void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
+                                     scc_lexer_tok_vec_t *args, int need_full) {
+    Assert(ring != null && args != null);
     scc_lexer_tok_t tok = {0};
-    scc_vec_init(*args);
     int depth = 0;
+    int ok;
     do {
-        scc_lexer_next_non_blank(pp->cur_ring, &tok);
-        if (tok.type == SCC_TOK_L_PAREN) {
-            depth++;
-        } else if (tok.type == SCC_TOK_R_PAREN) {
+        scc_ring_next_consume(*ring, tok, ok);
+        if (!ok) {
+            return;
+        }
+        // scc_lexer_next_non_blank(ring, &tok);
+        if (tok.type == SCC_TOK_R_PAREN) {
             depth--;
         }
-        if (depth > 1) {
+        if (depth > 0 || need_full) {
             scc_vec_push(*args, tok);
         } else {
             scc_lexer_tok_drop(&tok);
         }
+        if (tok.type == SCC_TOK_L_PAREN) {
+            depth++;
+        }
     } while (depth);
 }
 
-static inline void fill_replacements(scc_pproc_t *pp, scc_pp_macro_t *macro) {
+static inline void fill_replacements(scc_pproc_t *pp,
+                                     scc_pproc_macro_t *macro) {
     int ok;
     scc_lexer_tok_t tok;
     ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
@@ -88,50 +94,56 @@ static inline void fill_replacements(scc_pproc_t *pp, scc_pp_macro_t *macro) {
 
 void scc_pproc_parse_function_macro(scc_pproc_t *pp,
                                     const scc_lexer_tok_t *ident) {
-    scc_pproc_macro_list_t args;
-    scc_pproc_parse_macro_arguments(pp, &args);
-    scc_pp_macro_t *macro =
-        scc_pp_macro_new(&ident->lexeme, SCC_PP_MACRO_FUNCTION);
+    scc_lexer_tok_vec_t args;
+    scc_vec_init(args);
+    scc_pproc_parse_macro_arguments(pp->cur_ring, &args, false);
+    scc_pproc_macro_t *macro =
+        scc_pproc_macro_new(&ident->lexeme, SCC_PP_MACRO_FUNCTION);
     /*
         check and set params
         1. identifier-list(opt)
         2. ...
         3. identifier-list , ...
     */
+    int idx = 0;
     scc_vec_foreach(args, i) {
         scc_lexer_tok_t *arg = &scc_vec_at(args, i);
         if (arg->type == SCC_TOK_COMMA) {
             scc_lexer_tok_drop(arg);
-            if (i % 2 != 1) {
+            if (idx++ % 2 != 1) {
                 LOG_FATAL("ERROR");
             }
         } else if (arg->type == SCC_TOK_IDENT) {
-            if (i % 2 != 0) {
+            if (idx++ % 2 != 0) {
                 LOG_FATAL("ERROR");
             }
             scc_vec_push(macro->params, *arg);
         } else if (arg->type == SCC_TOK_ELLIPSIS) {
-            if (i % 2 != 0) {
+            if (idx++ % 2 != 0) {
                 LOG_FATAL("ERROR");
             }
             scc_cstring_t va_args = scc_cstring_from_cstr("__VA_ARGS__");
             scc_cstring_free(&arg->lexeme);
             arg->lexeme = va_args;
             scc_vec_push(macro->params, *arg);
+        } else if (scc_get_tok_subtype(arg->type) ==
+                       SCC_TOK_SUBTYPE_EMPTYSPACE ||
+                   scc_get_tok_subtype(arg->type) == SCC_TOK_SUBTYPE_COMMENT) {
+            scc_lexer_tok_drop(arg);
         } else {
             LOG_FATAL("ERROR");
         }
     }
     fill_replacements(pp, macro);
-    scc_pp_macro_table_set(&pp->macro_table, macro);
+    scc_pproc_macro_table_set(&pp->macro_table, macro);
 }
 
 void scc_pproc_parse_object_macro(scc_pproc_t *pp,
                                   const scc_lexer_tok_t *ident) {
-    scc_pp_macro_t *macro =
-        scc_pp_macro_new(&ident->lexeme, SCC_PP_MACRO_OBJECT);
+    scc_pproc_macro_t *macro =
+        scc_pproc_macro_new(&ident->lexeme, SCC_PP_MACRO_OBJECT);
     fill_replacements(pp, macro);
-    scc_pp_macro_table_set(&pp->macro_table, macro);
+    scc_pproc_macro_table_set(&pp->macro_table, macro);
 }
 
 /*
@@ -245,7 +257,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
             LOG_ERROR("expected identifier");
             goto ERROR;
         }
-        scc_pp_macro_table_remove(&pp->macro_table, &tok.lexeme);
+        scc_pproc_macro_table_remove(&pp->macro_table, &tok.lexeme);
         scc_lexer_tok_drop(&tok);
         scc_lexer_next_non_blank(pp->cur_ring, &tok);
         if (tok.type != SCC_TOK_ENDLINE) {
@@ -254,7 +266,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
             goto ERROR;
         }
         scc_lexer_tok_drop(&tok);
-        break;
+        return;
     }
     case SCC_PP_TOK_INCLUDE:
     case SCC_PP_TOK_IF:

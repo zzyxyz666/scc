@@ -5,30 +5,44 @@ static int pproc_next(scc_pproc_t *pp, scc_lexer_tok_t *out) {
     scc_lexer_tok_t tok = {0};
     int ok = 0;
 CONTINUE:
-    if (scc_vec_size(pp->cache)) {
-        // use cache?
-        *out = scc_vec_at(pp->cache, pp->cache_pos);
-        pp->cache_pos++;
-        if (pp->cache_pos == scc_vec_size(pp->cache)) {
-            pp->cache_pos = 0;
-            scc_vec_free(pp->cache);
+    if (pp->expanded_ring.cap) {
+        scc_ring_next_consume(pp->expanded_ring, *out, ok);
+        if (ok == false) {
+            scc_ring_free(pp->expanded_ring);
+            goto CONTINUE;
+        } else {
+            return true;
         }
-        return true;
     }
     scc_ring_peek(*stream, tok, ok);
-    if (tok.type == SCC_TOK_SHARP && tok.loc.col == 1) {
+    if (tok.type == SCC_TOK_BLANK ||
+        scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_COMMENT) {
+        scc_cstring_free(&tok.lexeme);
+        scc_ring_next_consume(*stream, *out, ok);
+        out->lexeme = scc_cstring_from_cstr(" ");
+        return true;
+    } else if (tok.type == SCC_TOK_ENDLINE) {
+        scc_ring_next_consume(*stream, *out, ok);
+        pp->at_line_start = true;
+        return true;
+    }
+
+    if (pp->at_line_start && tok.type == SCC_TOK_SHARP) {
         // parse to #
         scc_pproc_handle_directive(pp);
         goto CONTINUE;
-    } else if (tok.type == SCC_TOK_IDENT) {
+    }
+
+    pp->at_line_start = false;
+    if (tok.type == SCC_TOK_IDENT) {
         // maybe expanded
-        scc_pp_macro_t *macro =
-            scc_pp_macro_table_get(&pp->macro_table, &tok.lexeme);
-        scc_ring_next_consume(*stream, *out, ok);
+        scc_pproc_macro_t *macro =
+            scc_pproc_macro_table_get(&pp->macro_table, &tok.lexeme);
         if (macro == null) {
+            scc_ring_next_consume(*stream, *out, ok);
             return ok;
         }
-        scc_pproc_expand_macro(pp, macro);
+        scc_pproc_expand_by_src(pp, macro);
         goto CONTINUE;
     } else {
         // continue
@@ -41,11 +55,11 @@ CONTINUE:
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
     Assert(pp != null && input != null);
     pp->cur_ring = input;
-    scc_pp_marco_table_init(&pp->macro_table);
+    scc_ring_init(pp->expanded_ring, 0, 0, 0);
+    scc_pproc_marco_table_init(&pp->macro_table);
     scc_vec_init(pp->if_stack);
     scc_vec_init(pp->file_stack);
-    scc_vec_init(pp->cache);
-    pp->cache_pos = 0;
+    pp->at_line_start = true;
 }
 
 static cbool fill_token(scc_lexer_tok_t *tok, void *userdata) {
@@ -64,5 +78,5 @@ void scc_pproc_drop(scc_pproc_t *pp) {
     if (pp == null)
         return;
     scc_lexer_drop_ring(pp->cur_ring);
-    scc_pp_macro_table_drop(&pp->macro_table);
+    scc_pproc_macro_table_drop(&pp->macro_table);
 }

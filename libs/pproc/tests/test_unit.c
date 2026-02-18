@@ -88,6 +88,7 @@ static void test_define_object_macro_backspace(void) {
 static void test_define_function_macro(void) {
     TEST_CASE("function-like macro");
     CHECK_PP_OUTPUT_EXACT("#define ADD(a,b) a + b\nADD(1, 2)\n", "1 + 2\n");
+    CHECK_PP_OUTPUT_EXACT("#define ADD( a , b ) a + b\nADD(1, 2)\n", "1 + 2\n");
     CHECK_PP_OUTPUT_EXACT(
         "#define MAX(a,b) ((a) > (b) ? (a) : (b))\nMAX(10, 20)\n",
         "((10) > (20) ? (10) : (20))\n");
@@ -99,6 +100,8 @@ static void test_define_stringify_operator(void) {
                           "\"hello\"\n");
     CHECK_PP_OUTPUT_EXACT("#define STR(x) #x\nSTR(test value)\n",
                           "\"test value\"\n");
+    CHECK_PP_OUTPUT_EXACT("#define STR(x) #x\nSTR(A B    \"ab\")\n",
+                          "\"A B \"ab\"\"\n");
 }
 
 static void test_define_concat_operator(void) {
@@ -206,7 +209,7 @@ static void test_error_cases(void) {
 
 static void test_edge_cases(void) {
     TEST_CASE("empty macro");
-    CHECK_PP_OUTPUT_EXACT("#define EMPTY\nEMPTY\n", "\n");
+    CHECK_PP_OUTPUT_EXACT("#define EMPTY()\nEMPTY()\n", "\n");
 
     TEST_CASE("macro with only spaces");
     CHECK_PP_OUTPUT_EXACT("#define SPACE   \nSPACE\n", "\n");
