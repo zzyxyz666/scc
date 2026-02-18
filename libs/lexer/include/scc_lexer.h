@@ -6,13 +6,11 @@
 #ifndef __SCC_LEXER_H__
 #define __SCC_LEXER_H__
 
-#include "lexer_token.h"
+#include "scc_lexer_token.h"
 #include <scc_core.h>
 #include <scc_core_ring.h>
 #include <scc_sstream.h>
 
-typedef SCC_RING(scc_lexer_tok_t) scc_lexer_tok_ring_t;
-typedef SCC_VEC(scc_lexer_tok_t) scc_lexer_tok_vec_t;
 /**
  * @brief 词法分析器核心结构体
  *

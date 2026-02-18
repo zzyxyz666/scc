@@ -88,7 +88,7 @@ static inline cbool next_char(scc_lexer_t *lexer, scc_cstring_t *lexeme,
 #define set_err_token(token) ((token)->type = SCC_TOK_UNKNOWN)
 
 void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
-    scc_sstream_char_t cur;
+    scc_sstream_char_t cur = {0};
     scc_cstring_t lex = scc_cstring_create(); // 临时lexeme
 
     // 尝试预览第一个字符
@@ -439,7 +439,11 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             token->type = SCC_TOK_COND;
             break;
         case '#':
-            token->type = SCC_TOK_SHARP;
+            if (next.character == '#') {
+                token->type = SCC_TOK_SHARP_SHARP;
+                next_char(lexer, &lex, &cur);
+            } else
+                token->type = SCC_TOK_SHARP;
             break;
         default:
             token->type = SCC_TOK_UNKNOWN;

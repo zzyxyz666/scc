@@ -1,4 +1,4 @@
-#include <lexer_token.h>
+#include <scc_lexer_token.h>
 
 // 生成字符串映射（根据需求选择#str或#name）
 static const char *token_strings[] = {

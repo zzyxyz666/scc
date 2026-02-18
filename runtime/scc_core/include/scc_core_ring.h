@@ -51,7 +51,8 @@
             break;                                                             \
         }                                                                      \
         usize phys_tail = scc_ring_phys(ring, (ring).tail);                    \
-        if (!(ring).fill(&(ring).data[phys_tail], (ring).userdata)) {          \
+        if ((ring).fill == null ||                                             \
+            !(ring).fill(&(ring).data[phys_tail], (ring).userdata)) {          \
             ok = 0;                                                            \
             break;                                                             \
         }                                                                      \
@@ -77,6 +78,17 @@
         (ring).tail = 0;                                                       \
         (ring).fill = (fill_func);                                             \
         (ring).userdata = (_userdata);                                         \
+    } while (0)
+
+#define scc_ring_by_buffer(ring, buffer, size)                                 \
+    do {                                                                       \
+        (ring).data = (buffer);                                                \
+        (ring).cap = (size);                                                   \
+        (ring).head = 0;                                                       \
+        (ring).probe = 0;                                                      \
+        (ring).tail = (size);                                                  \
+        (ring).fill = null;                                                    \
+        (ring).userdata = null;                                                \
     } while (0)
 
 /**

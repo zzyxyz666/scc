@@ -4,6 +4,12 @@
 #include <scc_core.h>
 #include <scc_pos.h>
 
+#include <scc_core_ring.h>
+struct scc_lexer_token;
+typedef struct scc_lexer_token scc_lexer_tok_t;
+typedef SCC_RING(scc_lexer_tok_t) scc_lexer_tok_ring_t;
+typedef SCC_VEC(scc_lexer_tok_t) scc_lexer_tok_vec_t;
+
 typedef enum scc_cstd {
     SCC_CSTD_C89,
     SCC_CSTD_C99,
@@ -82,6 +88,7 @@ typedef enum scc_cstd {
     X(blank     , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_BLANK             ) \
     X(endline   , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_ENDLINE           ) \
     X("#"       , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_SHARP             ) \
+    X("##"      , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_SHARP_SHARP       ) \
     X("=="      , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_EQ                ) \
     X("="       , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ASSIGN            ) \
     X("++"      , SCC_TOK_SUBTYPE_OPERATOR,       SCC_TOK_ADD_ADD           ) \
@@ -166,18 +173,18 @@ typedef enum scc_tok_subtype {
     SCC_TOK_SUBTYPE_EOF         // 结束标记
 } scc_tok_subtype_t;
 
-scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
-const char *scc_get_tok_name(scc_tok_type_t type);
-
 /**
  * @brief 词法分析结果
  * @warning 需要手动释放lexeme否则会出现内存泄漏
  */
-typedef struct scc_lexer_token {
+struct scc_lexer_token {
     scc_tok_type_t type;
     scc_cstring_t lexeme;
     scc_pos_t loc;
-} scc_lexer_tok_t;
+};
+
+scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
+const char *scc_get_tok_name(scc_tok_type_t type);
 
 static inline void scc_lexer_tok_drop(scc_lexer_tok_t *tok) {
     scc_cstring_free(&tok->lexeme);
