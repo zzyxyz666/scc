@@ -15,13 +15,7 @@ CONTINUE:
         }
     }
     scc_ring_peek(*stream, tok, ok);
-    if (tok.type == SCC_TOK_BLANK ||
-        scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_COMMENT) {
-        scc_cstring_free(&tok.lexeme);
-        scc_ring_next_consume(*stream, *out, ok);
-        out->lexeme = scc_cstring_from_cstr(" ");
-        return true;
-    } else if (tok.type == SCC_TOK_ENDLINE) {
+    if (tok.type == SCC_TOK_ENDLINE) {
         scc_ring_next_consume(*stream, *out, ok);
         pp->at_line_start = true;
         return true;
@@ -60,6 +54,10 @@ void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
     scc_vec_init(pp->if_stack);
     scc_vec_init(pp->file_stack);
     pp->at_line_start = true;
+}
+
+void scc_pproc_add_builtin_macros() {
+    // TODO
 }
 
 static cbool fill_token(scc_lexer_tok_t *tok, void *userdata) {

@@ -8,9 +8,9 @@
 
 typedef struct {
     scc_pproc_macro_table_t *macro_table;
+    scc_pproc_macro_table_t *expanded_set;
     scc_lexer_tok_ring_t *input;
     scc_lexer_tok_vec_t output;
-    scc_pproc_macro_table_t expanded_set;
     int need_rescan;
 } scc_pproc_expand_t;
 

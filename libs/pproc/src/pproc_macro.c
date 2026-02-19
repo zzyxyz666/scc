@@ -22,8 +22,6 @@ void scc_pproc_macro_drop(scc_pproc_macro_t *macro) {
     if (!macro)
         return;
 
-    scc_cstring_free(&macro->name);
-
     // 释放参数列表
     for (usize i = 0; i < macro->params.size; ++i) {
         scc_lexer_tok_drop(&scc_vec_at(macro->params, i));
@@ -35,6 +33,8 @@ void scc_pproc_macro_drop(scc_pproc_macro_t *macro) {
         scc_lexer_tok_drop(&scc_vec_at(macro->replaces, i));
     }
     scc_vec_free(macro->replaces);
+
+    scc_cstring_free(&macro->name);
 
     scc_free(macro);
 }

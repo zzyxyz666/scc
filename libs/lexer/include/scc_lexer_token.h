@@ -187,12 +187,33 @@ scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
 const char *scc_get_tok_name(scc_tok_type_t type);
 
 static inline void scc_lexer_tok_drop(scc_lexer_tok_t *tok) {
+    tok->type = SCC_TOK_UNKNOWN;
+    tok->loc.col = 0;
+    tok->loc.line = 0;
+    tok->loc.name = null;
+    tok->loc.offset = 0;
     scc_cstring_free(&tok->lexeme);
 }
 
 static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
                                         scc_tok_type_t type) {
     return tok->type == type;
+}
+
+// 深拷贝 token
+static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
+    scc_lexer_tok_t dst = *src;
+    dst.lexeme = scc_cstring_copy(&src->lexeme);
+    return dst;
+}
+
+// 移动 token（源 token 不再拥有 lexeme）
+static inline void scc_lexer_tok_move(scc_lexer_tok_t *dst,
+                                      scc_lexer_tok_t *src) {
+    *dst = *src;
+    src->lexeme.data = null;
+    src->lexeme.size = 0;
+    src->lexeme.cap = 0;
 }
 
 #endif /* __SCC_LEXER_TOKEN_H__ */

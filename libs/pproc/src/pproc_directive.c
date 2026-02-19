@@ -59,13 +59,15 @@ void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
         if (tok.type == SCC_TOK_R_PAREN) {
             depth--;
         }
-        if (depth > 0 || need_full) {
+        ok = depth > 0 || need_full;
+        if (ok) {
             scc_vec_push(*args, tok);
-        } else {
-            scc_lexer_tok_drop(&tok);
         }
         if (tok.type == SCC_TOK_L_PAREN) {
             depth++;
+        }
+        if (!ok) {
+            scc_lexer_tok_drop(&tok);
         }
     } while (depth);
 }
