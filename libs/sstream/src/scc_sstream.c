@@ -84,13 +84,13 @@ int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
     scc_file_t file = scc_fopen(fname, SCC_FILE_READ);
     if (file == null) {
         LOG_ERROR("Failed to open file: %s", fname);
-        return 0;
+        return 1;
     }
     usize fsize = scc_fsize(file);
     if (fsize == 0) {
         LOG_WARN("file size is 0");
         scc_fclose(file);
-        return 0;
+        return 2;
     }
     char *buffer = (char *)scc_malloc(fsize);
     scc_memset(buffer, 0, fsize);

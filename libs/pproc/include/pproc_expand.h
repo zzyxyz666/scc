@@ -22,5 +22,12 @@ scc_lexer_array_to_ring(scc_lexer_tok_vec_t *array) {
 }
 
 void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx);
+void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
+                             scc_lexer_tok_ring_t *input,
+                             scc_lexer_tok_ring_t *output,
+                             const scc_pproc_macro_t *macro);
+void scc_pproc_expand_by_vec(scc_pproc_macro_table_t *macro_table,
+                             scc_lexer_tok_vec_t *input,
+                             scc_lexer_tok_ring_t *output);
 
 #endif /* __SCC_PPROC_EXPAND_H__ */

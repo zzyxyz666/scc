@@ -392,16 +392,10 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         PRINT_QUOTED_VALUE(ctx, get_op_str(expr->unary.op));
         break;
     case SCC_AST_EXPR_INT_LITERAL:
-        PRINT_VALUE(ctx, " %lld", expr->literal.value.i);
-        break;
     case SCC_AST_EXPR_FLOAT_LITERAL:
-        PRINT_VALUE(ctx, " %f", expr->literal.value.f);
-        break;
     case SCC_AST_EXPR_CHAR_LITERAL:
-        PRINT_VALUE(ctx, " '%c'", (char)expr->literal.value.ch);
-        break;
     case SCC_AST_EXPR_STRING_LITERAL:
-        PRINT_VALUE(ctx, " \"%s\"", expr->literal.value.cstr.data);
+        PRINT_VALUE(ctx, " %s", expr->literal.lexme);
         break;
     case SCC_AST_EXPR_IDENTIFIER:
         if (expr->identifier.name) {

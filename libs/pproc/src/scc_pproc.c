@@ -1,10 +1,11 @@
+#include <pproc_expand.h>
 #include <scc_pproc.h>
 
-static int pproc_next(scc_pproc_t *pp, scc_lexer_tok_t *out) {
+static int pproc_next_one_file(scc_pproc_t *pp, scc_lexer_tok_t *out) {
+CONTINUE:
     scc_lexer_tok_ring_t *stream = pp->cur_ring;
     scc_lexer_tok_t tok = {0};
     int ok = 0;
-CONTINUE:
     if (pp->expanded_ring.cap) {
         scc_ring_next_consume(pp->expanded_ring, *out, ok);
         if (ok == false) {
@@ -39,7 +40,8 @@ CONTINUE:
             scc_ring_next_consume(*stream, *out, ok);
             return ok;
         }
-        scc_pproc_expand_by_src(pp, macro);
+        scc_pproc_expand_by_src(&pp->macro_table, pp->cur_ring,
+                                &pp->expanded_ring, macro);
         goto CONTINUE;
     } else {
         // continue
@@ -49,9 +51,37 @@ CONTINUE:
     return false;
 }
 
+static int pproc_next(scc_pproc_t *pp, scc_lexer_tok_t *tok) {
+CONTINUE:
+    int ret = pproc_next_one_file(pp, tok);
+    if (ret != 0) {
+        return true;
+    }
+
+    if (scc_vec_size(pp->file_stack) == 0) {
+        return false;
+    }
+
+    scc_pproc_file_state_t *file = scc_vec_pop(pp->file_stack);
+    Assert(file->ring == pp->cur_ring);
+    scc_lexer_drop_ring(file->ring);
+    scc_lexer_drop(&(file->lexer));
+    scc_sstream_drop(&(file->sstream));
+    scc_free(file);
+
+    if (scc_vec_size(pp->file_stack) == 0) {
+        pp->cur_ring = pp->org_ring;
+    } else {
+        pp->cur_ring =
+            scc_vec_at(pp->file_stack, scc_vec_size(pp->file_stack) - 1)->ring;
+    }
+    goto CONTINUE;
+}
+
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
     Assert(pp != null && input != null);
-    pp->cur_ring = input;
+    pp->org_ring = input;
+    pp->cur_ring = pp->org_ring;
     scc_ring_init(pp->expanded_ring, 0, 0, 0);
     scc_pproc_marco_table_init(&pp->macro_table);
     scc_vec_init(pp->if_stack);

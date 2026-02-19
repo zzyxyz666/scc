@@ -2,6 +2,7 @@
 #define __SCC_AST_DEF_H__
 
 #include <scc_core.h>
+#include <scc_pos.h>
 
 /**
  * @brief AST 节点类型枚举
@@ -310,7 +311,7 @@ struct scc_ast_expr {
         } compound_literal;
         // 字面量
         struct {
-            scc_cvalue_t value;
+            scc_cstring_t lexme;
         } literal;
         // 标识符
         struct {
