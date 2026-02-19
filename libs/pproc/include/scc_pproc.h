@@ -28,6 +28,7 @@ typedef struct {
 } scc_pproc_file_state_t;
 typedef SCC_VEC(scc_pproc_file_state_t *) scc_pproc_file_stack_t;
 typedef SCC_VEC(scc_lexer_tok_ring_t *) scc_pproc_ring_vec_t;
+typedef SCC_VEC(scc_cstring_t) scc_pproc_cstr_vec_t;
 
 typedef struct scc_pproc {
     scc_lexer_tok_ring_t *org_ring;
@@ -36,6 +37,7 @@ typedef struct scc_pproc {
     scc_strpool_t strpool;
     int at_line_start;
 
+    scc_pproc_cstr_vec_t include_paths;
     scc_pproc_macro_table_t macro_table;
     scc_pproc_if_stack_t if_stack;
     scc_pproc_file_stack_t file_stack;

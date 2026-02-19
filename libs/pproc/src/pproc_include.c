@@ -1,11 +1,45 @@
 #include <pproc_expand.h>
 #include <scc_pproc.h>
 
-static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t fname,
+static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
                              int is_system) {
+    scc_cstring_t fpath = scc_cstring_create();
+    int ret = 0;
+
+    if (!is_system) {
+        const char parent[] = "/../";
+        // FIXME maybe it can eazy
+        const char *org_fname =
+            (((scc_sstream_t *)(((scc_lexer_t *)pp->org_ring->userdata)
+                                    ->stream_ref->userdata))
+                 ->fname);
+        scc_cstring_append_cstr(&fpath, org_fname, scc_strlen(org_fname));
+        scc_cstring_append_cstr(&fpath, parent, scc_strlen(parent));
+        scc_cstring_append(&fpath, fname);
+        ret = scc_fexists(scc_cstring_as_cstr(&fpath));
+        if (ret == true) {
+            goto FOPEN;
+        }
+    }
+
+    /* system default path and -I includes path */
+    scc_vec_foreach(pp->include_paths, i) {
+        scc_cstring_free(&fpath);
+        scc_cstring_t *syspath = &scc_vec_at(pp->include_paths, i);
+        scc_cstring_append(&fpath, syspath);
+        scc_cstring_append(&fpath, fname);
+        ret = scc_fexists(scc_cstring_as_cstr(&fpath));
+        if (ret == true) {
+            goto FOPEN;
+        }
+    }
+    LOG_ERROR("Include File %c%s%c Not Found", is_system ? '<' : '\"',
+              scc_cstring_as_cstr(fname), is_system ? '>' : '\"');
+    return -1;
+FOPEN:
     scc_pproc_file_state_t *file = scc_malloc(sizeof(scc_pproc_file_state_t));
     Assert(file != null);
-    if (scc_sstream_init(&(file->sstream), fname.data, 1024)) {
+    if (scc_sstream_init(&(file->sstream), scc_cstring_as_cstr(&fpath), 1024)) {
         return -1;
     }
     scc_lexer_init(&(file->lexer), scc_sstream_to_ring(&(file->sstream)));
@@ -74,9 +108,10 @@ void scc_pproc_parse_include(scc_pproc_t *pp) {
     }
     scc_cstring_free(&line);
     int is_system = includename[0] == '<';
-    if (switch_file_stack(pp, fname, is_system)) {
-        goto ERROR;
+    if (switch_file_stack(pp, &fname, is_system)) {
+        // LOG_ERROR()
     }
+    scc_cstring_free(&fname);
     return;
 ERROR:
     LOG_ERROR("Invalid include filename need \"FILENAME\" or <FILENAME>");
