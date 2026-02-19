@@ -281,13 +281,38 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     case SCC_PP_TOK_ENDIF:
     case SCC_PP_TOK_LINE:
     case SCC_PP_TOK_EMBED:
+        goto ERROR;
     case SCC_PP_TOK_ERROR:
+        scc_lexer_tok_drop(&tok);
+        while (1) {
+            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
+            if (tok.type == SCC_TOK_ENDLINE || ok == false) {
+                return;
+            }
+            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
+                LOG_ERROR(scc_cstring_as_cstr(&tok.lexeme));
+            }
+            scc_lexer_tok_drop(&tok);
+        }
     case SCC_PP_TOK_WARNING:
+        scc_lexer_tok_drop(&tok);
+        while (1) {
+            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
+            if (tok.type == SCC_TOK_ENDLINE || ok == false) {
+                return;
+            }
+            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
+                LOG_WARN(scc_cstring_as_cstr(&tok.lexeme));
+            }
+            scc_lexer_tok_drop(&tok);
+        }
     case SCC_PP_TOK_PRAGMA:
+        LOG_WARN("Pragma ignored");
+        break;
     default:
-        LOG_WARN("Unhandled directive: %s", scc_cstring_as_cstr(&tok.lexeme));
         break;
     }
 ERROR:
+    LOG_WARN("Unhandled directive: %s", scc_cstring_as_cstr(&tok.lexeme));
     scc_lexer_skip_until_newline(pp->cur_ring);
 }

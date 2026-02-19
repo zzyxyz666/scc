@@ -15,6 +15,9 @@ CONTINUE:
         }
     }
     scc_ring_peek(*stream, tok, ok);
+    if (ok == false) {
+        return false;
+    }
     if (tok.type == SCC_TOK_ENDLINE) {
         scc_ring_next_consume(*stream, *out, ok);
         pp->at_line_start = true;
