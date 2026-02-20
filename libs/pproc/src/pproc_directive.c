@@ -271,8 +271,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         return;
     }
     case SCC_PP_TOK_INCLUDE:
-        scc_lexer_tok_drop(&tok);
-        scc_pproc_parse_include(pp);
+        scc_pproc_parse_include(pp, &tok);
         return;
     case SCC_PP_TOK_IF:
     case SCC_PP_TOK_IFDEF:
