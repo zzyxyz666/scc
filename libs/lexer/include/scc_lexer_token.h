@@ -145,20 +145,21 @@ typedef enum scc_cstd {
     // END
 /* clang-format on */
 
-// 定义TokenType枚举
 typedef enum scc_tok_type {
-// must first becase the unknown token must be 0
+/* clang-format off */
+    // must first becase the unknown token must be 0
 #define X(str, subtype, tok) tok,
     SCC_CTOK_TABLE
 #undef X
 
 #define X(name, type, tok) tok,
-        SCC_PPKEYWORD_TABLE
+    SCC_PPKEYWORD_TABLE
 #undef X
 
 #define X(name, subtype, tok, std) tok,
-            SCC_CKEYWORD_TABLE
+    SCC_CKEYWORD_TABLE
 #undef X
+/* clang-format on*/
 } scc_tok_type_t;
 
 typedef enum scc_tok_subtype {

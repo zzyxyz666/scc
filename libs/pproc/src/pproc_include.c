@@ -1,4 +1,5 @@
 #include <pproc_expand.h>
+#include <scc_core_ring.h>
 #include <scc_pproc.h>
 
 static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
@@ -56,31 +57,16 @@ FOPEN:
     return 0;
 }
 
-void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok) {
+void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok,
+                             scc_lexer_tok_ring_t *tok_ring) {
     int ok;
     scc_lexer_tok_t tok;
     scc_pos_t pos = include_tok->loc;
     scc_lexer_tok_drop(include_tok);
 
-    scc_lexer_tok_ring_t *stream = pp->cur_ring;
-    scc_lexer_tok_vec_t org_toks;
-    scc_vec_init(org_toks);
-    while (1) {
-        scc_ring_peek(*stream, tok, ok);
-        if (ok == false)
-            break;
-        scc_ring_next_consume(*stream, tok, ok);
-        scc_vec_push(org_toks, tok);
-        // FIXME endline needed?
-        if (tok.type == SCC_TOK_ENDLINE)
-            break;
-    }
-
-    scc_lexer_tok_ring_t out_ring;
-    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, &out_ring);
     scc_cstring_t line = scc_cstring_create();
     while (1) {
-        scc_ring_next_consume(out_ring, tok, ok);
+        scc_ring_next_consume(*tok_ring, tok, ok);
         if (!ok)
             break;
         if (scc_get_tok_subtype(tok.type) != SCC_TOK_SUBTYPE_EMPTYSPACE &&
@@ -89,7 +75,7 @@ void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok) {
         }
         scc_lexer_tok_drop(&tok);
     }
-    scc_ring_free(out_ring);
+    scc_ring_free(*tok_ring);
 
     const char *includename = scc_cstring_as_cstr(&line);
     int len = scc_cstring_len(&line);

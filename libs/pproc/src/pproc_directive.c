@@ -1,5 +1,8 @@
+#include <pproc_expand.h>
+#include <scc_core_ring.h>
 #include <scc_lexer_utils.h>
 #include <scc_pproc.h>
+
 static const struct {
     const char *name;
     scc_tok_type_t tok_type;
@@ -146,6 +149,25 @@ void scc_pproc_parse_object_macro(scc_pproc_t *pp,
         scc_pproc_macro_new(&ident->lexeme, SCC_PP_MACRO_OBJECT);
     fill_replacements(pp, macro);
     scc_pproc_macro_table_set(&pp->macro_table, macro);
+}
+
+static void scc_pproc_parse_line_and_expand(scc_pproc_t *pp,
+                                            scc_lexer_tok_ring_t *out_ring) {
+    int ok;
+    scc_lexer_tok_t tok;
+    scc_lexer_tok_ring_t *stream = pp->cur_ring;
+    scc_lexer_tok_vec_t org_toks;
+    scc_vec_init(org_toks);
+    while (1) {
+        scc_ring_peek(*stream, tok, ok);
+        if (ok == false)
+            break;
+        scc_ring_next_consume(*stream, tok, ok);
+        scc_vec_push(org_toks, tok);
+        if (tok.type == SCC_TOK_ENDLINE)
+            break;
+    }
+    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, out_ring);
 }
 
 /*
@@ -297,121 +319,43 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         scc_lexer_tok_drop(&tok);
         return;
     }
-    case SCC_PP_TOK_INCLUDE:
-        scc_pproc_parse_include(pp, &tok);
-        return;
-    case SCC_PP_TOK_IFDEF:
-    case SCC_PP_TOK_IFNDEF: {
-        // 解析标识符
-        if (!scc_lexer_next_non_blank(pp->cur_ring, &tok) ||
-            tok.type != SCC_TOK_IDENT) {
-            scc_lexer_tok_drop(&tok);
-            LOG_ERROR("expected identifier");
-            goto ERROR;
-        }
-        cbool defined =
-            (scc_pproc_macro_table_get(&pp->macro_table, &tok.lexeme) != null);
-        cbool condition = (type == SCC_PP_TOK_IFDEF) ? defined : !defined;
-        scc_lexer_tok_drop(&tok);
-
-        scc_pproc_if_t new_if;
-        new_if.found_true = condition;
-        new_if.seen_else = 0;
-        new_if.active = pp->enable ? condition : 0;
-        scc_vec_push(pp->if_stack, new_if);
-
-        pp->enable = new_if.active;
-        scc_lexer_skip_until_newline(pp->cur_ring);
+    case SCC_PP_TOK_INCLUDE: {
+        scc_lexer_tok_ring_t out_ring;
+        scc_pproc_parse_line_and_expand(pp, &out_ring);
+        scc_pproc_parse_include(pp, &tok, &out_ring);
         return;
     }
+    case SCC_PP_TOK_IFDEF:
+    case SCC_PP_TOK_IFNDEF:
     case SCC_PP_TOK_ELIFDEF:
     case SCC_PP_TOK_ELIFNDEF: {
-        if (scc_vec_size(pp->if_stack) == 0) {
-            LOG_ERROR("#elif without #if");
-            goto ERROR;
-        }
-        scc_pproc_if_t *top =
-            &scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1);
-        if (top->seen_else) {
-            LOG_ERROR("#elif after #else");
-            goto ERROR;
-        }
-        // 解析标识符
+        scc_lexer_tok_drop(&tok);
         if (!scc_lexer_next_non_blank(pp->cur_ring, &tok) ||
             tok.type != SCC_TOK_IDENT) {
             scc_lexer_tok_drop(&tok);
             LOG_ERROR("expected identifier");
-            goto ERROR;
-        }
-        int defined =
-            (scc_pproc_macro_table_get(&pp->macro_table, &tok.lexeme) != NULL);
-        int condition = (type == SCC_PP_TOK_ELIFDEF) ? defined : !defined;
-        scc_lexer_tok_drop(&tok);
-
-        if (top->found_true) {
-            // 前面已有真分支，本 elif 不激活
-            top->active = 0;
         } else {
-            if (condition) {
-                top->active = 1;
-                top->found_true = 1;
-            } else {
-                top->active = 0;
-            }
+            scc_pproc_parse_if_defined(pp, type, &tok);
+            scc_lexer_tok_drop(&tok);
         }
-
-        // seen_else 仍为 0
-        pp->enable = top->active;
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     }
-    case SCC_PP_TOK_ELSE: {
-        if (scc_vec_size(pp->if_stack) == 0) {
-            LOG_ERROR("#else without #if");
-            goto ERROR;
-        }
-        scc_pproc_if_t *top =
-            &scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1);
-        if (top->seen_else) {
-            LOG_ERROR("multiple #else");
-            goto ERROR;
-        }
-
-        if (top->found_true) {
-            top->active = 0;
-        } else {
-            top->active = 1;
-            top->found_true = 1;
-        }
-
-        top->seen_else = 1;
-
-        pp->enable = top->active;
-        scc_lexer_skip_until_newline(pp->cur_ring);
-        return;
-    }
+    case SCC_PP_TOK_ELSE:
     case SCC_PP_TOK_ENDIF: {
-        if (scc_vec_size(pp->if_stack) == 0) {
-            LOG_ERROR("#endif without #if");
-        } else {
-            scc_vec_pop(pp->if_stack);
-        }
-        if (scc_vec_size(pp->if_stack) == 0) {
-            pp->enable = 1;
-        } else {
-            pp->enable =
-                scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1).active;
-        }
+        scc_lexer_tok_drop(&tok);
+        scc_pproc_parse_if_defined(pp, type, null);
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     }
     case SCC_PP_TOK_IF:
-    case SCC_PP_TOK_ELIF:
-        // parse constant expression
-        // 暂不实现表达式求值
-        LOG_ERROR("Expression in #if/#elif not implemented");
-        scc_lexer_skip_until_newline(pp->cur_ring);
+    case SCC_PP_TOK_ELIF: {
+        scc_lexer_tok_drop(&tok);
+        scc_lexer_tok_ring_t out_ring;
+        scc_pproc_parse_line_and_expand(pp, &out_ring);
+        scc_pproc_parse_if_condition(pp, type, &out_ring);
         return;
+    }
     case SCC_PP_TOK_LINE:
     case SCC_PP_TOK_EMBED:
         goto ERROR;
@@ -443,7 +387,8 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         return;
     case SCC_PP_TOK_PRAGMA:
         LOG_WARN("Pragma ignored");
-        break;
+        scc_lexer_skip_until_newline(pp->cur_ring);
+        return;
     default:
         break;
     }
