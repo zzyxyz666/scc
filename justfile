@@ -30,4 +30,10 @@ test-scc:
 	just clean
 	just build-install
 	just clean
-	cbuild run -cscc -- -h
+	cbuild build -cscc
+
+debug-scc:
+	just clean
+	just build-install
+	just clean
+	cbuild build -cscc --dev --record --dry-run

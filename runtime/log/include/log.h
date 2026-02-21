@@ -187,13 +187,10 @@ void log_set_handler(logger_t *logger, log_handler handler);
  * 利用数组大小不能为负的特性
  * 或使用 _Static_assert (C11)
  */
-#ifdef static_assert
-#undef static_assert
-#endif
 #if __STDC_VERSION__ >= 201112L
-#define static_assert _Static_assert
+#define StaticAssert static_assert
 #else
-#define static_assert(cond, msg) extern char __static_assertion[(cond) ? 1 : -1]
+#define StaticAssert(cond, msg) extern char __static_assertion[(cond) ? 1 : -1]
 #endif
 
 #ifdef __SCC_LOG_IMPL_IMPORT_SRC__

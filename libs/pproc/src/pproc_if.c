@@ -113,7 +113,8 @@ cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
     if (tok.type == SCC_TOK_INT_LITERAL) {
         condition = scc_cstring_as_cstr(&tok.lexeme)[0] == '0' ? 0 : 1;
     } else {
-        LOG_ERROR("expected integer constant");
+        LOG_ERROR("expected integer constant but got %s",
+                  scc_cstring_as_cstr(&tok.lexeme));
     }
     scc_lexer_tok_drop(&tok);
 

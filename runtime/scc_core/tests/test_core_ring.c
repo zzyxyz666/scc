@@ -60,7 +60,7 @@ void test_char_ring_basic(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 4, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     scc_ring_next(ring, c, ok);
@@ -109,7 +109,7 @@ void test_char_ring_full(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 3, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     scc_ring_next(ring, c, ok);
@@ -140,7 +140,7 @@ void test_char_ring_eof(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 32, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     for (int i = 0; i < 26; i++) {
@@ -160,7 +160,7 @@ void test_char_ring_back_boundary(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 4, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     scc_ring_next(ring, c, ok);
@@ -186,7 +186,7 @@ void test_char_ring_consume_reset(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 5, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     scc_ring_next(ring, c, ok);
@@ -219,7 +219,7 @@ void test_char_ring_wrap(void) {
     reset_char_fill();
     char_ring_t ring;
     scc_ring_init(ring, 3, char_fill, 0);
-    char c;
+    char c = 0;
     cbool ok;
 
     for (int i = 0; i < 26; i++) {
@@ -239,7 +239,7 @@ void test_token_ring_basic(void) {
     reset_token_fill();
     token_ring_t ring;
     scc_ring_init(ring, 3, token_fill, 0);
-    test_token_t tok;
+    test_token_t tok = {0};
     cbool ok;
 
     scc_ring_next(ring, tok, ok);
@@ -284,7 +284,7 @@ void test_token_ring_full(void) {
     reset_token_fill();
     token_ring_t ring;
     scc_ring_init(ring, 2, token_fill, 0);
-    test_token_t tok;
+    test_token_t tok = {0};
     cbool ok;
 
     scc_ring_next(ring, tok, ok);

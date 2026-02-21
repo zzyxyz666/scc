@@ -564,6 +564,7 @@ class Compiler(ABC):
     def __init__(self):
         self.recorded = []
         self.recording = False
+        self.dry_run = False
 
     def enable_recording(self, enable=True):
         """启用命令记录"""
@@ -580,6 +581,8 @@ class Compiler(ABC):
         """运行命令"""
         self.record(cmd)
         logger.debug("执行命令: %s", cmd)
+        if self.dry_run:
+            return  # 只打印，不执行
         try:
             subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
@@ -689,8 +692,9 @@ class SccCompiler(Compiler):
         self, source: Path, output: Path, includes: list[Path], flags: list[str]
     ):
         # cmd = ["clang"] + flags + ["-c", str(source), "-o", str(output)]
-        cmd = ["scc", "--emit-pp", "-o", str(output), str(source)]
-        cmd += [f"-I{inc}" for inc in includes]
+        cmd = ["scc", "--emit-pp", "-o", str(output), str(source), "-I", "scc_libs"]
+        for inc in includes:
+            cmd += ["-I", f"{inc}"]
         self.run(cmd)
 
     def link(self, objects: list[Path], output: Path, flags: list[str]):
@@ -1036,7 +1040,6 @@ def create_parser():
     parser = argparse.ArgumentParser(description="轻量C构建系统", prog="cbuild")
     parser.add_argument("--verbose", "-v", action="store_true", help="详细输出")
     parser.add_argument("--path", "-p", default=".", help="项目路径")
-
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     def add_common_args(subparser):
@@ -1046,6 +1049,9 @@ def create_parser():
             choices=["gcc", "clang", "scc"],
             default="gcc",
             help="编译器",
+        )
+        subparser.add_argument(
+            "--dry-run", "-d", action="store_true", help="仅打印命令，不实际执行"
         )
         subparser.add_argument("--record", "-r", action="store_true", help="记录命令")
         subparser.add_argument(
@@ -1144,6 +1150,8 @@ def main():
     }
     compiler = compiler_map.get(args.compiler, GccCompiler())
 
+    if hasattr(args, "dry_run") and args.dry_run:
+        compiler.dry_run = True
     if hasattr(args, "record") and args.record:
         compiler.enable_recording()
 

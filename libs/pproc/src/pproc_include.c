@@ -33,7 +33,7 @@ static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
             goto FOPEN;
         }
     }
-    LOG_ERROR("In %s:%d:%d include %c%s%c , the file is not found", org_fname,
+    LOG_ERROR("In %s:%d:%d include %c%s%c, the file is not found", org_fname,
               pos->line, pos->col, is_system ? '<' : '\"',
               scc_cstring_as_cstr(fname), is_system ? '>' : '\"');
     return -1;

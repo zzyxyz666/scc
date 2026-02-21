@@ -33,23 +33,6 @@ typedef bool        cbool;
 static_assert(sizeof(cbool) == 1, "cbool size must 1");
 
 #else
-#define __scc_i8
-#define __scc_i16
-#define __scc_i32
-#define __scc_i64
-#define __scc_u8
-#define __scc_u16
-#define __scc_u32
-#define __scc_u64
-#define __scc_f32
-#define __scc_f64
-#define __scc_bool
-#define __scc_char
-#define __scc_void
-#define __scc_null
-#define __scc_isize
-#define __scc_usize
-
 /* clang-format off */
 typedef __scc_i8        i8;
 typedef __scc_i16       i16;
