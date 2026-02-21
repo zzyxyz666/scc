@@ -15,5 +15,19 @@ count-file:
 	# you need download `tokei` it can download by cargo
 	tokei libs runtime src -e tests --files
 
-build_lexer:
-	python ./tools/cbuild/cbuild.py --path libs/lexer build
+clean:
+	cbuild clean
+
+build:
+	cbuild build -cclang
+
+build-install: build
+	cp ./build/dev/scc.exe ./scc.exe
+
+test-scc:
+	# windows: (Get-Content a.txt -Raw) -replace '\x1b\[[0-9;]*[a-zA-Z]', '' | Set-Content clean.txt
+	# linux: sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' a.txt > clean.txt
+	just clean
+	just build-install
+	just clean
+	cbuild run -cscc -- -h
