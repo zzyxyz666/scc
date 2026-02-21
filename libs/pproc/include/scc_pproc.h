@@ -15,18 +15,19 @@
 
 // 条件编译状态栈
 typedef struct {
-    int active; // 当前层级是否有效（即应该输出 token）
-    int skip;   // 当前层级是否跳过（即不输出 token）
-    // 可根据需要增加状态，如 #if 的结果、#elif 已执行等
-} scc_pproc_if_state_t;
-typedef SCC_VEC(scc_pproc_if_state_t) scc_pproc_if_stack_t;
+    cbool found_true;
+    cbool seen_else;
+    cbool active;
+} scc_pproc_if_t;
+typedef SCC_VEC(scc_pproc_if_t) scc_pproc_if_stack_t;
 
 typedef struct {
     scc_sstream_t sstream;
     scc_lexer_t lexer;
     scc_lexer_tok_ring_t *ring;
-} scc_pproc_file_state_t;
-typedef SCC_VEC(scc_pproc_file_state_t *) scc_pproc_file_stack_t;
+} scc_pproc_file_t;
+typedef SCC_VEC(scc_pproc_file_t *) scc_pproc_file_stack_t;
+
 typedef SCC_VEC(scc_lexer_tok_ring_t *) scc_pproc_ring_vec_t;
 typedef SCC_VEC(scc_cstring_t) scc_pproc_cstr_vec_t;
 
@@ -36,6 +37,7 @@ typedef struct scc_pproc {
     scc_lexer_tok_ring_t expanded_ring;
     scc_strpool_t strpool;
     int at_line_start;
+    int enable;
 
     scc_pproc_cstr_vec_t include_paths;
     scc_pproc_macro_table_t macro_table;
@@ -44,11 +46,25 @@ typedef struct scc_pproc {
 
     scc_lexer_tok_ring_t ring;
     int ring_ref_count;
+
+    struct {
+        int max_include_depth;
+    } config;
 } scc_pproc_t;
 
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input);
 scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size);
 void scc_pproc_drop(scc_pproc_t *pp);
+
+static inline void scc_pproc_add_include_path(scc_pproc_t *pp,
+                                              const scc_cstring_t *path) {
+    scc_vec_push(pp->include_paths, scc_cstring_copy(path));
+}
+
+static inline void scc_pproc_add_include_path_cstr(scc_pproc_t *pp,
+                                                   const char *path) {
+    scc_vec_push(pp->include_paths, scc_cstring_from_cstr(path));
+}
 
 void scc_pproc_handle_directive(scc_pproc_t *pp);
 void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok);

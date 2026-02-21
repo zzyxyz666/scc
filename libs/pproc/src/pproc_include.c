@@ -25,6 +25,7 @@ static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
         scc_cstring_free(&fpath);
         scc_cstring_t *syspath = &scc_vec_at(pp->include_paths, i);
         scc_cstring_append(&fpath, syspath);
+        scc_cstring_append_ch(&fpath, '/');
         scc_cstring_append(&fpath, fname);
         ret = scc_fexists(scc_cstring_as_cstr(&fpath));
         if (ret == true) {
@@ -36,7 +37,13 @@ static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
               scc_cstring_as_cstr(fname), is_system ? '>' : '\"');
     return -1;
 FOPEN:
-    scc_pproc_file_state_t *file = scc_malloc(sizeof(scc_pproc_file_state_t));
+    if (scc_vec_size(pp->file_stack) >= pp->config.max_include_depth) {
+        LOG_FATAL("Include depth is too deep, the include depth is %d, set "
+                  "MAX_INCLUDE_DEPTH is %d",
+                  scc_vec_size(pp->file_stack), pp->config.max_include_depth);
+    }
+
+    scc_pproc_file_t *file = scc_malloc(sizeof(scc_pproc_file_t));
     Assert(file != null);
     if (scc_sstream_init(&(file->sstream), scc_cstring_as_cstr(&fpath), 1024)) {
         return -1;
@@ -53,7 +60,7 @@ void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok) {
     int ok;
     scc_lexer_tok_t tok;
     scc_pos_t pos = include_tok->loc;
-    scc_lexer_tok_drop(&tok);
+    scc_lexer_tok_drop(include_tok);
 
     scc_lexer_tok_ring_t *stream = pp->cur_ring;
     scc_lexer_tok_vec_t org_toks;

@@ -1,8 +1,9 @@
 #ifndef __SCC_CORE_TYPE_H__
 #define __SCC_CORE_TYPE_H__
 
-#ifndef __SCC_BUILTIN_TYPE__
+#ifndef __SCC__
 #include <assert.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -48,6 +49,29 @@ static_assert(sizeof(cbool) == 1, "cbool size must 1");
 #define __scc_null
 #define __scc_isize
 #define __scc_usize
+
+/* clang-format off */
+typedef __scc_i8        i8;
+typedef __scc_i16       i16;
+typedef __scc_i32       i32;
+typedef __scc_i64       i64;
+typedef __scc_u8        u8;
+typedef __scc_u16       u16;
+typedef __scc_u32       u32;
+typedef __scc_u64       u64;
+
+typedef __scc_isize     isize;
+typedef __scc_usize     usize;
+typedef __scc_isize     pdiff;
+
+typedef __scc_f32       f32;
+typedef __scc_f64       f64;
+
+typedef __scc_bool      cbool;
+/// void / null
+#define null        __scc_null
+
+/* clang-format on */
 #endif
 
 typedef union scc_cvalue {

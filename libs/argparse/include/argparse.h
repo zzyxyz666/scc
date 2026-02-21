@@ -43,6 +43,7 @@ typedef enum scc_argparse_err {
     SCC_ARGPARSE_ERR_UNKNOWN_VALUE,
 } scc_argparse_err_t;
 
+typedef SCC_VEC(const char *) scc_argparse_list_t;
 // 约束规范结构体
 struct scc_argparse_spec {
     scc_argparse_val_type_t value_type; // 值类型
@@ -50,12 +51,13 @@ struct scc_argparse_spec {
 
     // 存储位置
     union {
-        cbool *bool_store;      // 布尔值存储
-        int *int_store;         // 整数存储
-        float *float_store;     // 浮点数存储
-        const char **str_store; // 字符串存储
-        char **str_alloc_store; // 字符串存储（使用alloc，需要free）
-        void **ptr_store;       // 通用指针存储
+        cbool *bool_store;              // 布尔值存储
+        int *int_store;                 // 整数存储
+        float *float_store;             // 浮点数存储
+        const char **str_store;         // 字符串存储
+        char **str_alloc_store;         // 字符串存储（使用alloc，需要free）
+        void **ptr_store;               // 通用指针存储
+        scc_argparse_list_t *vec_store; // 新增：指向字符串向量的指针
     } store;
 
     // 枚举值约束
@@ -213,6 +215,15 @@ static inline void scc_argparse_spec_setup_choices(scc_argparse_spec_t *spec,
     spec->value_type = SCC_ARGPARSE_VAL_TYPE_ENUM;
     spec->choices.values = values;
     spec->choices.count = count;
+}
+
+// 添加设置列表的辅助函数（内联）
+static inline void scc_argparse_spec_setup_list(scc_argparse_spec_t *spec,
+                                                scc_argparse_list_t *vec) {
+    spec->value_type = SCC_ARGPARSE_VAL_TYPE_LIST;
+    spec->store.vec_store = vec;
+    // 自动设置 flag_takes_multiple 为 true，因为列表需要多个值
+    spec->flag_takes_multiple = true;
 }
 
 #define SCC_ARGPARSE_MACRO_SETTER(attr)                                        \
