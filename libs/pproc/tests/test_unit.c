@@ -273,6 +273,24 @@ static void test_conditional_ifdef(void) {
                           "#endif\n",
                           "foo\n");
 
+    CHECK_PP_OUTPUT_EXACT("#ifdef FOO\n"
+                          "\n"
+                          "#endif\n",
+                          "");
+
+    CHECK_PP_OUTPUT_EXACT("#ifdef FOO\n"
+                          "#endif\n",
+                          "");
+
+    CHECK_PP_OUTPUT_EXACT("#ifndef FOO\n"
+                          "\n"
+                          "#endif\n",
+                          "\n");
+
+    CHECK_PP_OUTPUT_EXACT("#ifndef FOO\n"
+                          "#endif\n",
+                          "");
+
     // ifdef + else
     CHECK_PP_OUTPUT_EXACT("#define FOO\n"
                           "#ifdef FOO\n"

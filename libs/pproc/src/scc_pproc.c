@@ -20,11 +20,6 @@ CONTINUE:
     if (ok == false) {
         return false;
     }
-    if (tok.type == SCC_TOK_ENDLINE) {
-        scc_ring_next_consume(*stream, *out, ok);
-        pp->at_line_start = true;
-        return true;
-    }
 
     if (pp->at_line_start) {
         if (tok.type == SCC_TOK_SHARP) {
@@ -51,7 +46,11 @@ CONTINUE:
         goto CONTINUE;
     }
 
-    if (tok.type == SCC_TOK_IDENT) {
+    if (tok.type == SCC_TOK_ENDLINE) {
+        scc_ring_next_consume(*stream, *out, ok);
+        pp->at_line_start = true;
+        return true;
+    } else if (tok.type == SCC_TOK_IDENT) {
         // maybe expanded
         scc_pproc_macro_t *macro =
             scc_pproc_macro_table_get(&pp->macro_table, &tok.lexeme);
