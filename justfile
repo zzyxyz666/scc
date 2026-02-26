@@ -19,10 +19,10 @@ clean:
 	cbuild clean
 
 build:
-	cbuild build -cclang
+	cbuild build -cclang --dev
 
 build-install: build
-	cp ./build/dev/scc.exe ./scc.exe
+	cp ./build/dev/scc ./scc
 
 test-scc:
 	# windows: (Get-Content a.txt -Raw) -replace '\x1b\[[0-9;]*[a-zA-Z]', '' | Set-Content clean.txt

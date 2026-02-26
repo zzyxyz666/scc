@@ -36,7 +36,8 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     static const char *scc_hints_en[] = {
         [SCC_HINT_PROG_NAME] = "scc",
         [SCC_HINT_DESCRIPTION] = "A simple C compiler",
-        [SCC_HINT_OUTPUT_FILE] = "Output file",
+        [SCC_HINT_OUTPUT_FILE] =
+            "Output file (`-` means standard output stream file)",
         [SCC_HINT_INPUT_FILE] = "Input source file",
         [SCC_HINT_INCLUDE_PATH] = "Add directory to the include search paths",
         [SCC_HINT_VERBOSE] = "Increase verbosity (can be used multiple times)",
@@ -48,7 +49,7 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     static const char *scc_hints_zh[] = {
         [SCC_HINT_PROG_NAME] = "scc",
         [SCC_HINT_DESCRIPTION] = "一个简单的C编译器",
-        [SCC_HINT_OUTPUT_FILE] = "输出文件",
+        [SCC_HINT_OUTPUT_FILE] = "输出文件(`-`表示标准输出流文件)",
         [SCC_HINT_INPUT_FILE] = "输入源文件",
         [SCC_HINT_INCLUDE_PATH] = "添加系统头文件到搜索路径",
         [SCC_HINT_VERBOSE] = "增加详细输出(可多次使用)",
@@ -147,10 +148,11 @@ static void print_ring(scc_lexer_tok_ring_t *ring, int verbose) {
         if (verbose == 0) {
             scc_printf("%s ", scc_get_tok_name(tok.type));
         } else if (verbose >= 1) {
-            scc_printf("token [%-8s] `%s` at %s:%d:%d\n",
-                       scc_get_tok_name(tok.type),
-                       scc_cstring_as_cstr(&tok.lexeme), tok.loc.name,
-                       tok.loc.line, tok.loc.col);
+            scc_printf(
+                "token [%-8s] `%s` at %s:%d:%d\n", scc_get_tok_name(tok.type),
+                tok.type != SCC_TOK_ENDLINE ? scc_cstring_as_cstr(&tok.lexeme)
+                                            : "\\n",
+                tok.loc.name, tok.loc.line, tok.loc.col);
         }
         scc_lexer_tok_drop(&tok);
     }
@@ -159,20 +161,28 @@ static void print_ring(scc_lexer_tok_ring_t *ring, int verbose) {
 static void print_file(scc_lexer_tok_ring_t *ring, const char *file_name) {
     scc_lexer_tok_t tok = {0};
     int ret = 0;
-    scc_file_t fp = scc_fopen(file_name, SCC_FILE_WRITE);
-    if (fp == null) {
-        LOG_FATAL("Failed to open file %s", file_name);
-        return;
+    scc_file_t fp = null;
+    cbool is_stdout = scc_strcmp(file_name, "-") == 0;
+    if (!is_stdout) {
+        fp = scc_fopen(file_name, SCC_FILE_WRITE);
+        if (fp == null) {
+            LOG_FATAL("Failed to open file %s", file_name);
+            return;
+        }
     }
     while (1) {
         scc_ring_next_consume(*ring, tok, ret);
         if (ret == false || tok.type == SCC_TOK_EOF) {
             break;
         }
-        usize ret = scc_fwrite(fp, scc_cstring_as_cstr(&tok.lexeme),
-                               scc_cstring_len(&tok.lexeme));
-        if (ret != scc_cstring_len(&tok.lexeme)) {
-            LOG_FATAL("Failed to write to file %s", file_name);
+        if (is_stdout) {
+            scc_printf("%s", scc_cstring_as_cstr(&tok.lexeme));
+        } else {
+            usize ret = scc_fwrite(fp, scc_cstring_as_cstr(&tok.lexeme),
+                                   scc_cstring_len(&tok.lexeme));
+            if (ret != scc_cstring_len(&tok.lexeme)) {
+                LOG_FATAL("Failed to write to file %s", file_name);
+            }
         }
         scc_lexer_tok_drop(&tok);
     }
@@ -190,6 +200,13 @@ int main(int argc, const char **argv, const char **envp) {
 #else
 #define OUTPUT_DEFAULT_FILE "a.out"
 #endif
+    scc_argparse_lang_t argparse_lang = SCC_ARGPARSE_LANG_EN;
+    for (const char **env = envp; *env != null; env++) {
+        const char *env_str = *env;
+        if (scc_strcmp(env_str, "LANG=zh_CN.UTF-8") == 0) {
+            argparse_lang = SCC_ARGPARSE_LANG_ZH;
+        }
+    }
 
     scc_config_t config = {
         .input_file = null,
@@ -201,11 +218,11 @@ int main(int argc, const char **argv, const char **envp) {
     scc_vec_init(config.include_paths);
 
     scc_argparse_t argparse;
-    setup_argparse(&argparse, &config, SCC_ARGPARSE_LANG_ZH);
+    setup_argparse(&argparse, &config, argparse_lang);
     int ret = scc_argparse_parse(&argparse, argc, argv);
     if (ret != 0) {
         scc_argparse_drop(&argparse);
-        return ret;
+        return 0;
     }
     scc_argparse_drop(&argparse);
 

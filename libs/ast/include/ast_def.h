@@ -8,6 +8,7 @@
  * @brief AST 节点类型枚举
  */
 typedef enum {
+    SCC_AST_UNKNOWN,
     // 声明
     scc_ast_decl_t_BEGIN, // 声明开始
     SCC_AST_DECL_VAR,     // 变量声明

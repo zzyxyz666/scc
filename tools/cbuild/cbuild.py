@@ -692,7 +692,15 @@ class SccCompiler(Compiler):
         self, source: Path, output: Path, includes: list[Path], flags: list[str]
     ):
         # cmd = ["clang"] + flags + ["-c", str(source), "-o", str(output)]
-        cmd = ["scc", "--emit-pp", "-o", str(output), str(source), "-I", "scc_libs"]
+        cmd = [
+            "scc",
+            "--emit-pp",
+            "-o",
+            str(output),
+            str(source),
+            "-I",
+            "scc_include",
+        ]
         for inc in includes:
             cmd += ["-I", f"{inc}"]
         self.run(cmd)
