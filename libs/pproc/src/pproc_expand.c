@@ -1,4 +1,5 @@
 #include <pproc_expand.h>
+#include <scc_lexer_utils.h>
 #include <scc_pproc.h>
 
 static scc_lexer_tok_t stringify_argument(scc_lexer_tok_vec_t *arg_tokens) {
@@ -78,6 +79,7 @@ static inline void scc_copy_expand(scc_pproc_expand_t *expand_ctx,
     copyed_ctx->expanded_set = expand_ctx->expanded_set;
     copyed_ctx->macro_table = expand_ctx->macro_table;
     copyed_ctx->need_rescan = false;
+    copyed_ctx->need_parse_defined = expand_ctx->need_parse_defined;
     scc_vec_init(copyed_ctx->output);
 }
 
@@ -100,17 +102,19 @@ void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
         scc_pproc_parse_macro_arguments(input, &expaned_buffer, true);
     }
 
-    scc_pproc_expand_by_vec(macro_table, &expaned_buffer, output);
+    scc_pproc_expand_by_vec(macro_table, &expaned_buffer, output, false);
 }
 
 void scc_pproc_expand_by_vec(scc_pproc_macro_table_t *macro_table,
                              scc_lexer_tok_vec_t *input,
-                             scc_lexer_tok_ring_t *output) {
+                             scc_lexer_tok_ring_t *output,
+                             cbool need_parse_defined) {
     scc_pproc_expand_t ctx;
     scc_lexer_tok_ring_t ring = scc_lexer_array_to_ring(input);
     ctx.input = &ring;
     ctx.macro_table = macro_table;
     ctx.need_rescan = false;
+    ctx.need_parse_defined = need_parse_defined;
     scc_vec_init(ctx.output);
     scc_pproc_macro_table_t expanded_set;
     ctx.expanded_set = &expanded_set;
@@ -272,10 +276,12 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
     scc_pproc_macro_extened_params_t splited_params;
     scc_vec_init(splited_params);
     split_arguments(&splited_params, &raw_args, macro);
+    Assert(scc_vec_size(splited_params) >= scc_vec_size(macro->params));
 
     scc_pproc_macro_extened_params_t expanded_params;
     scc_vec_init(expanded_params);
     expand_arguments(&expanded_params, &splited_params, expand_ctx);
+    Assert(scc_vec_size(expanded_params) >= scc_vec_size(macro->params));
 
     // replace
     scc_vec_foreach(macro->replaces, i) {
@@ -468,6 +474,57 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
         }
         if (tok.type != SCC_TOK_IDENT) {
             scc_vec_push(expand_ctx->output, tok);
+            continue;
+        }
+
+        if (expand_ctx->need_parse_defined &&
+            scc_strcmp(scc_cstring_as_cstr(&tok.lexeme), "defined") == 0) {
+            scc_lexer_tok_t next_tok = {0};
+            if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok) ==
+                false) {
+                SCC_ERROR(tok.loc, "Unexpected before defined EOF");
+                scc_lexer_tok_drop(&tok);
+            }
+            scc_lexer_tok_drop(&tok);
+            if (next_tok.type == SCC_TOK_L_PAREN) {
+                scc_lexer_tok_drop(&next_tok);
+                scc_lexer_next_non_blank(expand_ctx->input, &next_tok);
+                if (scc_get_tok_subtype(next_tok.type) !=
+                    SCC_TOK_SUBTYPE_IDENTIFIER) {
+                    SCC_ERROR(next_tok.loc,
+                              "Expected identifier before defined");
+                    scc_lexer_tok_drop(&next_tok);
+                }
+
+                if (scc_pproc_macro_table_get(expand_ctx->macro_table,
+                                              &next_tok.lexeme) == null) {
+                    scc_lexer_gen_number_false(&tok);
+                } else {
+                    scc_lexer_gen_number_true(&tok);
+                }
+                scc_lexer_tok_drop(&next_tok);
+                scc_vec_push(expand_ctx->output, tok);
+
+                if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok)) {
+                    if (next_tok.type == SCC_TOK_R_PAREN) {
+                        scc_lexer_tok_drop(&next_tok);
+                        break;
+                    } else {
+                        SCC_ERROR(next_tok.loc, "Expected ')'");
+                        scc_lexer_tok_drop(&next_tok);
+                    }
+                }
+            } else if (scc_get_tok_subtype(next_tok.type) ==
+                       SCC_TOK_SUBTYPE_IDENTIFIER) {
+                if (scc_pproc_macro_table_get(expand_ctx->macro_table,
+                                              &next_tok.lexeme) == null) {
+                    scc_lexer_gen_number_false(&tok);
+                } else {
+                    scc_lexer_gen_number_true(&tok);
+                }
+                scc_lexer_tok_drop(&next_tok);
+                scc_vec_push(expand_ctx->output, tok);
+            }
             continue;
         }
         // maybe expanded

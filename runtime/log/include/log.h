@@ -7,12 +7,7 @@
 #define __SCC_LOG_IMPL_H__
 
 #include "color.h"
-#ifndef __SCC__
 #include <stdarg.h>
-#else
-// TODO
-#warning "TODO: implement stdarg.h"
-#endif
 
 #ifdef __SCC_LOG_IMPL_USE_STD_IMPL__
 #include <stdio.h>
@@ -22,7 +17,7 @@
 #define log_exit scc_exit
 #endif
 
-#ifdef __GNUC__ // GCC, Clang, ICC
+#ifdef __GNUC__ // GCC, Clang
 #define __smcc_log_unreachable() (__builtin_unreachable())
 #elif defined _MSC_VER // MSVC
 #define __smcc_log_unreachable() (__assume(false))
@@ -82,6 +77,7 @@ struct logger {
     const char *name;              ///< 日志器名称（用于模块区分）
     log_level_t level;             ///< 当前设置的日志级别
     log_handler handler;           ///< 日志处理回调函数
+    void *user_data;               ///< 用户自定义数据
     char buf[LOGGER_MAX_BUF_SIZE]; ///< 格式化缓冲区
 };
 

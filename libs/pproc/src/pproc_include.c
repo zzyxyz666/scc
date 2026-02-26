@@ -33,15 +33,13 @@ static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
             goto FOPEN;
         }
     }
-    LOG_ERROR("In %s:%d:%d include %c%s%c, the file is not found", org_fname,
-              pos->line, pos->col, is_system ? '<' : '\"',
-              scc_cstring_as_cstr(fname), is_system ? '>' : '\"');
+    SCC_ERROR(*pos, "include file '%s' not found", scc_cstring_as_cstr(fname));
     return -1;
 FOPEN:
     if (scc_vec_size(pp->file_stack) >= pp->config.max_include_depth) {
-        LOG_FATAL("Include depth is too deep, the include depth is %d, set "
-                  "MAX_INCLUDE_DEPTH is %d",
-                  scc_vec_size(pp->file_stack), pp->config.max_include_depth);
+        SCC_FATAL(*pos, "include depth exceeds maximum (%d)",
+                  pp->config.max_include_depth);
+        LOG_FATAL("Include depth is too deep...");
     }
 
     scc_pproc_file_t *file = scc_malloc(sizeof(scc_pproc_file_t));
@@ -108,6 +106,7 @@ void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok,
     scc_cstring_free(&fname);
     return;
 ERROR:
-    LOG_ERROR("Invalid include filename need \"FILENAME\" or <FILENAME>");
+    SCC_ERROR(pos,
+              "invalid include filename, expected \"FILENAME\" or <FILENAME>");
     scc_cstring_free(&line);
 }

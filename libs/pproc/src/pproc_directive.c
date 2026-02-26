@@ -152,7 +152,8 @@ void scc_pproc_parse_object_macro(scc_pproc_t *pp,
 }
 
 static void scc_pproc_parse_line_and_expand(scc_pproc_t *pp,
-                                            scc_lexer_tok_ring_t *out_ring) {
+                                            scc_lexer_tok_ring_t *out_ring,
+                                            cbool need_parse_defined) {
     int ok;
     scc_lexer_tok_t tok;
     scc_lexer_tok_ring_t *stream = pp->cur_ring;
@@ -167,7 +168,8 @@ static void scc_pproc_parse_line_and_expand(scc_pproc_t *pp,
         if (tok.type == SCC_TOK_ENDLINE)
             break;
     }
-    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, out_ring);
+    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, out_ring,
+                            need_parse_defined);
 }
 
 /*
@@ -236,14 +238,15 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     if (!scc_lexer_next_non_blank(pp->cur_ring, &tok) ||
         scc_get_tok_subtype(tok.type) != SCC_TOK_SUBTYPE_IDENTIFIER) {
         scc_lexer_tok_drop(&tok);
-        LOG_ERROR("Invalid preprocessor directive");
+        SCC_ERROR(tok.loc, "invalid preprocessing directive");
         goto ERROR;
     }
     int ret = keyword_cmp(scc_cstring_as_cstr(&tok.lexeme),
                           scc_cstring_len(&tok.lexeme));
     if (ret == -1) {
         scc_lexer_tok_drop(&tok);
-        LOG_ERROR("Expected preprocessor keyword, got %s", tok.lexeme);
+        SCC_ERROR(tok.loc, "expected preprocessor directive name, got '%s'",
+                  scc_cstring_as_cstr(&tok.lexeme));
         goto ERROR;
     }
     scc_tok_type_t type = keywords[ret].tok_type;
@@ -278,15 +281,15 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     case SCC_PP_TOK_DEFINE: {
         scc_lexer_tok_drop(&tok);
         scc_lexer_next_non_blank(pp->cur_ring, &tok);
-        if (tok.type != SCC_TOK_IDENT) {
+        if (scc_get_tok_subtype(tok.type) != SCC_TOK_SUBTYPE_IDENTIFIER) {
+            SCC_ERROR(tok.loc, "expected identifier after '#define'");
             scc_lexer_tok_drop(&tok);
-            LOG_ERROR("expected identifier");
             goto ERROR;
         }
         scc_lexer_tok_t next_tok;
         scc_ring_peek(*pp->cur_ring, next_tok, ok);
         if (!ok) {
-            LOG_ERROR("unexpected EOF");
+            SCC_ERROR(tok.loc, "unexpected end of file in macro definition");
             goto ERROR;
         }
         if (next_tok.type == SCC_TOK_L_PAREN) {
@@ -305,7 +308,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         scc_lexer_next_non_blank(pp->cur_ring, &tok);
         if (tok.type != SCC_TOK_IDENT) {
             scc_lexer_tok_drop(&tok);
-            LOG_ERROR("expected identifier");
+            SCC_ERROR(tok.loc, "expected identifier after '#undef'");
             goto ERROR;
         }
         scc_pproc_macro_table_remove(&pp->macro_table, &tok.lexeme);
@@ -313,7 +316,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         scc_lexer_next_non_blank(pp->cur_ring, &tok);
         if (tok.type != SCC_TOK_ENDLINE) {
             scc_lexer_tok_drop(&tok);
-            LOG_ERROR("expected newline");
+            SCC_ERROR(tok.loc, "expected newline after '#undef'");
             goto ERROR;
         }
         scc_lexer_tok_drop(&tok);
@@ -321,7 +324,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     }
     case SCC_PP_TOK_INCLUDE: {
         scc_lexer_tok_ring_t out_ring;
-        scc_pproc_parse_line_and_expand(pp, &out_ring);
+        scc_pproc_parse_line_and_expand(pp, &out_ring, false);
         scc_pproc_parse_include(pp, &tok, &out_ring);
         return;
     }
@@ -333,7 +336,8 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         if (!scc_lexer_next_non_blank(pp->cur_ring, &tok) ||
             tok.type != SCC_TOK_IDENT) {
             scc_lexer_tok_drop(&tok);
-            LOG_ERROR("expected identifier");
+            SCC_ERROR(tok.loc, "expected identifier after "
+                               "'#ifdef'/'#ifndef'/'#elifdef'/'#elifndef'");
         } else {
             scc_pproc_parse_if_defined(pp, type, &tok);
             scc_lexer_tok_drop(&tok);
@@ -352,7 +356,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     case SCC_PP_TOK_ELIF: {
         scc_lexer_tok_drop(&tok);
         scc_lexer_tok_ring_t out_ring;
-        scc_pproc_parse_line_and_expand(pp, &out_ring);
+        scc_pproc_parse_line_and_expand(pp, &out_ring, true);
         scc_pproc_parse_if_condition(pp, type, &out_ring);
         return;
     }
@@ -367,7 +371,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
                 return;
             }
             if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
-                LOG_ERROR(scc_cstring_as_cstr(&tok.lexeme));
+                SCC_ERROR(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));
             }
             scc_lexer_tok_drop(&tok);
         }
@@ -380,13 +384,13 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
                 return;
             }
             if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
-                LOG_WARN(scc_cstring_as_cstr(&tok.lexeme));
+                SCC_WARN(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));
             }
             scc_lexer_tok_drop(&tok);
         }
         return;
     case SCC_PP_TOK_PRAGMA:
-        LOG_WARN("Pragma ignored");
+        SCC_WARN(tok.loc, "pragma ignored");
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     default:

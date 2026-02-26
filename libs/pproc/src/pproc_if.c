@@ -98,37 +98,33 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
     return true;
 }
 
-static cbool parse_constant_condition() { return false; }
-
-cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
-                                   scc_lexer_tok_ring_t *tok_ring) {
-    // TODO
+static int parse_constant_condition(scc_pproc_t *pp,
+                                    scc_lexer_tok_ring_t *tok_ring) {
     int ok;
     scc_lexer_tok_t tok = {0};
     ok = scc_lexer_next_non_blank(tok_ring, &tok);
     if (ok == false) {
-        LOG_FATAL("unexpected EOF");
-    }
-    int condition = 0;
-    if (tok.type == SCC_TOK_INT_LITERAL) {
-        condition = scc_cstring_as_cstr(&tok.lexeme)[0] == '0' ? 0 : 1;
-    } else {
-        LOG_ERROR("expected integer constant but got %s",
-                  scc_cstring_as_cstr(&tok.lexeme));
-    }
-    scc_lexer_tok_drop(&tok);
-
-    ok = scc_lexer_next_non_blank(tok_ring, &tok);
-    if (ok == false) {
-        LOG_FATAL("unexpected EOF");
-    }
-    if (tok.type != SCC_TOK_ENDLINE) {
-        LOG_ERROR("expected endline");
-        scc_lexer_skip_until_newline(tok_ring);
-    } else {
         scc_lexer_tok_drop(&tok);
+        LOG_FATAL("unexpected EOF");
     }
+    int res = 0;
+
+    if (tok.type == SCC_TOK_INT_LITERAL) {
+        // got int
+        const char *intstr = scc_cstring_as_cstr(&tok.lexeme);
+        for (int i = scc_cstring_len(&tok.lexeme) - 1; i >= 0; i--) {
+            res = res * 10 + intstr[i] - '0';
+        }
+        return res;
+    }
+
     scc_ring_free(*tok_ring);
+    return false;
+}
+
+cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
+                                   scc_lexer_tok_ring_t *tok_ring) {
+    int condition = parse_constant_condition(pp, tok_ring) != 0;
 
     // 根据指令类型更新条件编译栈
     switch (type) {
@@ -143,7 +139,8 @@ cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
     }
     case SCC_PP_TOK_ELIF: {
         if (scc_vec_size(pp->if_stack) == 0) {
-            LOG_ERROR("#elif without #if");
+            SCC_ERROR(pp->cur_ring->data[pp->cur_ring->head].loc,
+                      "#elif without #if");
             return false;
         }
         scc_pproc_if_t *top =
@@ -168,6 +165,5 @@ cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
     default:
         LOG_FATAL("unexpected directive in parse_if_condition");
     }
-    return true;
     return true;
 }

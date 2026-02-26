@@ -1,4 +1,3 @@
-#include "scc_lexer.h"
 #include <lexer_log.h>
 #include <scc_lexer.h>
 
@@ -447,7 +446,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             break;
         default:
             token->type = SCC_TOK_UNKNOWN;
-            LEX_ERROR("unsupport char in sourse code `%c`:0x%x", ch, ch);
+            SCC_ERROR(start_loc, "unsupported character '%c' (0x%x)", ch, ch);
             break;
         }
     }

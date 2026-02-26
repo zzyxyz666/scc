@@ -88,7 +88,9 @@ int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
     }
     usize fsize = scc_fsize(file);
     if (fsize == 0) {
-        LOG_WARN("file size is 0");
+        stream->fill_pos = scc_pos_create();
+        stream->fill_pos.name = fname;
+        SCC_WARN(stream->fill_pos, "file size is 0");
         scc_fclose(file);
         return 2;
     }
