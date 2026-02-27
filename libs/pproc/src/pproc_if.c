@@ -1,6 +1,83 @@
 #include <scc_lexer_utils.h>
 #include <scc_pproc.h>
 
+cbool scc_pproc_parse_if_need_skip(scc_pproc_t *pp, scc_tok_type_t type) {
+    if (pp->enable == true) {
+        return false;
+    }
+
+    if (scc_vec_size(pp->if_stack) == 0) {
+        return false;
+    }
+
+    scc_pproc_if_t *top =
+        &scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1);
+    pp->enable = top->active;
+
+    if ((type == SCC_PP_TOK_IF || type == SCC_PP_TOK_IFDEF ||
+         type == SCC_PP_TOK_IFNDEF || type == SCC_PP_TOK_ELIFDEF ||
+         type == SCC_PP_TOK_ELIFNDEF || type == SCC_PP_TOK_ELSE ||
+         type == SCC_PP_TOK_ELIF || type == SCC_PP_TOK_ENDIF)) {
+        return false;
+    }
+    return true;
+}
+
+static void in_if(scc_pproc_t *pp, cbool enable) {
+    scc_pproc_if_t new_if;
+
+    if (pp->enable) {
+        new_if.active = enable;
+        new_if.found_true = enable;
+        new_if.seen_else = false;
+        pp->enable = enable;
+    } else {
+        // to disable hole stack if we are in disabled state
+        new_if.active = false;
+        new_if.found_true = true;
+        new_if.seen_else = false;
+    }
+    scc_vec_push(pp->if_stack, new_if);
+}
+
+static void in_elif(scc_pproc_t *pp, scc_pproc_if_t *top, cbool enable) {
+    if (top->found_true) {
+        top->active = false;
+    } else {
+        if (enable) {
+            top->found_true = true;
+        }
+        top->active = enable;
+    }
+    pp->enable = top->active;
+}
+
+static void in_else(scc_pproc_t *pp, scc_pproc_if_t *top) {
+    if (top->found_true) {
+        top->active = false;
+    } else {
+        top->active = true;
+        top->found_true = true;
+    }
+
+    top->seen_else = true;
+    pp->enable = top->active;
+}
+
+static void in_endif(scc_pproc_t *pp) {
+    if (scc_vec_size(pp->if_stack) == 0) {
+        LOG_ERROR("#endif without #if");
+    } else {
+        scc_vec_pop(pp->if_stack);
+    }
+    if (scc_vec_size(pp->if_stack) == 0) {
+        pp->enable = true;
+    } else {
+        pp->enable =
+            scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1).active;
+    }
+}
+
 cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
                                  const scc_lexer_tok_t *tok) {
     int defined = 0;
@@ -12,14 +89,7 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
     case SCC_PP_TOK_IFDEF:
     case SCC_PP_TOK_IFNDEF: {
         cbool condition = (type == SCC_PP_TOK_IFDEF) ? defined : !defined;
-
-        scc_pproc_if_t new_if;
-        new_if.found_true = condition;
-        new_if.seen_else = 0;
-        new_if.active = pp->enable ? condition : 0;
-        scc_vec_push(pp->if_stack, new_if);
-
-        pp->enable = new_if.active;
+        in_if(pp, condition);
         break;
     }
     case SCC_PP_TOK_ELIFDEF:
@@ -36,21 +106,7 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
         }
 
         int condition = (type == SCC_PP_TOK_ELIFDEF) ? defined : !defined;
-
-        if (top->found_true) {
-            // 前面已有真分支，本 elif 不激活
-            top->active = 0;
-        } else {
-            if (condition) {
-                top->active = 1;
-                top->found_true = 1;
-            } else {
-                top->active = 0;
-            }
-        }
-
-        // seen_else 仍为 0
-        pp->enable = top->active;
+        in_elif(pp, top, condition);
         break;
     }
     case SCC_PP_TOK_ELSE: {
@@ -64,31 +120,11 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
             LOG_ERROR("multiple #else");
             return false;
         }
-
-        if (top->found_true) {
-            top->active = 0;
-        } else {
-            top->active = 1;
-            top->found_true = 1;
-        }
-
-        top->seen_else = 1;
-
-        pp->enable = top->active;
+        in_else(pp, top);
         break;
     }
     case SCC_PP_TOK_ENDIF: {
-        if (scc_vec_size(pp->if_stack) == 0) {
-            LOG_ERROR("#endif without #if");
-        } else {
-            scc_vec_pop(pp->if_stack);
-        }
-        if (scc_vec_size(pp->if_stack) == 0) {
-            pp->enable = 1;
-        } else {
-            pp->enable =
-                scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1).active;
-        }
+        in_endif(pp);
         break;
     }
     default: {
@@ -129,12 +165,7 @@ cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
     // 根据指令类型更新条件编译栈
     switch (type) {
     case SCC_PP_TOK_IF: {
-        scc_pproc_if_t new_if;
-        new_if.found_true = condition;
-        new_if.seen_else = 0;
-        new_if.active = pp->enable ? condition : 0;
-        scc_vec_push(pp->if_stack, new_if);
-        pp->enable = new_if.active;
+        in_if(pp, condition);
         break;
     }
     case SCC_PP_TOK_ELIF: {
@@ -149,17 +180,7 @@ cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,
             LOG_ERROR("#elif after #else");
             return false;
         }
-        if (top->found_true) {
-            top->active = 0;
-        } else {
-            if (condition) {
-                top->active = 1;
-                top->found_true = 1;
-            } else {
-                top->active = 0;
-            }
-        }
-        pp->enable = top->active;
+        in_elif(pp, top, condition);
         break;
     }
     default:

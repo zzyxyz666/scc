@@ -68,6 +68,7 @@ static inline void scc_pproc_add_include_path_cstr(scc_pproc_t *pp,
 
 void scc_pproc_handle_directive(scc_pproc_t *pp);
 
+cbool scc_pproc_parse_if_need_skip(scc_pproc_t *pp, scc_tok_type_t type);
 cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
                                  const scc_lexer_tok_t *tok);
 cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,

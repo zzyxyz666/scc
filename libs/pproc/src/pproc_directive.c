@@ -251,28 +251,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     }
     scc_tok_type_t type = keywords[ret].tok_type;
 
-    if (scc_vec_size(pp->if_stack) != 0) {
-        scc_pproc_if_t *top =
-            &scc_vec_at(pp->if_stack, scc_vec_size(pp->if_stack) - 1);
-        pp->enable = top->active;
-    }
-    // 非条件指令，且当前不活动时直接跳过整行
-    int is_conditional = 0;
-    switch (type) {
-    case SCC_PP_TOK_IFDEF:
-    case SCC_PP_TOK_IFNDEF:
-    case SCC_PP_TOK_ELIFDEF:
-    case SCC_PP_TOK_ELIFNDEF:
-    case SCC_PP_TOK_ELSE:
-    case SCC_PP_TOK_ENDIF:
-    case SCC_PP_TOK_IF:
-    case SCC_PP_TOK_ELIF:
-        is_conditional = 1;
-        break;
-    default:
-        break;
-    }
-    if (!is_conditional && !pp->enable) {
+    if (scc_pproc_parse_if_need_skip(pp, type)) {
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     }
@@ -361,34 +340,30 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         return;
     }
     case SCC_PP_TOK_LINE:
+        goto ERROR;
     case SCC_PP_TOK_EMBED:
         goto ERROR;
-    case SCC_PP_TOK_ERROR:
-        scc_lexer_tok_drop(&tok);
-        while (1) {
-            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
-            if (tok.type == SCC_TOK_ENDLINE || ok == false) {
-                return;
-            }
-            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
-                SCC_ERROR(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));
-            }
-            scc_lexer_tok_drop(&tok);
-        }
-        return;
-    case SCC_PP_TOK_WARNING:
-        scc_lexer_tok_drop(&tok);
-        while (1) {
-            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
-            if (tok.type == SCC_TOK_ENDLINE || ok == false) {
-                return;
-            }
-            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {
-                SCC_WARN(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));
-            }
-            scc_lexer_tok_drop(&tok);
-        }
-        return;
+#define __SCC_PPROC_LOG_PNT(func_name)                                         \
+    do {                                                                       \
+        scc_lexer_tok_drop(&tok);                                              \
+        while (1) {                                                            \
+            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);                 \
+            if (tok.type == SCC_TOK_ENDLINE || ok == false) {                  \
+                return;                                                        \
+            }                                                                  \
+            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {    \
+                func_name(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));    \
+            }                                                                  \
+            scc_lexer_tok_drop(&tok);                                          \
+        }                                                                      \
+        return;                                                                \
+    } while (0)
+    case SCC_PP_TOK_ERROR: {
+        __SCC_PPROC_LOG_PNT(SCC_ERROR);
+    }
+    case SCC_PP_TOK_WARNING: {
+        __SCC_PPROC_LOG_PNT(SCC_WARN);
+    }
     case SCC_PP_TOK_PRAGMA:
         SCC_WARN(tok.loc, "pragma ignored");
         scc_lexer_skip_until_newline(pp->cur_ring);
