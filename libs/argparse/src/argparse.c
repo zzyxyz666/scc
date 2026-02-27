@@ -221,7 +221,7 @@ static int handle_positional_arg(scc_argparse_context_t *ctx,
         return SCC_ARGPARSE_ERR_NONE;
     }
 
-    if (ctx->positional_index < scc_vec_size(ctx->current_cmd->args)) {
+    if (ctx->positional_index < (int)scc_vec_size(ctx->current_cmd->args)) {
         scc_argparse_arg_t *arg =
             &scc_vec_at(ctx->current_cmd->args, ctx->positional_index);
         *arg->spec.store.str_store = ctx->result.value;

@@ -146,7 +146,8 @@ split_arguments(scc_pproc_macro_extened_params_t *splited_params,
             depth--;
         }
         if (depth != 0 || raw_arg->type != SCC_TOK_COMMA ||
-            (is_variadic && scc_vec_size(*splited_params) == named_count - 1)) {
+            (is_variadic &&
+             (int)scc_vec_size(*splited_params) == named_count - 1)) {
             if (scc_vec_size(arg) == 0 && raw_arg->type == SCC_TOK_BLANK) {
                 scc_lexer_tok_drop(raw_arg);
             } else {
@@ -169,7 +170,7 @@ split_arguments(scc_pproc_macro_extened_params_t *splited_params,
     }
 
     scc_vec_push(*splited_params, arg);
-    if (is_variadic && scc_vec_size(*splited_params) == named_count - 1) {
+    if (is_variadic && (int)scc_vec_size(*splited_params) == named_count - 1) {
         scc_vec_init(arg);
         scc_vec_push(*splited_params, arg);
     }
@@ -318,10 +319,11 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
             int left_idx = got_left_non_blank(i, &macro->replaces);
             int right_idx = got_right_non_blank(i, &macro->replaces);
 
-            if (left_idx < 0 || right_idx >= (int)macro->replaces.size) {
+            if (left_idx < 0 ||
+                right_idx >= (int)scc_vec_size(macro->replaces)) {
                 LOG_FATAL("Invalid ## operator");
             }
-            while (i++ < right_idx) {
+            while ((int)i++ < right_idx) {
                 scc_lexer_tok_drop(&scc_vec_pop(tok_buffer));
             }
 
@@ -448,7 +450,7 @@ static inline void expand_object_macro(scc_pproc_expand_t *expand_ctx,
             scc_lexer_tok_t *right = &scc_vec_at(macro->replaces, right_idx);
 
             scc_lexer_tok_t concate_tok = concatenate_tokens(left, right);
-            while (i++ < right_idx) {
+            while ((int)i++ < right_idx) {
                 scc_lexer_tok_drop(&scc_vec_pop(tok_buffer));
             }
             if (concate_tok.type == SCC_TOK_UNKNOWN) {

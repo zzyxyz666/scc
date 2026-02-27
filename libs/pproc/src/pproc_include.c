@@ -36,7 +36,7 @@ static int switch_file_stack(scc_pproc_t *pp, scc_cstring_t *fname,
     SCC_ERROR(*pos, "include file '%s' not found", scc_cstring_as_cstr(fname));
     return -1;
 FOPEN:
-    if (scc_vec_size(pp->file_stack) >= pp->config.max_include_depth) {
+    if ((int)scc_vec_size(pp->file_stack) >= pp->config.max_include_depth) {
         SCC_FATAL(*pos, "include depth exceeds maximum (%d)",
                   pp->config.max_include_depth);
         LOG_FATAL("Include depth is too deep...");

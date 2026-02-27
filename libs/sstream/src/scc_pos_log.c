@@ -5,7 +5,7 @@ static int user_log_handler(logger_t *module, log_level_t level,
                             const char *fmt, ...) {
 
     /* clang-format off */
-    (void)file; (void)line; (void)func; // 不再使用
+    (void) module, (void)file, (void)line, (void)func; // 不再使用
 
     const char *level_str = null;
     switch (level) {
