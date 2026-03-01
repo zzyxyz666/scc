@@ -109,7 +109,7 @@ void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
         scc_pproc_parse_macro_arguments(input, &expaned_buffer, true);
     }
     while (1) {
-        scc_ring_peek(*input, tok, ok);
+        ok = scc_lexer_peek_non_blank(input, &tok);
         if (ok == false) {
             break;
         }
@@ -288,7 +288,7 @@ static void rescan(scc_pproc_expand_t *expand_ctx,
 
     int ok = false;
     scc_lexer_tok_t tok;
-    scc_ring_peek(*expand_ctx->input, tok, ok);
+    ok = scc_lexer_peek_non_blank(expand_ctx->input, &tok);
     if (ok && tok.type == SCC_TOK_L_PAREN) {
         scc_lexer_tok_vec_t expaned_buffer;
         scc_vec_init(expaned_buffer);

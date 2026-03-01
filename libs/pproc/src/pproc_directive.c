@@ -55,10 +55,10 @@ void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
     int ok;
     do {
         scc_ring_next_consume(*ring, tok, ok);
+        // ok = scc_lexer_next_non_blank(ring, &tok);
         if (!ok) {
             return;
         }
-        // scc_lexer_next_non_blank(ring, &tok);
         if (tok.type == SCC_TOK_R_PAREN) {
             depth--;
         }

@@ -568,7 +568,7 @@ static void test_c99_docs(void) {
                           "\t\t\tt(10,,), t(,11,), t(,,12), t(,,) };\n",
 
                           "int j[] = { 123, 45, 67, 89,\n"
-                          "\t\t\t10, 11, 12,  };\n");
+                          "\t\t\t10, 11, 12, };\n");
 
     TEST_CASE("EXAMPLE 6 To demonstrate the redefinition rules, the following "
               "sequence is valid.");
