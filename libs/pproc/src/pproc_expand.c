@@ -128,6 +128,27 @@ void scc_pproc_expand_by_vec(scc_pproc_macro_table_t *macro_table,
     scc_pproc_macro_table_drop(ctx.expanded_set);
 }
 
+static void disable(scc_pproc_expand_t *expand_ctx,
+                    const scc_pproc_macro_t *macro) {
+    scc_pproc_macro_t *expanded_macro =
+        scc_pproc_macro_new(&macro->name, macro->type);
+    if (expanded_macro == null) {
+        LOG_FATAL("Out of memory");
+    }
+    scc_pproc_macro_table_set(expand_ctx->expanded_set, expanded_macro);
+}
+
+static void enable(scc_pproc_expand_t *expand_ctx,
+                   const scc_pproc_macro_t *macro) {
+    scc_pproc_macro_table_remove(expand_ctx->expanded_set, &macro->name);
+}
+
+static cbool need_skip(scc_pproc_expand_t *expand_ctx,
+                       const scc_pproc_macro_t *macro) {
+    return scc_pproc_macro_table_get(expand_ctx->expanded_set, &macro->name) !=
+           null;
+}
+
 static inline void
 split_arguments(scc_pproc_macro_extened_params_t *splited_params,
                 scc_lexer_tok_vec_t *raw_args, const scc_pproc_macro_t *macro) {
@@ -217,14 +238,10 @@ expanded_params_free(scc_pproc_macro_extened_params_t *expanded_params) {
 static void rescan(scc_pproc_expand_t *expand_ctx,
                    const scc_pproc_macro_t *macro,
                    scc_lexer_tok_vec_t *tok_buffer) {
-    scc_pproc_macro_t *expanded_macro =
-        scc_pproc_macro_new(&macro->name, macro->type);
-    if (expanded_macro == null) {
-        LOG_FATAL("Out of memory");
-    }
-    scc_pproc_macro_table_set(expand_ctx->expanded_set, expanded_macro);
-
     scc_pproc_expand_t rescan_ctx;
+
+    disable(expand_ctx, macro);
+
     scc_lexer_tok_ring_t ring = scc_lexer_array_to_ring(tok_buffer);
     scc_copy_expand(expand_ctx, &rescan_ctx, &ring);
     scc_pproc_expand_macro(&rescan_ctx);
@@ -233,7 +250,7 @@ static void rescan(scc_pproc_expand_t *expand_ctx,
         scc_vec_push(expand_ctx->output, scc_vec_at(rescan_ctx.output, i));
     }
 
-    scc_pproc_macro_table_remove(expand_ctx->expanded_set, &macro->name);
+    enable(expand_ctx, macro);
 }
 
 static int find_params(const scc_lexer_tok_t *tok,
@@ -246,7 +263,6 @@ static int find_params(const scc_lexer_tok_t *tok,
     }
     return -1;
 }
-
 static inline int got_left_non_blank(int i,
                                      const scc_lexer_tok_vec_t *replaces) {
     int left_idx = i - 1;
@@ -298,6 +314,7 @@ static void concact(scc_lexer_tok_vec_t *tok_buffer, scc_lexer_tok_t *right,
 
 static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
                                          const scc_pproc_macro_t *macro) {
+
     scc_lexer_tok_vec_t tok_buffer;
     scc_vec_init(tok_buffer);
 
@@ -447,6 +464,53 @@ static inline void expand_object_macro(scc_pproc_expand_t *expand_ctx,
     rescan(expand_ctx, macro, &tok_buffer);
 }
 
+static cbool parse_defined(scc_pproc_expand_t *expand_ctx, scc_pos_t *tok_pos) {
+    scc_lexer_tok_t next_tok = {0};
+    if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok) == false) {
+        SCC_ERROR(*tok_pos, "Unexpected before defined EOF");
+    }
+    if (next_tok.type == SCC_TOK_L_PAREN) {
+        scc_lexer_tok_drop(&next_tok);
+        scc_lexer_next_non_blank(expand_ctx->input, &next_tok);
+        if (scc_get_tok_subtype(next_tok.type) != SCC_TOK_SUBTYPE_IDENTIFIER) {
+            SCC_ERROR(next_tok.loc, "Expected identifier before defined");
+            scc_lexer_tok_drop(&next_tok);
+        }
+
+        if (scc_pproc_macro_table_get(expand_ctx->macro_table,
+                                      &next_tok.lexeme) == null) {
+            scc_lexer_tok_drop(&next_tok);
+            scc_lexer_gen_number_false(&next_tok);
+        } else {
+            scc_lexer_tok_drop(&next_tok);
+            scc_lexer_gen_number_true(&next_tok);
+        }
+        scc_vec_push(expand_ctx->output, next_tok);
+
+        if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok)) {
+            if (next_tok.type == SCC_TOK_R_PAREN) {
+                scc_lexer_tok_drop(&next_tok);
+                return false;
+            } else {
+                SCC_ERROR(next_tok.loc, "Expected ')'");
+                scc_lexer_tok_drop(&next_tok);
+            }
+        }
+    } else if (scc_get_tok_subtype(next_tok.type) ==
+               SCC_TOK_SUBTYPE_IDENTIFIER) {
+        if (scc_pproc_macro_table_get(expand_ctx->macro_table,
+                                      &next_tok.lexeme) == null) {
+            scc_lexer_tok_drop(&next_tok);
+            scc_lexer_gen_number_false(&next_tok);
+        } else {
+            scc_lexer_tok_drop(&next_tok);
+            scc_lexer_gen_number_true(&next_tok);
+        }
+        scc_vec_push(expand_ctx->output, next_tok);
+    }
+    return true;
+}
+
 void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
     int ok;
     scc_lexer_tok_t tok;
@@ -462,60 +526,24 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
 
         if (expand_ctx->need_parse_defined &&
             scc_strcmp(scc_cstring_as_cstr(&tok.lexeme), "defined") == 0) {
-            scc_lexer_tok_t next_tok = {0};
-            if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok) ==
-                false) {
-                SCC_ERROR(tok.loc, "Unexpected before defined EOF");
-                scc_lexer_tok_drop(&tok);
-            }
+            scc_pos_t pos = tok.loc;
             scc_lexer_tok_drop(&tok);
-            if (next_tok.type == SCC_TOK_L_PAREN) {
-                scc_lexer_tok_drop(&next_tok);
-                scc_lexer_next_non_blank(expand_ctx->input, &next_tok);
-                if (scc_get_tok_subtype(next_tok.type) !=
-                    SCC_TOK_SUBTYPE_IDENTIFIER) {
-                    SCC_ERROR(next_tok.loc,
-                              "Expected identifier before defined");
-                    scc_lexer_tok_drop(&next_tok);
-                }
-
-                if (scc_pproc_macro_table_get(expand_ctx->macro_table,
-                                              &next_tok.lexeme) == null) {
-                    scc_lexer_gen_number_false(&tok);
-                } else {
-                    scc_lexer_gen_number_true(&tok);
-                }
-                scc_lexer_tok_drop(&next_tok);
-                scc_vec_push(expand_ctx->output, tok);
-
-                if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok)) {
-                    if (next_tok.type == SCC_TOK_R_PAREN) {
-                        scc_lexer_tok_drop(&next_tok);
-                        break;
-                    } else {
-                        SCC_ERROR(next_tok.loc, "Expected ')'");
-                        scc_lexer_tok_drop(&next_tok);
-                    }
-                }
-            } else if (scc_get_tok_subtype(next_tok.type) ==
-                       SCC_TOK_SUBTYPE_IDENTIFIER) {
-                if (scc_pproc_macro_table_get(expand_ctx->macro_table,
-                                              &next_tok.lexeme) == null) {
-                    scc_lexer_gen_number_false(&tok);
-                } else {
-                    scc_lexer_gen_number_true(&tok);
-                }
-                scc_lexer_tok_drop(&next_tok);
-                scc_vec_push(expand_ctx->output, tok);
+            if (parse_defined(expand_ctx, &pos)) {
+                continue;
+            } else {
+                break;
             }
-            continue;
         }
+
         // maybe expanded
         scc_pproc_macro_t *macro =
             scc_pproc_macro_table_get(expand_ctx->macro_table, &tok.lexeme);
 
-        if (macro == null ||
-            scc_pproc_macro_table_get(expand_ctx->expanded_set, &macro->name)) {
+        if (macro == null || need_skip(expand_ctx, macro)) {
+            Assert(tok.type == SCC_TOK_IDENT);
+            // FIXME maybe keyword is error or don't parse c keyword or number
+            // 这个地方不太清楚正确的原因
+            tok.type = SCC_TOK_DISABLED;
             scc_vec_push(expand_ctx->output, tok);
             continue;
         }
@@ -535,15 +563,5 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
         } else {
             UNREACHABLE();
         }
-    }
-    if (expand_ctx->need_rescan) {
-        expand_ctx->need_rescan = false;
-        scc_pproc_expand_t rescan_ctx;
-        scc_lexer_tok_ring_t ring =
-            scc_lexer_array_to_ring(&expand_ctx->output);
-        scc_copy_expand(expand_ctx, &rescan_ctx, &ring);
-        scc_pproc_expand_macro(&rescan_ctx);
-        scc_ring_free(ring);
-        expand_ctx->output = rescan_ctx.output;
     }
 }

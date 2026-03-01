@@ -84,6 +84,7 @@ typedef enum scc_cstd {
 
 #define SCC_CTOK_TABLE \
     X(unknown   , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_UNKNOWN           ) \
+    X(disabled  , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_DISABLED          ) \
     X(EOF       , SCC_TOK_SUBTYPE_EOF,            SCC_TOK_EOF               ) \
     X(blank     , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_BLANK             ) \
     X(endline   , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_ENDLINE           ) \
