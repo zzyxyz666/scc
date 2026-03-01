@@ -29,7 +29,7 @@ void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
                              const scc_pproc_macro_t *macro);
 void scc_pproc_expand_by_vec(scc_pproc_macro_table_t *macro_table,
                              scc_lexer_tok_vec_t *input,
-                             scc_lexer_tok_ring_t *output,
+                             scc_lexer_tok_vec_t *output,
                              cbool need_parse_defined);
 
 #endif /* __SCC_PPROC_EXPAND_H__ */

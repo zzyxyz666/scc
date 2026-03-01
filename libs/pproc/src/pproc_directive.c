@@ -168,8 +168,10 @@ static void scc_pproc_parse_line_and_expand(scc_pproc_t *pp,
         if (tok.type == SCC_TOK_ENDLINE)
             break;
     }
-    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, out_ring,
+    scc_lexer_tok_vec_t out_vec;
+    scc_pproc_expand_by_vec(&pp->macro_table, &org_toks, &out_vec,
                             need_parse_defined);
+    *out_ring = scc_lexer_array_to_ring(&out_vec);
 }
 
 /*

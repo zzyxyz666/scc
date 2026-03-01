@@ -172,10 +172,12 @@ static void test_define_nested_macros(void) {
                           "f(x(0) * (f(x(0) * (x(0)))))\n"
                           "f(x(0) * (f(x(0) * (a))))\n");
 
-    TEST_CASE("NO NAME");
-    CHECK_PP_OUTPUT_EXACT("#define f() int\n"
-                          "f()\n",
-                          "int\n");
+    TEST_CASE("replace got new function-like macro");
+    CHECK_PP_OUTPUT_EXACT("#define f(a) f(x * (a))\n"
+                          "#define g f\n"
+                          "#define x 2\n"
+                          "g(z)\n",
+                          "f(2 * (z))\n");
 }
 
 static void test_undef_macros(void) {
