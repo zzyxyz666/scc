@@ -203,6 +203,7 @@ static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
 
 // 深拷贝 token
 static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
+    Assert(src != null);
     scc_lexer_tok_t dst = *src;
     dst.lexeme = scc_cstring_copy(&src->lexeme);
     return dst;

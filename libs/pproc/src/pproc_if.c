@@ -143,7 +143,7 @@ static int parse_constant_condition(scc_pproc_t *pp,
         scc_lexer_tok_drop(&tok);
         LOG_FATAL("unexpected EOF");
     }
-    int res = 0;
+    int res = false;
 
     if (tok.type == SCC_TOK_INT_LITERAL) {
         // got int
@@ -151,11 +151,19 @@ static int parse_constant_condition(scc_pproc_t *pp,
         for (int i = scc_cstring_len(&tok.lexeme) - 1; i >= 0; i--) {
             res = res * 10 + intstr[i] - '0';
         }
-        return res;
+    } else {
+        scc_lexer_tok_drop(&tok);
     }
 
+    while (1) {
+        scc_ring_next_consume(*tok_ring, tok, ok);
+        if (ok == false) {
+            break;
+        }
+        scc_lexer_tok_drop(&tok);
+    }
     scc_ring_free(*tok_ring);
-    return false;
+    return res;
 }
 
 cbool scc_pproc_parse_if_condition(scc_pproc_t *pp, scc_tok_type_t type,

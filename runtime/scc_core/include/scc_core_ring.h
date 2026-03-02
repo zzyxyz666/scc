@@ -77,7 +77,8 @@
  */
 #define scc_ring_init(ring, _cap, fill_func, _userdata)                        \
     do {                                                                       \
-        (ring).data = scc_malloc((_cap) * sizeof(*(ring).data));               \
+        (ring).data =                                                          \
+            (_cap) ? scc_malloc((_cap) * sizeof(*(ring).data)) : null;         \
         (ring).cap = (_cap);                                                   \
         (ring).head = 0;                                                       \
         (ring).probe = 0;                                                      \

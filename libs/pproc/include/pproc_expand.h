@@ -16,9 +16,10 @@ typedef struct {
 } scc_pproc_expand_t;
 
 static inline scc_lexer_tok_ring_t
-scc_lexer_array_to_ring(scc_lexer_tok_vec_t *array) {
+scc_lexer_array_to_ring(scc_lexer_tok_vec_t *move_array) {
     scc_lexer_tok_ring_t ret;
-    scc_ring_by_buffer(ret, array->data, array->size);
+    scc_ring_by_buffer(ret, move_array->data, move_array->size);
+    scc_vec_init(*move_array);
     return ret;
 }
 

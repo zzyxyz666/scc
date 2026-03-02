@@ -28,6 +28,7 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
         scc_lexer_tok_drop(&tok);
     }
 
+    scc_ring_free(*tok_ring);
     scc_pproc_drop(&pp);
     scc_lexer_drop(&lexer);
     scc_sstream_drop(&mem_stream);
@@ -42,6 +43,7 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
         TEST_CHECK(strcmp(output.data, expect) == 0);                          \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
+        scc_cstring_free(&output);                                             \
     } while (0)
 
 #define CHECK_PP_OUTPUT_CONTAIN(input, expect)                                 \
@@ -52,6 +54,7 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
         TEST_CHECK(strstr(output.data, expect) != NULL);                       \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
+        scc_cstring_free(&output);                                             \
     } while (0)
 
 static void test_define_simple_no_macro(void) {

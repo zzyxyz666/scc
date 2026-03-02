@@ -3,10 +3,10 @@
 #include <scc_pproc.h>
 
 static int pproc_next_one_file(scc_pproc_t *pp, scc_lexer_tok_t *out) {
-CONTINUE:
     scc_lexer_tok_ring_t *stream = pp->cur_ring;
     scc_lexer_tok_t tok = {0};
     int ok = 0;
+CONTINUE:
     if (pp->expanded_ring.cap) {
         scc_ring_next_consume(pp->expanded_ring, *out, ok);
         if (ok == false) {
@@ -31,6 +31,7 @@ CONTINUE:
             scc_ring_next(*stream, *out, ok);
             scc_ring_peek(*stream, tok, ok);
             if (ok && tok.type == SCC_TOK_SHARP) {
+                scc_lexer_tok_drop(out);
                 scc_pproc_handle_directive(pp);
                 pp->at_line_start = true;
                 goto CONTINUE;
@@ -70,8 +71,8 @@ CONTINUE:
 }
 
 static int pproc_next(scc_pproc_t *pp, scc_lexer_tok_t *tok) {
-CONTINUE:
     int ret = pproc_next_one_file(pp, tok);
+CONTINUE:
     if (ret != 0) {
         return true;
     }
@@ -130,6 +131,19 @@ scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size) {
 void scc_pproc_drop(scc_pproc_t *pp) {
     if (pp == null)
         return;
-    scc_lexer_drop_ring(pp->cur_ring);
+    Assert(pp->cur_ring == pp->org_ring);
+    scc_lexer_drop_ring(pp->org_ring);
     scc_pproc_macro_table_drop(&pp->macro_table);
+    scc_ring_free(pp->expanded_ring);
+
+    scc_vec_foreach(pp->include_paths, i) {
+        scc_cstring_free(&scc_vec_at(pp->include_paths, i));
+    }
+    scc_vec_free(pp->include_paths);
+
+    Assert(scc_vec_size(pp->if_stack) == 0);
+    scc_vec_free(pp->if_stack);
+
+    Assert(scc_vec_size(pp->file_stack) == 0);
+    scc_vec_free(pp->file_stack);
 }

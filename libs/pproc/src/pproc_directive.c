@@ -78,9 +78,10 @@ void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
 static inline void fill_replacements(scc_pproc_t *pp,
                                      scc_pproc_macro_t *macro) {
     int ok;
-    scc_lexer_tok_t tok;
+    scc_lexer_tok_t tok = {0};
     ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);
     if (!ok || tok.type == SCC_TOK_EOF || tok.type == SCC_TOK_ENDLINE) {
+        scc_lexer_tok_drop(&tok);
         return;
     } else {
         scc_vec_push(macro->replaces, tok);
@@ -139,6 +140,7 @@ void scc_pproc_parse_function_macro(scc_pproc_t *pp,
             LOG_FATAL("ERROR");
         }
     }
+    scc_vec_free(args);
     fill_replacements(pp, macro);
     scc_pproc_macro_table_set(&pp->macro_table, macro);
 }
@@ -160,10 +162,9 @@ static void scc_pproc_parse_line_and_expand(scc_pproc_t *pp,
     scc_lexer_tok_vec_t org_toks;
     scc_vec_init(org_toks);
     while (1) {
-        scc_ring_peek(*stream, tok, ok);
+        scc_ring_next_consume(*stream, tok, ok);
         if (ok == false)
             break;
-        scc_ring_next_consume(*stream, tok, ok);
         scc_vec_push(org_toks, tok);
         if (tok.type == SCC_TOK_ENDLINE)
             break;
@@ -254,6 +255,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     scc_tok_type_t type = keywords[ret].tok_type;
 
     if (scc_pproc_parse_if_need_skip(pp, type)) {
+        scc_lexer_tok_drop(&tok);
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     }
@@ -273,6 +275,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
             SCC_ERROR(tok.loc, "unexpected end of file in macro definition");
             goto ERROR;
         }
+
         if (next_tok.type == SCC_TOK_L_PAREN) {
             // function macro
             scc_pproc_parse_function_macro(pp, &tok);
