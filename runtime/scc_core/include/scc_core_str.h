@@ -117,6 +117,7 @@ static inline void scc_cstring_append_cstr(scc_cstring_t *str, const char *data,
 
     scc_memcpy(str->data + str->size - 1, data, len);
     str->size += len;
+    Assert(str->data != null);
     str->data[str->size - 1] = '\0'; // 保证 C 字符串兼容性
 }
 

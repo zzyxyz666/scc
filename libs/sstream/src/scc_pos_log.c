@@ -32,13 +32,13 @@ static int user_log_handler(logger_t *module, log_level_t level,
     #endif
     /* clang-format on */
     char buf[LOGGER_MAX_BUF_SIZE];
-    int off =
-        snprintf_(buf, sizeof(buf), "%s[%s]%s ", color_code ? color_code : "",
-                  level_str, color_code ? ANSI_NONE : "");
+    int off = scc_snprintf(buf, sizeof(buf), "%s[%s]%s ",
+                           color_code ? color_code : "", level_str,
+                           color_code ? ANSI_NONE : "");
 
     va_list args;
     va_start(args, fmt);
-    vsnprintf_(buf + off, sizeof(buf) - off, fmt, args);
+    scc_vsnprintf(buf + off, sizeof(buf) - off, fmt, args);
     va_end(args);
 
     log_puts(buf);

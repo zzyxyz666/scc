@@ -9,9 +9,11 @@ extern logger_t __scc_usr_log;
 #define SCC_POS_LOG(level, pos, fmt, ...)                                      \
     do {                                                                       \
         char _full_msg[LOGGER_MAX_BUF_SIZE];                                   \
-        int _n = snprintf_(_full_msg, sizeof(_full_msg),                       \
-                           "%s:%lu:%lu: ", (pos).name, (pos).line, (pos).col); \
-        snprintf_(_full_msg + _n, sizeof(_full_msg) - _n, fmt, ##__VA_ARGS__); \
+        int _n =                                                               \
+            scc_snprintf(_full_msg, sizeof(_full_msg),                         \
+                         "%s:%zu:%zu: ", (pos).name, (pos).line, (pos).col);   \
+        scc_snprintf(_full_msg + _n, sizeof(_full_msg) - _n, fmt,              \
+                     ##__VA_ARGS__);                                           \
         __scc_usr_log.handler(&__scc_usr_log, level, null, 0, null, "%s",      \
                               _full_msg);                                      \
     } while (0)
