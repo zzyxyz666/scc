@@ -1,5 +1,5 @@
 // IMPLEMENT
-#include <printf/printf.c>
+#include <scc_printf/printf.c>
 
 #include <scc_core_impl.h>
 #define __SCC_LOG_IMPL_IMPORT_SRC__
@@ -16,15 +16,7 @@ scc_file_t scc_fopen(const char *path, scc_fmode_t mode) {
 
 void scc_fclose(scc_file_t file) { scc_pal_fclose(file); }
 
-usize scc_fread(scc_file_t file, void *buffer, usize size) {
-    return scc_pal_fread(file, buffer, size);
-}
-
-usize scc_fwrite(scc_file_t file, const void *buffer, usize size) {
-    return scc_pal_fwrite(file, buffer, size);
-}
-
-usize scc_fsize(scc_pal_file_t file) {
+usize scc_fsize(scc_file_t file) {
     if (scc_pal_fseek(file, 0, SCC_SEEK_PAL_END) != 0) {
         LOG_ERROR("fseek failed");
         return 0;
@@ -35,6 +27,14 @@ usize scc_fsize(scc_pal_file_t file) {
         return 0;
     }
     return fsize;
+}
+
+usize scc_fread(scc_file_t file, void *buffer, usize size) {
+    return scc_pal_fread(file, buffer, size);
+}
+
+usize scc_fwrite(scc_file_t file, const void *buffer, usize size) {
+    return scc_pal_fwrite(file, buffer, size);
 }
 
 cbool scc_fexists(const char *path) {

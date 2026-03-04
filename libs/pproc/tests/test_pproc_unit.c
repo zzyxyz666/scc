@@ -181,6 +181,19 @@ static void test_define_nested_macros(void) {
                           "#define x 2\n"
                           "g(z)\n",
                           "f(2 * (z))\n");
+
+    TEST_CASE("with keyword as macro name or parameter name");
+    CHECK_PP_OUTPUT_EXACT(
+        "#define ASSIGN_PTR_OR_DEFAULT(assigned_val, value, default)\\\n"
+        "assigned_val = value ? value : default\n"
+        "ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_decl,"
+        "callbacks->on_decl, dummy_sema_callback);\n",
+        "parser->sema_callbacks.on_decl = callbacks->on_decl ? "
+        "callbacks->on_decl : dummy_sema_callback;\n");
+
+    CHECK_PP_OUTPUT_EXACT("#define default a\n"
+                          "default\n",
+                          "a\n");
 }
 
 static void test_undef_macros(void) {

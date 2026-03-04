@@ -119,7 +119,8 @@ void scc_pproc_parse_function_macro(scc_pproc_t *pp,
             if (idx++ % 2 != 1) {
                 LOG_FATAL("ERROR");
             }
-        } else if (arg->type == SCC_TOK_IDENT) {
+        } else if (scc_get_tok_subtype(arg->type) ==
+                   SCC_TOK_SUBTYPE_IDENTIFIER) {
             if (idx++ % 2 != 0) {
                 LOG_FATAL("ERROR");
             }
