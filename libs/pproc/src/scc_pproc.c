@@ -3,10 +3,11 @@
 #include <scc_pproc.h>
 
 static int pproc_next_one_file(scc_pproc_t *pp, scc_lexer_tok_t *out) {
-    scc_lexer_tok_ring_t *stream = pp->cur_ring;
+    scc_lexer_tok_ring_t *stream = null;
     scc_lexer_tok_t tok = {0};
     int ok = 0;
 CONTINUE:
+    stream = pp->cur_ring;
     if (pp->expanded_ring.cap) {
         scc_ring_next_consume(pp->expanded_ring, *out, ok);
         if (ok == false) {
@@ -71,8 +72,9 @@ CONTINUE:
 }
 
 static int pproc_next(scc_pproc_t *pp, scc_lexer_tok_t *tok) {
-    int ret = pproc_next_one_file(pp, tok);
+    int ret = 0;
 CONTINUE:
+    ret = pproc_next_one_file(pp, tok);
     if (ret != 0) {
         return true;
     }

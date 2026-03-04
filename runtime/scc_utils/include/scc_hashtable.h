@@ -33,6 +33,9 @@ typedef struct scc_hashtable_entry {
     scc_hashtable_entry_state_t state; /**< 当前条目状态 */
 } scc_hashtable_entry_t;
 
+typedef u32 (*scc_hashtable_hash_func_t)(const void *key);
+typedef int (*scc_hashtable_equal_func_t)(const void *key1, const void *key2);
+
 /**
  * @struct scc_hashtable_t
  * @brief 哈希表主体结构
@@ -48,14 +51,14 @@ typedef struct scc_hashtable {
      * @param key 键指针
      * @return 32位无符号哈希值
      */
-    u32 (*hash_func)(const void *key);
+    scc_hashtable_hash_func_t hash_func;
     /**
      * @brief 键比较函数指针
      * @param key1 第一个键指针
      * @param key2 第二个键指针
      * @return 相同返回0，不同返回非0
      */
-    int (*key_cmp)(const void *key1, const void *key2);
+    scc_hashtable_equal_func_t cmp_func;
 } scc_hashtable_t;
 
 /**
@@ -64,7 +67,9 @@ typedef struct scc_hashtable {
  *
  * @warning 必须设置hash_func和key_cmp后才能使用
  */
-void scc_hashtable_init(scc_hashtable_t *ht);
+void scc_hashtable_init(scc_hashtable_t *ht,
+                        scc_hashtable_hash_func_t hash_func,
+                        scc_hashtable_equal_func_t cmp_func);
 
 /**
  * @brief 插入/更新键值对

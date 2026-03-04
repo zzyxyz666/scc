@@ -34,7 +34,12 @@ void scc_pal_ewrite(const char *data, size_t len);
 /* File */
 
 typedef void *scc_pal_file_t;
-scc_pal_file_t scc_pal_fopen(const char *path);
+typedef enum {
+    SCC_FILE_PAL_READ,
+    SCC_FILE_PAL_WRITE,
+    SCC_FILE_PAL_APPEND,
+} scc_pal_fmode_t;
+scc_pal_file_t scc_pal_fopen(const char *path, scc_pal_fmode_t mode);
 void scc_pal_fclose(scc_pal_file_t f);
 size_t scc_pal_fread(scc_pal_file_t f, void *buf, size_t size);
 size_t scc_pal_fwrite(scc_pal_file_t f, const void *buf, size_t size);

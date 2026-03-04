@@ -120,24 +120,15 @@ void scc_ir_ctx_init(scc_ir_cprog_ctx_t *ctx) {
     scc_vec_init(ctx->bblocks);
     scc_vec_init(ctx->funcs);
 
-    // 设置哈希函数
-    ctx->uid2nodes.hash_func = hash_key;
-    ctx->uid2nodes.key_cmp = cmp_key;
-    ctx->uid2types.hash_func = hash_key;
-    ctx->uid2types.key_cmp = cmp_key;
-    ctx->uid2bblocks.hash_func = hash_key;
-    ctx->uid2bblocks.key_cmp = cmp_key;
-    ctx->uid2funcs.hash_func = hash_key;
-    ctx->uid2funcs.key_cmp = cmp_key;
     // 初始化哈希表
-    scc_hashtable_init(&ctx->uid2nodes);
-    scc_hashtable_init(&ctx->uid2types);
-    scc_hashtable_init(&ctx->uid2bblocks);
-    scc_hashtable_init(&ctx->uid2funcs);
+    scc_hashtable_init(&ctx->uid2nodes, hash_key, cmp_key);
+    scc_hashtable_init(&ctx->uid2types, hash_key, cmp_key);
+    scc_hashtable_init(&ctx->uid2bblocks, hash_key, cmp_key);
+    scc_hashtable_init(&ctx->uid2funcs, hash_key, cmp_key);
 
-    ctx->type_uniquing.hash_func = (void *)hash_type;
-    ctx->type_uniquing.key_cmp = (void *)cmp_type;
-    scc_hashtable_init(&ctx->type_uniquing);
+    scc_hashtable_init(&ctx->type_uniquing,
+                       (scc_hashtable_hash_func_t)hash_type,
+                       (scc_hashtable_equal_func_t)cmp_type);
 
     // 预留UID 0 作为无效引用
     ctx->node_uid = 1;

@@ -143,9 +143,7 @@ static int hash_cmp(const void *key1, const void *key2) {
 
 void scc_pproc_marco_table_init(scc_pproc_macro_table_t *macros) {
     Assert(macros != null);
-    macros->table.hash_func = hash_func;
-    macros->table.key_cmp = hash_cmp;
-    scc_hashtable_init(&macros->table);
+    scc_hashtable_init(&macros->table, hash_func, hash_cmp);
 }
 
 static int macro_free(const void *key, void *value, void *context) {

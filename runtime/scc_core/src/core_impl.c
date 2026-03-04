@@ -11,7 +11,7 @@
 void putchar_(char ch) { LOG_FATAL("you can't use printf.c directly"); }
 
 scc_file_t scc_fopen(const char *path, scc_fmode_t mode) {
-    return scc_pal_fopen(path);
+    return scc_pal_fopen(path, (scc_pal_fmode_t)mode); // FIXME
 }
 
 void scc_fclose(scc_file_t file) { scc_pal_fclose(file); }

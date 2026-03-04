@@ -4,11 +4,16 @@
 #define SCC_INIT_HASHMAP_SIZE (32)
 #endif
 
-void scc_hashtable_init(scc_hashtable_t *ht) {
+void scc_hashtable_init(scc_hashtable_t *ht,
+                        scc_hashtable_hash_func_t hash_func,
+                        scc_hashtable_equal_func_t cmp_func) {
+
     scc_vec_init(ht->entries);
     ht->count = 0;
     ht->tombstone_count = 0;
-    Assert(ht->key_cmp != NULL && ht->hash_func != NULL);
+    ht->cmp_func = cmp_func;
+    ht->hash_func = hash_func;
+    Assert(ht->cmp_func != null && ht->hash_func != null);
 }
 
 static int next_power_of_two(int n) {
@@ -40,7 +45,7 @@ static scc_hashtable_entry_t *find_entry(scc_hashtable_t *ht, const void *key,
         if (entry->state == ENTRY_TOMBSTONE) {
             if (!tombstone)
                 tombstone = entry;
-        } else if (entry->hash == hash && ht->key_cmp(entry->key, key) == 0) {
+        } else if (entry->hash == hash && ht->cmp_func(entry->key, key) == 0) {
             return entry;
         }
 

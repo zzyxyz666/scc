@@ -20,8 +20,17 @@ void *scc_pal_realloc(void *ptr, size_t new_size) {
 
 void scc_pal_free(void *ptr) { free(ptr); }
 
-scc_pal_file_t scc_pal_fopen(const char *path) {
-    return (scc_pal_file_t)fopen(path, "r+b");
+scc_pal_file_t scc_pal_fopen(const char *path, scc_pal_fmode_t mode) {
+    switch (mode) {
+    case SCC_FILE_PAL_READ:
+        return fopen(path, "rb");
+    case SCC_FILE_PAL_WRITE:
+        return fopen(path, "wb");
+    case SCC_FILE_PAL_APPEND:
+        return fopen(path, "ab");
+    default:
+        return (scc_pal_file_t)0;
+    }
 }
 
 void scc_pal_fclose(scc_pal_file_t file) {
