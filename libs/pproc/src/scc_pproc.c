@@ -1,4 +1,5 @@
 #include <pproc_expand.h>
+#include <scc_lexer.h>
 #include <scc_lexer_utils.h>
 #include <scc_pproc.h>
 
@@ -120,11 +121,27 @@ void scc_pproc_add_builtin_macros() {
 
 static cbool fill_token(scc_lexer_tok_t *tok, void *userdata) {
     scc_pproc_t *pp = userdata;
-    return pproc_next(pp, tok);
+    cbool ret = false;
+CONTINUE:
+    ret = pproc_next(pp, tok);
+    if (ret && !pp->ring_need_comment &&
+        scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_COMMENT) {
+        scc_lexer_tok_drop(tok);
+        goto CONTINUE;
+    }
+    if (ret && !pp->ring_need_empty &&
+        scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_EMPTYSPACE) {
+        scc_lexer_tok_drop(tok);
+        goto CONTINUE;
+    }
+    return ret;
 }
 
-scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size) {
+scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size,
+                                        cbool need_empty, cbool need_comment) {
     scc_ring_init(pp->ring, ring_size, fill_token, pp);
+    pp->ring_need_comment = need_comment;
+    pp->ring_need_empty = need_empty;
     pp->ring_ref_count++;
     return &pp->ring;
 }

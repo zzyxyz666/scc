@@ -474,8 +474,10 @@ void scc_lexer_get_valid_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         if (subtype == SCC_TOK_SUBTYPE_EMPTYSPACE ||
             subtype == SCC_TOK_SUBTYPE_COMMENT) {
             scc_lexer_tok_drop(token);
+            continue;
+        } else {
+            break;
         }
-        break;
     };
 }
 

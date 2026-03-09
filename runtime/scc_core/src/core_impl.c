@@ -5,9 +5,6 @@
 #define __SCC_LOG_IMPL_IMPORT_SRC__
 #include <scc_core_log.h>
 
-#define scc_stdout 1
-#define scc_stderr 2
-
 void putchar_(char ch) { LOG_FATAL("you can't use printf.c directly"); }
 
 scc_file_t scc_fopen(const char *path, scc_fmode_t mode) {

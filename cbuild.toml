@@ -6,8 +6,8 @@ dependencies = [
     { name = "argparse", path = "./libs/argparse" },
     { name = "lexer", path = "./libs/lexer" },
     { name = "pproc", path = "./libs/pproc" },
-    #     { name = "parser", path = "./libs/parser" },
-    #     { name = "ast", path = "./libs/ast" },
+    { name = "parser", path = "./libs/parser" },
+    { name = "ast", path = "./libs/ast" },
     #     { name = "ast2ir", path = "./libs/ast2ir" },
     #     { name = "ir", path = "./libs/ir" },
 ]

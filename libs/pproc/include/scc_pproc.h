@@ -46,6 +46,8 @@ typedef struct scc_pproc {
 
     scc_lexer_tok_ring_t ring;
     int ring_ref_count;
+    cbool ring_need_comment;
+    cbool ring_need_empty;
 
     struct {
         int max_include_depth;
@@ -53,7 +55,8 @@ typedef struct scc_pproc {
 } scc_pproc_t;
 
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input);
-scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size);
+scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size,
+                                        cbool need_empty, cbool need_comment);
 void scc_pproc_drop(scc_pproc_t *pp);
 
 static inline void scc_pproc_add_include_path(scc_pproc_t *pp,

@@ -146,8 +146,8 @@ typedef enum scc_cstd {
     // END
 /* clang-format on */
 
-typedef enum scc_tok_type {
 /* clang-format off */
+typedef enum scc_tok_type {
     // must first becase the unknown token must be 0
 #define X(str, subtype, tok) tok,
     SCC_CTOK_TABLE
@@ -160,8 +160,8 @@ typedef enum scc_tok_type {
 #define X(name, subtype, tok, std) tok,
     SCC_CKEYWORD_TABLE
 #undef X
-/* clang-format on*/
 } scc_tok_type_t;
+/* clang-format on */
 
 typedef enum scc_tok_subtype {
     SCC_TOK_SUBTYPE_INVALID,    // 错误占位
@@ -212,6 +212,7 @@ static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
 // 移动 token（源 token 不再拥有 lexeme）
 static inline void scc_lexer_tok_move(scc_lexer_tok_t *dst,
                                       scc_lexer_tok_t *src) {
+    Assert(src != null);
     *dst = *src;
     src->lexeme.data = null;
     src->lexeme.size = 0;

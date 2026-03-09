@@ -95,19 +95,19 @@ typedef struct {
  * @brief 内置类型枚举
  */
 typedef enum {
-    TYPE_VOID,
-    TYPE_CHAR,
-    TYPE_SHORT,
-    TYPE_INT,
-    TYPE_LONG,
-    TYPE_LONG_LONG,
-    TYPE_FLOAT,
-    TYPE_DOUBLE,
-    TYPE_LONG_DOUBLE,
-    TYPE_BOOL,
-    TYPE_COMPLEX_FLOAT,
-    TYPE_COMPLEX_DOUBLE,
-    TYPE_COMPLEX_LONG_DOUBLE,
+    SCC_AST_BUILTIN_TYPE_VOID,
+    SCC_AST_BUILTIN_TYPE_CHAR,
+    SCC_AST_BUILTIN_TYPE_SHORT,
+    SCC_AST_BUILTIN_TYPE_INT,
+    SCC_AST_BUILTIN_TYPE_LONG,
+    SCC_AST_BUILTIN_TYPE_LONG_LONG,
+    SCC_AST_BUILTIN_TYPE_FLOAT,
+    SCC_AST_BUILTIN_TYPE_DOUBLE,
+    SCC_AST_BUILTIN_TYPE_LONG_DOUBLE,
+    SCC_AST_BUILTIN_TYPE_BOOL,
+    SCC_AST_BUILTIN_TYPE_COMPLEX_FLOAT,
+    SCC_AST_BUILTIN_TYPE_COMPLEX_DOUBLE,
+    SCC_AST_BUILTIN_TYPE_COMPLEX_LONG_DOUBLE,
 } scc_ast_builtin_type_t;
 
 /**
@@ -150,7 +150,7 @@ struct scc_ast_type {
     scc_ast_node_t base;
     union {
         struct {
-            scc_ast_builtin_type_t builtin;
+            scc_ast_builtin_type_t type;
             scc_ast_decl_specifier_t quals;
         } builtin;
         struct {
@@ -188,7 +188,6 @@ struct scc_ast_type {
 typedef enum scc_ast_expr_op {
     /* 无操作符 */
     SCC_AST_OP_NONE = 0,
-
     /* 赋值操作符 */
     SCC_AST_OP_ASSIGN,        // =
     SCC_AST_OP_ASSIGN_ADD,    // +=
@@ -201,40 +200,34 @@ typedef enum scc_ast_expr_op {
     SCC_AST_OP_ASSIGN_OR,     // |=
     SCC_AST_OP_ASSIGN_LSHIFT, // <<=
     SCC_AST_OP_ASSIGN_RSHIFT, // >>=
-
     /* 条件操作符 */
     SCC_AST_OP_CONDITIONAL, // ?:
-
+    /* 逗号操作符 */
+    SCC_AST_OP_COMMA, // ,
     /* 逻辑操作符 */
     SCC_AST_OP_LOGICAL_OR,  // ||
     SCC_AST_OP_LOGICAL_AND, // &&
-
     /* 位操作符 */
     SCC_AST_OP_BITWISE_OR,  // |
     SCC_AST_OP_BITWISE_XOR, // ^
     SCC_AST_OP_BITWISE_AND, // &
-
     /* 相等性操作符 */
     SCC_AST_OP_EQUAL,     // ==
     SCC_AST_OP_NOT_EQUAL, // !=
-
     /* 关系操作符 */
     SCC_AST_OP_LESS,          // <
     SCC_AST_OP_GREATER,       // >
     SCC_AST_OP_LESS_EQUAL,    // <=
     SCC_AST_OP_GREATER_EQUAL, // >=
-
     /* 移位操作符 */
     SCC_AST_OP_LEFT_SHIFT,  // <<
     SCC_AST_OP_RIGHT_SHIFT, // >>
-
     /* 算术操作符 */
     SCC_AST_OP_ADD, // +
     SCC_AST_OP_SUB, // -
     SCC_AST_OP_MUL, // *
     SCC_AST_OP_DIV, // /
     SCC_AST_OP_MOD, // %
-
     /* 一元操作符 */
     SCC_AST_OP_UNARY_PLUS,        // + (一元)
     SCC_AST_OP_UNARY_MINUS,       // - (一元)
@@ -246,7 +239,6 @@ typedef enum scc_ast_expr_op {
     SCC_AST_OP_PREFIX_DECREMENT,  // -- (前缀)
     SCC_AST_OP_POSTFIX_INCREMENT, // ++ (后缀)
     SCC_AST_OP_POSTFIX_DECREMENT, // -- (后缀)
-
     /* 成员访问 */
     SCC_AST_OP_MEMBER_ACCESS,     // .
     SCC_AST_OP_PTR_MEMBER_ACCESS, // ->
@@ -312,7 +304,8 @@ struct scc_ast_expr {
         } compound_literal;
         // 字面量
         struct {
-            scc_cstring_t lexme;
+            const char *lexme;
+            cbool owned;
         } literal;
         // 标识符
         struct {
@@ -408,7 +401,7 @@ struct scc_ast_decl {
         struct {
             const char *name;
             scc_ast_type_t *type; // 函数类型
-            scc_ast_stmt_t *body; // 可为 NULL（只有声明） or
+            scc_ast_stmt_t *body; // 可为 null 表示只有声明
         } func;
         // 参数声明
         struct {

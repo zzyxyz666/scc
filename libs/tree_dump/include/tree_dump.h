@@ -15,20 +15,9 @@
 
 // #define ANSI_FMT
 
-#define SCC_TREE_DUMP_PRINT_COLORED(ctx, color, before_str, fmt, after_str,    \
-                                    ...)                                       \
-    scc_printf(before_str "%s" fmt "%s" after_str,                             \
-               ctx->use_color ? color : "", ##__VA_ARGS__,                     \
-               ctx->use_color ? ANSI_NONE : "");
-
-#define SCC_TREE_DUMP_PRINT_AROUND(ctx, color, around_str, fmt, ...)           \
-    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, around_str, fmt, around_str,       \
-                                ##__VA_ARGS__)
-
-#define SCC_TREE_DUMP_PRINT_PURE(ctx, color, fmt, ...)                         \
-    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, "", fmt, "", ##__VA_ARGS__)
-
 typedef SCC_VEC(cbool) scc_ast_dump_stack_t;
+
+typedef void (*scc_tree_dump_output_t)(void *userdata, const char *fmt, ...);
 
 typedef struct {
     scc_ast_dump_stack_t stack; ///< 每层是否为最后子节点
@@ -43,10 +32,15 @@ typedef struct {
     const char *value_color;  ///< 值颜色
     const char *branch_color; ///< 分支符号颜色
     const char *reset_color;  ///< 重置颜色
+
+    scc_tree_dump_output_t output_func;
+    void *output_userdata;
 } scc_tree_dump_ctx_t;
 
 static inline void scc_tree_dump_ctx_init(scc_tree_dump_ctx_t *ctx,
-                                          cbool use_color) {
+                                          cbool use_color,
+                                          scc_tree_dump_output_t output_func,
+                                          void *output_userdata) {
     ctx->use_color = use_color;
     scc_vec_init(ctx->stack);
 
@@ -59,7 +53,13 @@ static inline void scc_tree_dump_ctx_init(scc_tree_dump_ctx_t *ctx,
     ctx->value_color = use_color ? SCC_TREE_DUMP_VALUE_COLOR : "";
     ctx->branch_color = use_color ? SCC_TREE_DUMP_BRANCH_COLOR : "";
     ctx->reset_color = use_color ? SCC_TREE_DUMP_RESET_COLOR : "";
+
+    ctx->output_func = output_func;
+    ctx->output_userdata = output_userdata;
 }
+
+#define scc_tree_dump_printf(ctx, fmt, ...)                                    \
+    (ctx)->output_func((ctx)->output_userdata, fmt, ##__VA_ARGS__)
 
 static inline void scc_tree_dump_ctx_drop(scc_tree_dump_ctx_t *ctx) {
     scc_vec_free(ctx->stack);
@@ -78,12 +78,27 @@ static void scc_tree_print_indent(scc_tree_dump_ctx_t *ctx) {
         }
         Assert(data != null);
         if (ctx->use_color) {
-            scc_printf("%s%s%s", ctx->branch_color, data, ctx->reset_color);
+            ctx->output_func(ctx->output_userdata, "%s%s%s", ctx->branch_color,
+                             data, ctx->reset_color);
         } else {
-            scc_printf("%s", data);
+            ctx->output_func(ctx->output_userdata, "%s", data);
         }
     }
 }
+
+#define SCC_TREE_DUMP_PRINT_COLORED(ctx, color, before_str, fmt, after_str,    \
+                                    ...)                                       \
+    (ctx)->output_func((ctx)->output_userdata,                                 \
+                       before_str "%s" fmt "%s" after_str,                     \
+                       (ctx)->use_color ? color : "", ##__VA_ARGS__,           \
+                       (ctx)->use_color ? ANSI_NONE : "");
+
+#define SCC_TREE_DUMP_PRINT_AROUND(ctx, color, around_str, fmt, ...)           \
+    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, around_str, fmt, around_str,       \
+                                ##__VA_ARGS__)
+
+#define SCC_TREE_DUMP_PRINT_PURE(ctx, color, fmt, ...)                         \
+    SCC_TREE_DUMP_PRINT_COLORED(ctx, color, "", fmt, "", ##__VA_ARGS__)
 
 // 推入新的层级到栈中
 static inline void scc_tree_dump_push_level(scc_tree_dump_ctx_t *ctx,
