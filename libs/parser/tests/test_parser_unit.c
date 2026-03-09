@@ -115,7 +115,7 @@ static void test_parser_unit(void) {
                 .return_stmt.expr =
                     &(scc_ast_expr_t){
                         .base.type = SCC_AST_EXPR_INT_LITERAL,
-                        .literal.lexme = "0",
+                        .literal.lexme = "65536",
                     },
             },
         };
@@ -147,7 +147,134 @@ static void test_parser_unit(void) {
             .declarations.size = 1,
             .declarations.data = decls,
         };
-        SCC_CHECK_AST(&tu.base, "int main(void) { return 0; }",
+        SCC_CHECK_AST(&tu.base, "int main(void) { return 65536; }",
+                      scc_parse_translation_unit);
+    }
+
+    {
+        // 修复后的测试用例：正确表示多语句函数
+        // 创建变量声明: int a;
+        scc_ast_type_t a_type = {.base.type = SCC_AST_TYPE_BUILTIN,
+                                 .builtin.type = SCC_AST_BUILTIN_TYPE_INT};
+        scc_ast_decl_t a_decl = {.base.type = SCC_AST_DECL_VAR,
+                                 .var.name = "a",
+                                 .var.type = &a_type};
+
+        // 创建变量声明: int b;
+        scc_ast_type_t b_type = {.base.type = SCC_AST_TYPE_BUILTIN,
+                                 .builtin.type = SCC_AST_BUILTIN_TYPE_INT};
+        scc_ast_decl_t b_decl = {.base.type = SCC_AST_DECL_VAR,
+                                 .var.name = "b",
+                                 .var.type = &b_type};
+
+        // 创建表达式: 1 + 2 * 3
+        scc_ast_expr_t expr1_3 = {.base.type = SCC_AST_EXPR_INT_LITERAL,
+                                  .literal.lexme = "3"};
+        scc_ast_expr_t expr1_2 = {.base.type = SCC_AST_EXPR_INT_LITERAL,
+                                  .literal.lexme = "2"};
+        scc_ast_expr_t expr1_mul = {.base.type = SCC_AST_EXPR_BINARY,
+                                    .binary.op = SCC_AST_OP_MUL,
+                                    .binary.lhs = &expr1_2,
+                                    .binary.rhs = &expr1_3};
+        scc_ast_expr_t expr1_1 = {.base.type = SCC_AST_EXPR_INT_LITERAL,
+                                  .literal.lexme = "1"};
+        scc_ast_expr_t expr1_add = {.base.type = SCC_AST_EXPR_BINARY,
+                                    .binary.op = SCC_AST_OP_ADD,
+                                    .binary.lhs = &expr1_1,
+                                    .binary.rhs = &expr1_mul};
+
+        // 创建赋值语句: a = 1 + 2 * 3;
+        scc_ast_expr_t a_expr1 = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                  .identifier.name = "a"};
+        scc_ast_expr_t assign1 = {.base.type = SCC_AST_EXPR_BINARY,
+                                  .binary.op = SCC_AST_OP_ASSIGN,
+                                  .binary.lhs = &a_expr1,
+                                  .binary.rhs = &expr1_add};
+        scc_ast_stmt_t assign1_stmt = {.base.type = SCC_AST_STMT_EXPR,
+                                       .expr.expr = &assign1};
+
+        // 创建赋值语句: b = 7;
+        scc_ast_expr_t expr2_7 = {.base.type = SCC_AST_EXPR_INT_LITERAL,
+                                  .literal.lexme = "7"};
+        scc_ast_expr_t b_expr1 = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                  .identifier.name = "b"};
+        scc_ast_expr_t assign2 = {.base.type = SCC_AST_EXPR_BINARY,
+                                  .binary.op = SCC_AST_OP_ASSIGN,
+                                  .binary.lhs = &b_expr1,
+                                  .binary.rhs = &expr2_7};
+        scc_ast_stmt_t assign2_stmt = {.base.type = SCC_AST_STMT_EXPR,
+                                       .expr.expr = &assign2};
+
+        // 创建表达式: a - b + 1
+        scc_ast_expr_t a_expr2 = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                  .identifier.name = "a"};
+        scc_ast_expr_t b_expr2 = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                  .identifier.name = "b"};
+        scc_ast_expr_t sub_expr = {.base.type = SCC_AST_EXPR_BINARY,
+                                   .binary.op = SCC_AST_OP_SUB,
+                                   .binary.lhs = &a_expr2,
+                                   .binary.rhs = &b_expr2};
+        scc_ast_expr_t expr3_1 = {.base.type = SCC_AST_EXPR_INT_LITERAL,
+                                  .literal.lexme = "1"};
+        scc_ast_expr_t add_expr = {.base.type = SCC_AST_EXPR_BINARY,
+                                   .binary.op = SCC_AST_OP_ADD,
+                                   .binary.lhs = &sub_expr,
+                                   .binary.rhs = &expr3_1};
+
+        // 创建赋值语句: a = a - b + 1;
+        scc_ast_expr_t a_expr3 = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                  .identifier.name = "a"};
+        scc_ast_expr_t assign3 = {.base.type = SCC_AST_EXPR_BINARY,
+                                  .binary.op = SCC_AST_OP_ASSIGN,
+                                  .binary.lhs = &a_expr3,
+                                  .binary.rhs = &add_expr};
+        scc_ast_stmt_t assign3_stmt = {.base.type = SCC_AST_STMT_EXPR,
+                                       .expr.expr = &assign3};
+
+        // 创建return语句: return a;
+        scc_ast_expr_t return_expr = {.base.type = SCC_AST_EXPR_IDENTIFIER,
+                                      .identifier.name = "a"};
+        scc_ast_stmt_t return_stmt = {.base.type = SCC_AST_STMT_RETURN,
+                                      .return_stmt.expr = &return_expr};
+
+        // 创建复合语句块
+        scc_ast_node_t *items[] = {
+            (scc_ast_node_t *)&a_decl,       (scc_ast_node_t *)&b_decl,
+            (scc_ast_node_t *)&assign1_stmt, (scc_ast_node_t *)&assign2_stmt,
+            (scc_ast_node_t *)&assign3_stmt, (scc_ast_node_t *)&return_stmt};
+
+        scc_ast_type_t return_type = {.base.type = SCC_AST_TYPE_BUILTIN,
+                                      .builtin.type = SCC_AST_BUILTIN_TYPE_INT};
+
+        scc_ast_type_t func_type = {.base.type = SCC_AST_TYPE_FUNCTION,
+                                    .function.is_variadic = false,
+                                    .function.param_types = {0},
+                                    .function.return_type = &return_type};
+
+        scc_ast_decl_t func_decl = {
+            .base.type = SCC_AST_DECL_FUNC,
+            .func.name = "main",
+            .func.body = &(scc_ast_stmt_t){.base.type = SCC_AST_STMT_COMPOUND,
+                                           .compound.block_items.cap = 6,
+                                           .compound.block_items.size = 6,
+                                           .compound.block_items.data = items},
+            .func.type = &func_type};
+
+        scc_ast_decl_t *decls[] = {&func_decl};
+        scc_ast_translation_unit_t tu = {.base.type = SCC_AST_TRANSLATION_UNIT,
+                                         .declarations.cap = 1,
+                                         .declarations.size = 1,
+                                         .declarations.data = decls};
+
+        SCC_CHECK_AST(&tu.base,
+                      "int main() {\n"
+                      "    int a;\n"
+                      "    int b;\n"
+                      "    a = 1 + 2 * 3;\n"
+                      "    b = 7;\n"
+                      "    a = a - b + 1;\n"
+                      "    return a;\n"
+                      "}\n",
                       scc_parse_translation_unit);
     }
 }
@@ -337,8 +464,8 @@ static void test_parser_expression(void) {
         // scc_ast_type_t int_type = { .base.type = SCC_AST_TYPE_BUILTIN,
         // .builtin.type = SCC_AST_BUILTIN_TYPE_INT }; scc_ast_expr_t x =
         // make_identifier("x"); scc_ast_expr_t cast = { .base.type =
-        // SCC_AST_EXPR_CAST }; cast.cast.type = &int_type; cast.cast.expr = &x;
-        // SCC_CHECK_AST(&cast.base, "(int)x", scc_parse_expression);
+        // SCC_AST_EXPR_CAST }; cast.cast.type = &int_type; cast.cast.expr =
+        // &x; SCC_CHECK_AST(&cast.base, "(int)x", scc_parse_expression);
     }
 
     // 5. 二元运算符（按优先级测试）
@@ -405,16 +532,26 @@ static void test_parser_expression(void) {
 
     // 7. 赋值运算符（右结合）
     {
-        // scc_ast_expr_t a = make_identifier("a");
-        // scc_ast_expr_t b = make_identifier("b");
-        // scc_ast_expr_t c = make_identifier("c");
-        // scc_ast_expr_t assign1 = make_binary(SCC_AST_OP_ASSIGN, &a, &b);
-        // scc_ast_expr_t assign2 =
-        //     make_binary(SCC_AST_OP_ASSIGN, &assign1, &c); // a = (b = c)
-        // SCC_CHECK_AST(&assign2.base, "a = b = c", scc_parse_expression);
+        scc_ast_expr_t a = make_identifier("a");
+        scc_ast_expr_t b = make_identifier("b");
+        scc_ast_expr_t c = make_identifier("c");
+        scc_ast_expr_t int_lit = make_int_literal("42");
+        scc_ast_expr_t assign1 = make_binary(SCC_AST_OP_ASSIGN, &b, &c);
+        scc_ast_expr_t assign2 =
+            make_binary(SCC_AST_OP_ASSIGN, &a, &assign1); // a = (b = c)
+        SCC_CHECK_AST(&assign2.base, "a = b = c", scc_parse_expression);
 
-        // scc_ast_expr_t add_assign = make_binary(SCC_AST_OP_ASSIGN_ADD, &a,
-        // &b); SCC_CHECK_AST(&add_assign.base, "a += b", scc_parse_expression);
+        scc_ast_expr_t assign3 = make_binary(SCC_AST_OP_ASSIGN, &a, &int_lit);
+        SCC_CHECK_AST(&assign3.base, "a = 42", scc_parse_expression);
+
+        scc_ast_expr_t assign4 = make_binary(SCC_AST_OP_SUB, &a, &b);
+        scc_ast_expr_t assign5 =
+            make_binary(SCC_AST_OP_ADD, &assign4, &int_lit);
+        scc_ast_expr_t assign6 = make_binary(SCC_AST_OP_ASSIGN, &a, &assign5);
+        SCC_CHECK_AST(&assign6.base, "a = a - b + 42", scc_parse_expression);
+
+        scc_ast_expr_t add_assign = make_binary(SCC_AST_OP_ASSIGN_ADD, &a, &b);
+        SCC_CHECK_AST(&add_assign.base, "a += b", scc_parse_expression);
     }
 
     // 8. 逗号运算符

@@ -525,9 +525,6 @@ static scc_ast_expr_t *parse_assignment_expression(scc_parser_t *parser) {
     // unary-expression）
     scc_ast_expr_t *left = null;
     left = parse_conditional_expression(parser);
-    if (left)
-        return left;
-    left = parse_unary_expression(parser);
     if (!left)
         return null;
 

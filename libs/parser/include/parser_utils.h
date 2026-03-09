@@ -53,7 +53,11 @@ static inline cbool scc_parser_next_consume(scc_parser_t *parser,
     cbool ok = false;
     scc_lexer_tok_t *raw_tok_ref = null;
     scc_ring_unsafe_next_ref_consume(*parser->ring, raw_tok_ref, ok);
-    scc_lexer_tok_move(tok, raw_tok_ref);
+    if (tok == null) {
+        scc_lexer_tok_drop(raw_tok_ref);
+    } else {
+        scc_lexer_tok_move(tok, raw_tok_ref);
+    }
     return ok;
 }
 

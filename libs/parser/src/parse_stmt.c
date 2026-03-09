@@ -260,6 +260,12 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser) {
 
     // TODO use decl or expr
     stmt->for_stmt.init = (scc_ast_type_t *)scc_parse_expression(parser);
+    if (stmt->for_stmt.init == null) {
+        stmt->for_stmt.init = (scc_ast_type_t *)scc_parse_declaration(parser);
+    }
+    if (stmt->for_stmt.init == null) {
+        LOG_ERROR("Expected expression or declaration in for statement.");
+    }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
         LOG_ERROR("Expected semicolon in for statement.");
@@ -348,8 +354,10 @@ scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser) {
             default : statement
     */
     case SCC_TOK_IDENT:
+        scc_parser_next(parser);
         tok_ref = scc_parser_next(parser);
         if (tok_ref == null || tok_ref->type != SCC_TOK_COLON) {
+            scc_parser_reset(parser);
             break;
         }
         stmt = parse_label_statement(parser);

@@ -235,8 +235,22 @@ cbool scc_parse_is_storage_class_start(scc_parser_t *parser) {
     }
 }
 scc_ast_type_t *scc_parse_type(scc_parser_t *parser) {
-    TODO();
-    return null;
+    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    scc_ast_type_t *ret = null;
+    if (tok_ptr->type == SCC_TOK_INT) {
+        scc_lexer_tok_t tok;
+        scc_parser_next_consume(parser, &tok);
+        ret = scc_malloc(sizeof(scc_ast_type_t));
+        if (ret == null) {
+            LOG_FATAL("memory alloc failed");
+            return ret;
+        }
+        ret->base.type = SCC_AST_TYPE_BUILTIN;
+        ret->base.loc = tok_ptr->loc;
+        ret->builtin.type = SCC_AST_BUILTIN_TYPE_INT;
+        scc_lexer_tok_drop(&tok);
+    }
+    return ret;
 }
 
 // // 前向声明辅助函数

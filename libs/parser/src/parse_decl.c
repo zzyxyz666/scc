@@ -175,30 +175,13 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
      *     declarator = initializer
      */
     cbool ok;
-    const scc_lexer_tok_t *tok_ptr = scc_parser_next(parser);
     scc_lexer_tok_t tok;
-    if (tok_ptr == null) {
-        return null;
-    }
 
-    scc_ast_type_t *type = scc_malloc(sizeof(scc_ast_type_t));
+    scc_ast_type_t *type = scc_parse_type(parser);
     if (type == null) {
-        LOG_FATAL("out of memory");
         return null;
     }
 
-    if (tok_ptr->type != SCC_TOK_INT) {
-        // TODO back it
-        scc_parser_reset(parser);
-        return null;
-    } else {
-        type->base.type = SCC_AST_TYPE_BUILTIN;
-        type->base.loc = tok_ptr->loc;
-        type->builtin.type = SCC_AST_BUILTIN_TYPE_INT;
-        type->builtin.quals = (scc_ast_decl_specifier_t){0};
-    }
-
-    scc_parser_commit(parser);
     ok = scc_parser_next_consume(parser, &tok);
     if (ok == false) {
         return null;
@@ -231,7 +214,7 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
             decl->base.type = SCC_AST_DECL_VAR;
             decl->var.type = type;
             decl->var.name = scc_cstring_as_cstr(&tok.lexeme);
-            decl->var.init = null; // scc_parse_expression(parser);
+            decl->var.init = scc_parse_expression(parser);
             goto RETURN;
         }
         // TODO
@@ -255,7 +238,7 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
         return null;
     }
 
-    tok_ptr = scc_parser_peek(parser);
+    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     if (tok_ptr == null) {
         return null;
     }
