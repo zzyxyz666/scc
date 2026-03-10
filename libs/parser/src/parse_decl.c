@@ -145,7 +145,7 @@ A.2.4 External definitions
     function-definition
     declaration
 (6.9.1) function-definition:
-    declaration-specifiers declarator declaration-listopt compound-statement
+    declaration-specifiers declarator declaration-list(opt) compound-statement
 (6.9.1) declaration-list:
     declaration
     declaration-list declaration
@@ -210,6 +210,9 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
             scc_ast_expr_t *init = scc_parse_expression(parser);
             scc_ast_decl_val_init(decl, type, scc_cstring_as_cstr(&tok.lexeme),
                                   init);
+            if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
+                LOG_ERROR("expect semicolon");
+            }
             goto RETURN;
         }
         // TODO
@@ -250,7 +253,9 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
     Assert(decl->func.body->base.type == SCC_AST_STMT_COMPOUND);
 
 RETURN:
-    parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
-                                   decl->base.type, decl);
+    if (decl) {
+        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
+                                       decl->base.type, decl);
+    }
     return decl;
 }

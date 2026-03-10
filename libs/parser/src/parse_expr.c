@@ -760,7 +760,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
             scc_lexer_tok_drop(&lp);
 
             scc_ast_expr_t *call = expr_create(parser, SCC_AST_EXPR_CALL);
-            call->call._target = left;
+            call->call.callee = left;
             scc_vec_init(call->call.args);
 
             // 解析参数列表

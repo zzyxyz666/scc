@@ -249,16 +249,12 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser) {
     scc_ast_stmt_t *body = null;
 
     // TODO use decl or expr
-    init = (scc_ast_type_t *)scc_parse_expression(parser);
+    init = (scc_ast_type_t *)scc_parse_declaration(parser);
     if (init == null) {
-        init = (scc_ast_type_t *)scc_parse_declaration(parser);
-    }
-    if (init == null) {
-        LOG_ERROR("Expected expression or declaration in for statement.");
-    }
-
-    if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-        LOG_ERROR("Expected semicolon in for statement.");
+        init = (scc_ast_type_t *)scc_parse_expression(parser);
+        if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
+            LOG_ERROR("Expected semicolon in for statement.");
+        }
     }
 
     cond = scc_parse_expression(parser);
@@ -309,7 +305,9 @@ static scc_ast_stmt_t *parse_jump_statement(scc_parser_t *parser) {
 static scc_ast_stmt_t *parse_expression_statement(scc_parser_t *parser) {
 
     if (scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-        return null;
+        scc_ast_stmt_t *stmt = ast_stmt_alloc();
+        scc_ast_stmt_expr_init(stmt, null);
+        return stmt;
     }
 
     scc_ast_expr_t *expr = scc_parse_expression(parser);
@@ -430,7 +428,9 @@ scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser) {
     stmt = parse_expression_statement(parser);
 RETURN:
     scc_parser_reset(parser);
-    parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   stmt->base.type, stmt);
+    if (stmt) {
+        parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
+                                       stmt->base.type, stmt);
+    }
     return stmt;
 }

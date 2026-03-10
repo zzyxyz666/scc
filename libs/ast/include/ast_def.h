@@ -269,6 +269,7 @@ struct scc_ast_expr {
         // 函数调用
         struct {
             const char *name;
+            scc_ast_expr_t *callee;
             scc_ast_expr_t *_target;
             scc_ast_expr_vec_t args;
         } call;

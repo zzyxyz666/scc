@@ -440,8 +440,7 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         break;
 
     case SCC_AST_EXPR_CALL:
-        // dump_child_node((scc_ast_node_t *)expr->call._target, ctx, false);
-        PRINT_NODE(ctx, "%s", expr->call.name);
+        dump_child_node((scc_ast_node_t *)expr->call.callee, ctx, false);
         // 转储参数
         for (size_t i = 0; i < expr->call.args.size; i++) {
             dump_child_node((scc_ast_node_t *)expr->call.args.data[i], ctx,

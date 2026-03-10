@@ -293,12 +293,12 @@ static inline void scc_ast_expr_cond_init(scc_ast_expr_t *expr,
 
 // args can be null
 static inline void scc_ast_expr_call_init(scc_ast_expr_t *expr,
-                                          const char *name,
+                                          scc_ast_expr_t *callee,
                                           scc_ast_expr_vec_t *args) {
-    Assert(expr != null && name != null);
+    Assert(expr != null && callee != null);
     expr->base.loc = scc_pos_create();
     expr->base.type = SCC_AST_EXPR_CALL;
-    expr->call.name = name;
+    expr->call.callee = callee;
     expr->call._target = null;
     if (args == null) {
         scc_vec_init(expr->call.args);
