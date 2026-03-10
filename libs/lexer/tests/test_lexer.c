@@ -293,7 +293,7 @@ void test_identifiers() {
 
     // 超长标识符（假设缓冲区足够）
     char long_id[1024];
-    memset(long_id, 'a', sizeof(long_id) - 1);
+    scc_memset(long_id, 'a', sizeof(long_id) - 1);
     long_id[sizeof(long_id) - 1] = '\0';
     TEST_TOKEN(long_id, SCC_TOK_IDENT);
 }

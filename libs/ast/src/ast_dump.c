@@ -324,7 +324,12 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
         }
         if (scc_vec_size(type->function.param_types) != 0) {
             scc_vec_foreach(type->function.param_types, i) {
-                dump_type_impl(scc_vec_at(type->function.param_types, i), ctx);
+                scc_ast_decl_t *param =
+                    scc_vec_at(type->function.param_types, i);
+                if (param->name) {
+                    // FIXME param name
+                }
+                dump_type_impl(param->param.type, ctx);
             }
         } else {
             start_node_dump(&type->base, ctx);
@@ -435,7 +440,8 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         break;
 
     case SCC_AST_EXPR_CALL:
-        dump_child_node((scc_ast_node_t *)expr->call.callee, ctx, false);
+        // dump_child_node((scc_ast_node_t *)expr->call._target, ctx, false);
+        PRINT_NODE(ctx, "%s", expr->call.name);
         // 转储参数
         for (size_t i = 0; i < expr->call.args.size; i++) {
             dump_child_node((scc_ast_node_t *)expr->call.args.data[i], ctx,
@@ -453,7 +459,7 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         dump_child_node((scc_ast_node_t *)expr->member.base, ctx, false);
         // 打印成员访问信息
         scc_tree_print_indent(ctx);
-        PRINT_NODE(ctx, "Member [\"%s\"]", expr->member.member_name);
+        PRINT_NODE(ctx, "Member [\"%s\"]", expr->member.name);
         scc_tree_dump_printf(ctx, "\n");
         break;
 
@@ -512,8 +518,8 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_ctx_t *ctx) {
         return;
     case SCC_AST_STMT_DO_WHILE:
         end_node_dump(ctx);
-        dump_child_node((scc_ast_node_t *)stmt->do_while_stmt.body, ctx, false);
-        dump_child_node((scc_ast_node_t *)stmt->do_while_stmt.cond, ctx, true);
+        dump_child_node((scc_ast_node_t *)stmt->while_stmt.body, ctx, false);
+        dump_child_node((scc_ast_node_t *)stmt->while_stmt.cond, ctx, true);
         return;
     case SCC_AST_STMT_SWITCH:
         end_node_dump(ctx);
@@ -528,8 +534,8 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_ctx_t *ctx) {
         if (stmt->for_stmt.cond) {
             dump_child_node((scc_ast_node_t *)stmt->for_stmt.cond, ctx, false);
         }
-        if (stmt->for_stmt.iter) {
-            dump_child_node((scc_ast_node_t *)stmt->for_stmt.iter, ctx, false);
+        if (stmt->for_stmt.incr) {
+            dump_child_node((scc_ast_node_t *)stmt->for_stmt.incr, ctx, false);
         }
         dump_child_node((scc_ast_node_t *)stmt->for_stmt.body, ctx, true);
         return;
@@ -594,46 +600,8 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
         return;
 
     start_node_dump(&decl->base, ctx);
-
-    // 根据声明类型输出特定信息
-    switch (decl->base.type) {
-    case SCC_AST_DECL_VAR:
-        if (decl->var.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->var.name);
-        }
-        break;
-    case SCC_AST_DECL_FUNC:
-        if (decl->func.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->func.name);
-        }
-        break;
-    case SCC_AST_DECL_PARAM:
-        if (decl->param.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->param.name);
-        }
-        break;
-    case SCC_AST_DECL_STRUCT:
-        if (decl->record.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->record.name);
-        }
-        break;
-    case SCC_AST_DECL_UNION:
-        if (decl->record.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->record.name);
-        }
-        break;
-    case SCC_AST_DECL_ENUM:
-        if (decl->enumeration.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->enumeration.name);
-        }
-        break;
-    case SCC_AST_DECL_TYPEDEF:
-        if (decl->typedef_decl.name) {
-            PRINT_QUOTED_VALUE(ctx, decl->typedef_decl.name);
-        }
-        break;
-    default:
-        break;
+    if (decl->name) {
+        PRINT_QUOTED_VALUE(ctx, decl->name);
     }
 
     end_node_dump(ctx);

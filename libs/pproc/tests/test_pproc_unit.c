@@ -16,7 +16,7 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
     scc_pproc_t pp;
     scc_pproc_init(&pp, scc_lexer_to_ring(&lexer, 8, true));
 
-    scc_lexer_tok_ring_t *tok_ring = scc_pproc_to_ring(&pp, 8);
+    scc_lexer_tok_ring_t *tok_ring = scc_pproc_to_ring(&pp, 8, true, true);
     *output = scc_cstring_from_cstr("");
     scc_lexer_tok_t tok;
     while (1) {

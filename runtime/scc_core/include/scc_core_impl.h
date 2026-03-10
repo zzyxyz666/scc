@@ -16,8 +16,8 @@ typedef enum {
     SCC_FILE_WRITE,
     SCC_FILE_APPEND,
 } scc_fmode_t;
-#define scc_stdout 1
-#define scc_stderr 2
+#define scc_stdout ((scc_file_t)1)
+#define scc_stderr ((scc_file_t)2)
 scc_file_t scc_fopen(const char *path, scc_fmode_t mode);
 void scc_fclose(scc_file_t file);
 usize scc_fsize(scc_file_t file);

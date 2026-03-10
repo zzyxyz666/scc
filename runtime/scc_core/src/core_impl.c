@@ -72,9 +72,9 @@ int scc_fprintf(scc_file_t file, const char *format, ...) {
 int scc_vfprintf(scc_file_t file, const char *format, va_list args) {
     char buf[4096] = {0};
     int size = vsnprintf_(buf, sizeof(buf), format, args);
-    if (file == (scc_file_t)scc_stdout) {
+    if (file == scc_stdout) {
         scc_pal_write(buf, size);
-    } else if (file == (scc_file_t)scc_stderr) {
+    } else if (file == scc_stderr) {
         scc_pal_ewrite(buf, size);
     } else {
         scc_pal_fwrite(file, buf, size);

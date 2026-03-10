@@ -760,7 +760,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
             scc_lexer_tok_drop(&lp);
 
             scc_ast_expr_t *call = expr_create(parser, SCC_AST_EXPR_CALL);
-            call->call.callee = left;
+            call->call._target = left;
             scc_vec_init(call->call.args);
 
             // 解析参数列表
@@ -811,13 +811,9 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
             scc_ast_expr_t *member = expr_create(
                 parser, op_tok.type == SCC_TOK_DOT ? SCC_AST_EXPR_MEMBER
                                                    : SCC_AST_EXPR_PTR_MEMBER);
-            if (op_tok.type == SCC_TOK_DOT) {
-                member->member.base = left;
-                member->member.member_name = name;
-            } else {
-                member->ptr_member.base = left;
-                member->ptr_member.member_name = name;
-            }
+            member->member.base = left;
+            member->member.name = name;
+
             scc_lexer_tok_drop(&op_tok);
             left = member;
             break;

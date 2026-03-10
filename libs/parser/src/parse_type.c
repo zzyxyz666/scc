@@ -234,7 +234,11 @@ cbool scc_parse_is_storage_class_start(scc_parser_t *parser) {
         return false;
     }
 }
+
 scc_ast_type_t *scc_parse_type(scc_parser_t *parser) {
+    if (!scc_parse_is_decl_specifier_start(parser)) {
+        return null;
+    }
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     scc_ast_type_t *ret = null;
     if (tok_ptr->type == SCC_TOK_INT) {

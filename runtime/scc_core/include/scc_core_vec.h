@@ -150,4 +150,11 @@ typedef size_t usize;
         (vec).size = (vec).cap = 0;                                            \
     } while (0)
 
+#define scc_vec_unsafe_from_static_array(vec, array)                           \
+    do {                                                                       \
+        (vec).size = sizeof(array) / sizeof((array)[0]);                       \
+        (vec).cap = (vec).size;                                                \
+        (vec).data = array;                                                    \
+    } while (0)
+
 #endif /* __SCC_CORE_VEC_H__ */
