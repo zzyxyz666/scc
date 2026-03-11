@@ -14,3 +14,5 @@ void scc_sema_init(scc_sema_callbacks_t *callbacks) {
     callbacks->on_type = null;
     callbacks->got_type = null;
 }
+
+void scc_sema_drop(scc_sema_callbacks_t *callbacks) {}

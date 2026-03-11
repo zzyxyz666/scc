@@ -24,5 +24,6 @@ typedef struct scc_sema_callbacks {
 } scc_sema_callbacks_t;
 
 void scc_sema_init(scc_sema_callbacks_t *callbacks);
+void scc_sema_drop(scc_sema_callbacks_t *callbacks);
 
 #endif /* __SCC_SEMA_H__ */

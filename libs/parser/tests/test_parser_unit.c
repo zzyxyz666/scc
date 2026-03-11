@@ -1123,6 +1123,8 @@ static void test_parser_type(void) {
         scc_ast_type_t struct_type;
         scc_ast_type_struct_init(&struct_type, null, &struct_def);
         SCC_CHECK_AST(&struct_type.base, "struct { int x; }", _scc_parse_type);
+        scc_vec_init(fields);
+        scc_vec_push(fields, &field);
         scc_ast_decl_struct_init(&struct_def, "A", &fields);
         scc_ast_type_struct_init(&struct_type, "A", &struct_def);
         SCC_CHECK_AST(&struct_type.base, "struct A { int x; }",

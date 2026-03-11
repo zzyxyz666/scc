@@ -271,14 +271,17 @@ int main(int argc, const char **argv, const char **envp) {
 
     scc_lexer_tok_ring_t *tok_ring = scc_pproc_to_ring(&pproc, 8, false, false);
     scc_parser_t parser;
-    scc_parser_init(&parser, tok_ring, null);
+    scc_sema_callbacks_t sema_callbacks;
+    scc_sema_init(&sema_callbacks);
+    scc_parser_init(&parser, tok_ring, &sema_callbacks);
     scc_ast_translation_unit_t *translation_unit =
         scc_parse_translation_unit(&parser);
 
-    // scc_parser_drop(&parser);
-    // scc_pproc_drop(&pproc);
-    // scc_lexer_drop(&lexer);
-    // scc_sstream_drop(&sstream);
+    scc_sema_drop(&sema_callbacks);
+    scc_parser_drop(&parser);
+    scc_pproc_drop(&pproc);
+    scc_lexer_drop(&lexer);
+    scc_sstream_drop(&sstream);
 
     if (config.emit_ast) {
         scc_tree_dump_ctx_t tree_dump;

@@ -355,7 +355,9 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
                 dump_type_impl(param->param.type, ctx);
             }
         } else {
+            scc_tree_print_indent(ctx);
             PRINT_QUOTED_VALUE(ctx, "()");
+            scc_tree_dump_printf(ctx, "\n");
         }
         scc_vec_pop(ctx->stack);
         break;
