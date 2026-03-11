@@ -66,10 +66,8 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser);
  * @param parser 解析器实例
  * @return 类型 AST 节点
  */
-scc_ast_type_t *scc_parse_type(scc_parser_t *parser);
+scc_ast_node_t *_scc_parse_type(scc_parser_t *parser);
 
-static inline scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser) {
-    return null; // TODO
-}
+scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser);
 
 #endif /* __SCC_PARSER_H__ */

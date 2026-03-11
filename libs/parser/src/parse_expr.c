@@ -897,8 +897,6 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     case SCC_TOK_L_PAREN:
         return parse_paren_expression(parser);
     default:
-        LOG_ERROR("Unexpected token in primary expression: %s",
-                  scc_get_tok_name(tok->type));
         parser_sync(parser);
         return null;
     }

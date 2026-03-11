@@ -48,6 +48,7 @@ static inline void scc_parser_restore(scc_parser_t *parser) {
     _scc_ring_probe(*parser->ring) = parser->checkpoint;
 }
 
+// tok can null it will be safty free
 static inline cbool scc_parser_next_consume(scc_parser_t *parser,
                                             scc_lexer_tok_t *tok) {
     cbool ok = false;

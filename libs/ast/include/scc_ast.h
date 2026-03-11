@@ -46,12 +46,11 @@ static inline void scc_ast_decl_func_init(scc_ast_decl_t *decl,
     decl->func.body = body;
 }
 
-// body can be null
+// name can be null
 static inline void scc_ast_decl_param_init(scc_ast_decl_t *decl,
                                            scc_ast_type_t *type,
-                                           const char *name,
-                                           scc_ast_stmt_t *body) {
-    Assert(decl != null && name != null && type != null);
+                                           const char *name) {
+    Assert(decl != null && type != null);
     decl->base.loc = scc_pos_create();
     decl->base.type = SCC_AST_DECL_PARAM;
     decl->name = name;
@@ -342,10 +341,26 @@ static inline void scc_ast_expr_ptr_member_init(scc_ast_expr_t *expr,
     _scc_ast_expr_member_init(expr, SCC_AST_EXPR_PTR_MEMBER, object, member);
 }
 
+// TODO
 // SCC_AST_EXPR_CAST,             // 类型转换
 // SCC_AST_EXPR_SIZE_OF,          // sizeof
 // SCC_AST_EXPR_ALIGN_OF,         // _Alignof
-// SCC_AST_EXPR_COMPOUND_LITERAL, // 复合字面量
+
+// init can be null
+static inline void
+scc_ast_expr_compound_literal_init(scc_ast_expr_t *expr, scc_ast_type_t *type,
+                                   scc_ast_expr_vec_t *init) {
+    Assert(expr != null && type != null);
+    expr->base.loc = scc_pos_create();
+    expr->base.type = SCC_AST_EXPR_COMPOUND_LITERAL;
+    expr->compound_literal.type = type;
+    if (init == null) {
+        scc_vec_init(expr->compound_literal.init_list);
+    } else {
+        expr->compound_literal.init_list = *init;
+        scc_vec_init(*init);
+    }
+}
 
 static inline void scc_ast_expr_literal_init(scc_ast_expr_t *expr,
                                              scc_ast_node_type_t type,
@@ -388,9 +403,36 @@ static inline void scc_ast_expr_identifier_init(scc_ast_expr_t *expr,
     expr->identifier._target = null;
 }
 
-// SCC_AST_TYPE_BUILTIN,  // 内置类型
-// SCC_AST_TYPE_POINTER,  // 指针类型
-// SCC_AST_TYPE_ARRAY,    // 数组类型
+// have defined builtin type
+static inline void _scc_ast_type_builtin_init(scc_ast_type_t *type,
+                                              scc_ast_builtin_type_t builtin) {
+    Assert(type != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = SCC_AST_TYPE_BUILTIN;
+    type->builtin.type = builtin;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+}
+
+static inline void scc_ast_type_pointer_init(scc_ast_type_t *type,
+                                             scc_ast_type_t *pointee) {
+    Assert(type != null && pointee != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = SCC_AST_TYPE_POINTER;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+    type->pointer.pointee = pointee;
+}
+
+// size can be null
+static inline void scc_ast_type_array_init(scc_ast_type_t *type,
+                                           scc_ast_type_t *element,
+                                           scc_ast_expr_t *size) {
+    Assert(type != null && element != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = SCC_AST_TYPE_ARRAY;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+    type->array.element = element;
+    type->array.size = size;
+}
 
 // return_type and params can be null
 static inline void scc_ast_type_function_init(scc_ast_type_t *type,
@@ -400,6 +442,7 @@ static inline void scc_ast_type_function_init(scc_ast_type_t *type,
     type->base.loc = scc_pos_create();
     type->base.type = SCC_AST_TYPE_FUNCTION;
     type->function.return_type = return_type;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
     if (params == null) {
         scc_vec_init(type->function.param_types);
     } else {
@@ -408,9 +451,62 @@ static inline void scc_ast_type_function_init(scc_ast_type_t *type,
     }
 }
 
-// SCC_AST_TYPE_STRUCT,   // 结构体类型
-// SCC_AST_TYPE_UNION,    // 联合类型
-// SCC_AST_TYPE_ENUM,     // 枚举类型
-// SCC_AST_TYPE_TYPEDEF,  // typedef 类型
+static inline void _scc_ast_type_record_init(scc_ast_type_t *type,
+                                             scc_ast_node_type_t type_kind,
+                                             const char *name,
+                                             scc_ast_decl_vec_t *members) {
+    Assert(type != null && name != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = type_kind;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+    if (members == null) {
+        scc_vec_init(type->record.fields);
+    } else {
+        type->record.fields = *members;
+        scc_vec_init(*members);
+    }
+}
+
+// name and members can be null
+static inline void scc_ast_type_struct_init(scc_ast_type_t *type,
+                                            const char *name,
+                                            scc_ast_decl_vec_t *members) {
+    _scc_ast_type_record_init(type, SCC_AST_TYPE_STRUCT, name, members);
+}
+
+// name and members can be null
+static inline void scc_ast_type_union_init(scc_ast_type_t *type,
+                                           const char *name,
+                                           scc_ast_decl_vec_t *members) {
+    _scc_ast_type_record_init(type, SCC_AST_TYPE_UNION, name, members);
+}
+
+// name and members can be null
+static inline void scc_ast_type_enum_init(scc_ast_type_t *type,
+                                          const char *name,
+                                          scc_ast_expr_vec_t *members) {
+    Assert(type != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = SCC_AST_TYPE_ENUM;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+    type->enumeration.name = name;
+    if (members == null) {
+        scc_vec_init(type->enumeration.enumerators);
+    } else {
+        type->enumeration.enumerators = *members;
+        scc_vec_init(*members);
+    }
+}
+
+static inline void scc_ast_type_typedef_init(scc_ast_type_t *type,
+                                             const char *name,
+                                             scc_ast_type_t *target) {
+    Assert(type != null && target != null);
+    type->base.loc = scc_pos_create();
+    type->base.type = SCC_AST_TYPE_TYPEDEF;
+    type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
+    type->typedef_type.name = name;
+    type->typedef_type.underlying = target;
+}
 
 #endif /* __SCC_AST_H__ */

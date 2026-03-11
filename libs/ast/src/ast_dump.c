@@ -14,148 +14,100 @@
 #define PRINT_QUOTED_VALUE(ctx, str)                                           \
     SCC_TREE_DUMP_PRINT_AROUND(ctx, ctx->value_color, "'", "%s", str)
 
-// 获取节点类型的字符串表示
+static const char *node_type_names[] = {
+    [SCC_AST_UNKNOWN] = "Unknown",
+    [scc_ast_decl_t_BEGIN] = "ERROR",
+    [SCC_AST_DECL_VAR] = "VarDecl",
+    [SCC_AST_DECL_FUNC] = "FuncDecl",
+    [SCC_AST_DECL_PARAM] = "ParamDecl",
+    [SCC_AST_DECL_STRUCT] = "StructDecl",
+    [SCC_AST_DECL_UNION] = "UnionDecl",
+    [SCC_AST_DECL_ENUM] = "EnumDecl",
+    [SCC_AST_DECL_TYPEDEF] = "TypedefDecl",
+    [scc_ast_decl_t_END] = "ERROR",
+    [scc_ast_stmt_t_BEGIN] = "ERROR",
+    [SCC_AST_STMT_COMPOUND] = "CompoundStmt",
+    [SCC_AST_STMT_EXPR] = "ExprStmt",
+    [SCC_AST_STMT_IF] = "IfStmt",
+    [SCC_AST_STMT_WHILE] = "WhileStmt",
+    [SCC_AST_STMT_DO_WHILE] = "DoWhileStmt",
+    [SCC_AST_STMT_FOR] = "ForStmt",
+    [SCC_AST_STMT_SWITCH] = "SwitchStmt",
+    [SCC_AST_STMT_CASE] = "CaseStmt",
+    [SCC_AST_STMT_DEFAULT] = "DefaultStmt",
+    [SCC_AST_STMT_BREAK] = "BreakStmt",
+    [SCC_AST_STMT_CONTINUE] = "ContinueStmt",
+    [SCC_AST_STMT_RETURN] = "ReturnStmt",
+    [SCC_AST_STMT_GOTO] = "GotoStmt",
+    [SCC_AST_STMT_LABEL] = "LabelStmt",
+    [scc_ast_stmt_t_END] = "ERROR",
+    [scc_ast_expr_t_BEGIN] = "ERROR",
+    [SCC_AST_EXPR_BINARY] = "BinaryExpr",
+    [SCC_AST_EXPR_UNARY] = "UnaryExpr",
+    [SCC_AST_EXPR_COND] = "ConditionalExpr",
+    [SCC_AST_EXPR_CALL] = "CallExpr",
+    [SCC_AST_EXPR_ARRAY_SUBSCRIPT] = "ArraySubscriptExpr",
+    [SCC_AST_EXPR_MEMBER] = "MemberExpr",
+    [SCC_AST_EXPR_PTR_MEMBER] = "PtrMemberExpr",
+    [SCC_AST_EXPR_CAST] = "CastExpr",
+    [SCC_AST_EXPR_SIZE_OF] = "SizeofExpr",
+    [SCC_AST_EXPR_ALIGN_OF] = "AlignofExpr",
+    [SCC_AST_EXPR_COMPOUND_LITERAL] = "CompoundLiteralExpr",
+    [SCC_AST_EXPR_INT_LITERAL] = "IntLiteralExpr",
+    [SCC_AST_EXPR_FLOAT_LITERAL] = "FloatLiteralExpr",
+    [SCC_AST_EXPR_CHAR_LITERAL] = "CharLiteralExpr",
+    [SCC_AST_EXPR_STRING_LITERAL] = "StringLiteralExpr",
+    [SCC_AST_EXPR_IDENTIFIER] = "IdentifierExpr",
+    [scc_ast_expr_t_END] = "ERROR",
+    [scc_ast_type_t_BEGIN] = "ERROR",
+    [SCC_AST_TYPE_BUILTIN] = "BuiltinType",
+    [SCC_AST_TYPE_POINTER] = "PointerType",
+    [SCC_AST_TYPE_ARRAY] = "ArrayType",
+    [SCC_AST_TYPE_FUNCTION] = "FunctionType",
+    [SCC_AST_TYPE_STRUCT] = "StructType",
+    [SCC_AST_TYPE_UNION] = "UnionType",
+    [SCC_AST_TYPE_ENUM] = "EnumType",
+    [SCC_AST_TYPE_TYPEDEF] = "TypedefType",
+    [scc_ast_type_t_END] = "ERROR",
+    [scc_ast_translation_unit_t_BEGIN] = "ERROR",
+    [SCC_AST_TRANSLATION_UNIT] = "TranslationUnit",
+    [scc_ast_translation_unit_t_END] = "ERROR",
+};
+
 static const char *get_node_type_str(scc_ast_node_type_t type) {
-    switch (type) {
-    // 声明类型
-    case SCC_AST_DECL_VAR:
-        return "VarDecl";
-    case SCC_AST_DECL_FUNC:
-        return "FuncDecl";
-    case SCC_AST_DECL_PARAM:
-        return "ParamDecl";
-    case SCC_AST_DECL_STRUCT:
-        return "StructDecl";
-    case SCC_AST_DECL_UNION:
-        return "UnionDecl";
-    case SCC_AST_DECL_ENUM:
-        return "EnumDecl";
-    case SCC_AST_DECL_TYPEDEF:
-        return "TypedefDecl";
-
-    // 语句类型
-    case SCC_AST_STMT_COMPOUND:
-        return "CompoundStmt";
-    case SCC_AST_STMT_EXPR:
-        return "ExprStmt";
-    case SCC_AST_STMT_IF:
-        return "IfStmt";
-    case SCC_AST_STMT_WHILE:
-        return "WhileStmt";
-    case SCC_AST_STMT_DO_WHILE:
-        return "DoStmt";
-    case SCC_AST_STMT_FOR:
-        return "ForStmt";
-    case SCC_AST_STMT_SWITCH:
-        return "SwitchStmt";
-    case SCC_AST_STMT_CASE:
-        return "CaseStmt";
-    case SCC_AST_STMT_DEFAULT:
-        return "DefaultStmt";
-    case SCC_AST_STMT_BREAK:
-        return "BreakStmt";
-    case SCC_AST_STMT_CONTINUE:
-        return "ContinueStmt";
-    case SCC_AST_STMT_RETURN:
-        return "ReturnStmt";
-    case SCC_AST_STMT_GOTO:
-        return "GotoStmt";
-    case SCC_AST_STMT_LABEL:
-        return "LabelStmt";
-
-    // 表达式类型
-    case SCC_AST_EXPR_BINARY:
-        return "BinaryOperator";
-    case SCC_AST_EXPR_UNARY:
-        return "UnaryOperator";
-    case SCC_AST_EXPR_COND:
-        return "ConditionalOperator";
-    case SCC_AST_EXPR_CALL:
-        return "CallExpr";
-    case SCC_AST_EXPR_ARRAY_SUBSCRIPT:
-        return "ArraySubscriptExpr";
-    case SCC_AST_EXPR_MEMBER:
-        return "MemberExpr";
-    case SCC_AST_EXPR_PTR_MEMBER:
-        return "PtrMemberExpr";
-    case SCC_AST_EXPR_CAST:
-        return "CastExpr";
-    case SCC_AST_EXPR_SIZE_OF:
-        return "SizeOfExpr";
-    case SCC_AST_EXPR_ALIGN_OF:
-        return "AlignOfExpr";
-    case SCC_AST_EXPR_COMPOUND_LITERAL:
-        return "CompoundLiteralExpr";
-    case SCC_AST_EXPR_INT_LITERAL:
-        return "IntegerLiteral";
-    case SCC_AST_EXPR_FLOAT_LITERAL:
-        return "FloatingLiteral";
-    case SCC_AST_EXPR_CHAR_LITERAL:
-        return "CharacterLiteral";
-    case SCC_AST_EXPR_STRING_LITERAL:
-        return "StringLiteral";
-    case SCC_AST_EXPR_IDENTIFIER:
-        return "DeclRefExpr";
-
-    // 类型类型
-    case SCC_AST_TYPE_BUILTIN:
-        return "BuiltinType";
-    case SCC_AST_TYPE_POINTER:
-        return "PointerType";
-    case SCC_AST_TYPE_ARRAY:
-        return "ArrayType";
-    case SCC_AST_TYPE_FUNCTION:
-        return "FunctionType";
-    case SCC_AST_TYPE_STRUCT:
-        return "RecordType";
-    case SCC_AST_TYPE_UNION:
-        return "RecordType";
-    case SCC_AST_TYPE_ENUM:
-        return "EnumType";
-    case SCC_AST_TYPE_TYPEDEF:
-        return "TypedefType";
-
-    // 根节点
-    case SCC_AST_TRANSLATION_UNIT:
-        return "TranslationUnitDecl";
-
-    default:
-        return "UnknownNode";
-    }
+    return node_type_names[type];
 }
 
-// 获取内置类型名称
+static const char *builtin_type_names[] = {
+    [SCC_AST_BUILTIN_TYPE_UNKNOWN] = "<unknown type>",
+    [SCC_AST_BUILTIN_TYPE_VA_LIST] = "...",
+    [SCC_AST_BUILTIN_TYPE_VOID] = "void",
+    [SCC_AST_BUILTIN_TYPE_BOOL] = "bool",
+    [SCC_AST_BUILTIN_TYPE_CHAR] = "char",
+    [SCC_AST_BUILTIN_TYPE_SHORT] = "short",
+    [SCC_AST_BUILTIN_TYPE_INT] = "int",
+    [SCC_AST_BUILTIN_TYPE_LONG] = "long",
+    [SCC_AST_BUILTIN_TYPE_LONG_LONG] = "long long",
+    [SCC_AST_BUILTIN_TYPE_UNSIGNED_CHAR] = "unsigned char",
+    [SCC_AST_BUILTIN_TYPE_UNSIGNED_SHORT] = "unsigned short",
+    [SCC_AST_BUILTIN_TYPE_UNSIGNED_INT] = "unsigned int",
+    [SCC_AST_BUILTIN_TYPE_UNSIGNED_LONG] = "unsigned long",
+    [SCC_AST_BUILTIN_TYPE_UNSIGNED_LONG_LONG] = "unsigned long long",
+    [SCC_AST_BUILTIN_TYPE_SIGNED_CHAR] = "signed char",
+    [SCC_AST_BUILTIN_TYPE_SIGNED_SHORT] = "signed short",
+    [SCC_AST_BUILTIN_TYPE_SIGNED_INT] = "signed int",
+    [SCC_AST_BUILTIN_TYPE_SIGNED_LONG] = "signed long",
+    [SCC_AST_BUILTIN_TYPE_SIGNED_LONG_LONG] = "signed long long",
+    [SCC_AST_BUILTIN_TYPE_FLOAT] = "float",
+    [SCC_AST_BUILTIN_TYPE_DOUBLE] = "double",
+    [SCC_AST_BUILTIN_TYPE_LONG_DOUBLE] = "long double",
+    [SCC_AST_BUILTIN_TYPE_COMPLEX_FLOAT] = "complex float",
+    [SCC_AST_BUILTIN_TYPE_COMPLEX_DOUBLE] = "complex double",
+    [SCC_AST_BUILTIN_TYPE_COMPLEX_LONG_DOUBLE] = "complex long double",
+};
+
 static const char *get_builtin_type_str(scc_ast_builtin_type_t type) {
-    switch (type) {
-    case SCC_AST_BUILTIN_TYPE_VOID:
-        return "void";
-    case SCC_AST_BUILTIN_TYPE_CHAR:
-        return "char";
-    case SCC_AST_BUILTIN_TYPE_SHORT:
-        return "short";
-    case SCC_AST_BUILTIN_TYPE_INT:
-        return "int";
-    case SCC_AST_BUILTIN_TYPE_LONG:
-        return "long";
-    case SCC_AST_BUILTIN_TYPE_LONG_LONG:
-        return "long long";
-    case SCC_AST_BUILTIN_TYPE_FLOAT:
-        return "float";
-    case SCC_AST_BUILTIN_TYPE_DOUBLE:
-        return "double";
-    case SCC_AST_BUILTIN_TYPE_LONG_DOUBLE:
-        return "long double";
-    case SCC_AST_BUILTIN_TYPE_BOOL:
-        return "_Bool";
-    case SCC_AST_BUILTIN_TYPE_COMPLEX_FLOAT:
-        return "float _Complex";
-    case SCC_AST_BUILTIN_TYPE_COMPLEX_DOUBLE:
-        return "double _Complex";
-    case SCC_AST_BUILTIN_TYPE_COMPLEX_LONG_DOUBLE:
-        return "long double _Complex";
-    default:
-        return "<unknown>";
-    }
+    return builtin_type_names[type];
 }
 
 // 获取操作符字符串
@@ -286,6 +238,28 @@ static inline void dump_child_node(scc_ast_node_t *child,
         }                                                                      \
     } while (0)
 
+static inline void dump_quals(scc_ast_decl_specifier_t quals,
+                              scc_tree_dump_ctx_t *ctx) {
+    if (quals.is_atomic) {
+        PRINT_QUOTED_VALUE(ctx, "atomic");
+    }
+    if (quals.is_restrict) {
+        PRINT_QUOTED_VALUE(ctx, "restrict");
+    }
+    if (quals.is_volatile) {
+        PRINT_QUOTED_VALUE(ctx, "volatile");
+    }
+    if (quals.is_const) {
+        PRINT_QUOTED_VALUE(ctx, "const");
+    }
+    if (quals.is_inline) {
+        PRINT_QUOTED_VALUE(ctx, "inline");
+    }
+    if (quals.is_extern) {
+        PRINT_QUOTED_VALUE(ctx, "extern");
+    }
+}
+
 // 递归转储类型
 static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
     if (!type)
@@ -293,25 +267,15 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
 
     start_node_dump(&type->base, ctx);
 
+    dump_quals(type->quals, ctx);
+
     // 根据类型输出特定信息
     switch (type->base.type) {
     case SCC_AST_TYPE_BUILTIN:
         PRINT_QUOTED_VALUE(ctx, get_builtin_type_str(type->builtin.type));
         break;
     case SCC_AST_TYPE_POINTER:
-        if (type->pointer.pointee &&
-            type->pointer.pointee->base.type == SCC_AST_TYPE_BUILTIN) {
-            const char *base_type =
-                get_builtin_type_str(type->pointer.pointee->builtin.type);
-            if (ctx->use_color) {
-                scc_tree_dump_printf(ctx, "%s'%s *'%s", ctx->value_color,
-                                     base_type, ctx->reset_color);
-            } else {
-                scc_tree_dump_printf(ctx, "'%s *'", base_type);
-            }
-        } else {
-            PRINT_QUOTED_VALUE(ctx, "pointer");
-        }
+        PRINT_QUOTED_VALUE(ctx, "pointer");
         break;
     case SCC_AST_TYPE_ARRAY:
         PRINT_QUOTED_VALUE(ctx, "array");
@@ -331,10 +295,6 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
                 }
                 dump_type_impl(param->param.type, ctx);
             }
-        } else {
-            start_node_dump(&type->base, ctx);
-            PRINT_QUOTED_VALUE(ctx, "void");
-            // TODO?
         }
         break;
     case SCC_AST_TYPE_STRUCT:
@@ -620,7 +580,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
     case SCC_AST_DECL_FUNC:
         if (decl->func.type) {
             dump_child_node((scc_ast_node_t *)decl->func.type, ctx,
-                            decl->func.body == NULL);
+                            decl->func.body == null);
             if (decl->func.body) {
                 dump_child_node((scc_ast_node_t *)decl->func.body, ctx, true);
             }

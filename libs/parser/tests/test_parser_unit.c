@@ -26,7 +26,10 @@ static scc_ast_node_t *process_input(const char *input,
 
     cbool not_eof = false;
     scc_ring_not_eof(*parser.ring, not_eof);
-    Assert(!not_eof == true);
+    if (not_eof == true) {
+        // FIXME MAYBE free
+        return null;
+    }
 
     scc_lexer_drop_ring(parser.ring);
     scc_parser_drop(&parser);
@@ -81,9 +84,13 @@ static void test_parser_unit(void) {
     {
         // 构造函数类型：返回 int，参数为空
         scc_ast_type_t func_type;
+        scc_ast_decl_vec_t func_params;
+        scc_ast_decl_t void_decl;
+        scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void, null);
+        scc_ast_decl_t *array[] = {&void_decl};
+        scc_vec_unsafe_from_array(func_params, array);
         scc_ast_type_function_init(&func_type, &scc_ast_builtin_type_int,
-                                   null); // 无参数，非可变参数
-
+                                   &func_params);
         // 构造复合语句块（空）
         scc_ast_stmt_t compound;
         scc_ast_stmt_compound_init(&compound, null);
@@ -99,7 +106,13 @@ static void test_parser_unit(void) {
     // 3. 翻译单元包含一个函数定义
     {
         scc_ast_type_t func_type;
-        scc_ast_type_function_init(&func_type, &scc_ast_builtin_type_int, null);
+        scc_ast_decl_vec_t func_params;
+        scc_ast_decl_t void_decl;
+        scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void, null);
+        scc_ast_decl_t *array[] = {&void_decl};
+        scc_vec_unsafe_from_array(func_params, array);
+        scc_ast_type_function_init(&func_type, &scc_ast_builtin_type_int,
+                                   &func_params);
 
         scc_ast_stmt_t compound;
         scc_ast_stmt_compound_init(&compound, null);
@@ -138,7 +151,13 @@ static void test_parser_unit(void) {
 
         // 函数类型
         scc_ast_type_t func_type;
-        scc_ast_type_function_init(&func_type, &scc_ast_builtin_type_int, null);
+        scc_ast_decl_vec_t func_params;
+        scc_ast_decl_t void_decl;
+        scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void, null);
+        scc_ast_decl_t *array[] = {&void_decl};
+        scc_vec_unsafe_from_array(func_params, array);
+        scc_ast_type_function_init(&func_type, &scc_ast_builtin_type_int,
+                                   &func_params);
 
         scc_ast_decl_t func_decl;
         scc_ast_decl_func_init(&func_decl, &func_type, "main", &compound);
@@ -317,6 +336,37 @@ static void test_parser_unit(void) {
 
         // 比较解析结果与期望 AST
         SCC_CHECK_AST(&tu.base, input, scc_parse_translation_unit);
+    }
+
+    {
+        scc_ast_decl_vec_t params;
+        scc_ast_decl_t param0;
+        scc_ast_decl_param_init(
+            &param0, (scc_ast_type_t *)&scc_ast_builtin_type_int, "a");
+        scc_ast_decl_t param1;
+        scc_ast_decl_param_init(
+            &param1, (scc_ast_type_t *)&scc_ast_builtin_type_int, "b");
+        scc_ast_decl_t param2;
+        scc_ast_decl_param_init(
+            &param2, (scc_ast_type_t *)&scc_ast_builtin_type_va_list, null);
+        scc_ast_decl_t *params_array[] = {&param0, &param1, &param2};
+        scc_vec_unsafe_from_array(params, params_array);
+        scc_ast_type_t decl_func_type;
+        scc_ast_type_function_init(&decl_func_type,
+                                   (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                   &params);
+        scc_ast_decl_t decl_func;
+        scc_ast_decl_func_init(&decl_func, &decl_func_type, "add", null);
+        SCC_CHECK_AST(&decl_func.base, "int add(int a, int b, ...);",
+                      scc_parse_declaration);
+    }
+
+    {
+        scc_ast_decl_t typedef_decl;
+        scc_ast_decl_typedef_init(&typedef_decl, "int32_t",
+                                  &scc_ast_builtin_type_int);
+        SCC_CHECK_AST(&typedef_decl.base, "typedef int int32_t;",
+                      scc_parse_declaration);
     }
 }
 
@@ -596,8 +646,591 @@ static void test_parser_expression(void) {
     }
 }
 
+static void test_parser_type(void) {
+    {
+        // 1. int
+        {
+            SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_int, "int",
+                          _scc_parse_type);
+        }
+
+        // 2. int *
+        {
+            scc_ast_type_t ptr_to_int;
+            scc_ast_type_pointer_init(
+                &ptr_to_int, (scc_ast_type_t *)&scc_ast_builtin_type_int);
+            SCC_CHECK_AST(&ptr_to_int.base, "int *", _scc_parse_type);
+        }
+
+        // 3. int *[3]
+        {
+            scc_ast_type_t ptr_to_int;
+            scc_ast_type_pointer_init(
+                &ptr_to_int, (scc_ast_type_t *)&scc_ast_builtin_type_int);
+
+            scc_ast_expr_t size_3;
+            scc_ast_expr_literal_int_init(&size_3, "3", false);
+
+            scc_ast_type_t array_of_ptr;
+            scc_ast_type_array_init(&array_of_ptr, &ptr_to_int, &size_3);
+            SCC_CHECK_AST(&array_of_ptr.base, "int *[3]", _scc_parse_type);
+        }
+
+        // 4. int (*)[3]
+        {
+            scc_ast_expr_t size_3;
+            scc_ast_expr_literal_int_init(&size_3, "3", false);
+
+            scc_ast_type_t array_of_int;
+            scc_ast_type_array_init(&array_of_int,
+                                    (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                    &size_3);
+
+            scc_ast_type_t ptr_to_array;
+            scc_ast_type_pointer_init(&ptr_to_array, &array_of_int);
+            SCC_CHECK_AST(&ptr_to_array.base, "int (*)[3]", _scc_parse_type);
+        }
+
+        // 5. int (*)[*]
+        {
+            scc_ast_type_t array_of_int_var;
+            scc_ast_type_array_init(&array_of_int_var,
+                                    (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                    NULL); // NULL 表示不定长数组
+
+            scc_ast_type_t ptr_to_array_var;
+            scc_ast_type_pointer_init(&ptr_to_array_var, &array_of_int_var);
+            SCC_CHECK_AST(&ptr_to_array_var.base, "int (*)[*]",
+                          _scc_parse_type);
+        }
+
+        // 6. int *()
+        {
+            // 返回类型 int*
+            scc_ast_type_t ptr_to_int;
+            scc_ast_type_pointer_init(
+                &ptr_to_int, (scc_ast_type_t *)&scc_ast_builtin_type_int);
+
+            // 函数类型，返回 int*，无参数
+            scc_ast_type_t func_type;
+            scc_ast_type_function_init(&func_type, &ptr_to_int, NULL);
+            SCC_CHECK_AST(&func_type.base, "int *()", _scc_parse_type);
+        }
+
+        // 7. int (*)(void)
+        {
+            // 函数类型，返回 int，无参数
+            scc_ast_type_t func_void;
+            scc_ast_decl_vec_t func_params;
+            scc_ast_decl_t void_decl;
+            scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void,
+                                    null);
+            scc_ast_decl_t *array[] = {&void_decl};
+            scc_vec_unsafe_from_array(func_params, array);
+            scc_ast_type_function_init(
+                &func_void, (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                &func_params);
+
+            scc_ast_type_t ptr_to_func;
+            scc_ast_type_pointer_init(&ptr_to_func, &func_void);
+            SCC_CHECK_AST(&ptr_to_func.base, "int (*)(void)", _scc_parse_type);
+        }
+
+        // 8. int (*const [])(unsigned int, ...)
+        {
+            // --- 构造参数列表 ---
+            // 第一个参数：unsigned int
+            scc_ast_decl_t param_uint;
+            scc_ast_decl_param_init(
+                &param_uint,
+                (scc_ast_type_t *)&scc_ast_builtin_type_unsigned_int, "u");
+
+            // 第二个参数：... 用内置 va_list 类型近似表示
+            scc_ast_type_t va_list_type;
+            _scc_ast_type_builtin_init(&va_list_type,
+                                       SCC_AST_BUILTIN_TYPE_VA_LIST);
+            scc_ast_decl_t param_var;
+            scc_ast_decl_param_init(&param_var, &va_list_type, "...");
+
+            scc_ast_decl_vec_t params;
+            scc_vec_init(params);
+            scc_vec_push(params, &param_uint);
+            scc_vec_push(params, &param_var);
+
+            // --- 函数类型，返回 int ---
+            scc_ast_type_t func_type;
+            scc_ast_type_function_init(
+                &func_type, (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                &params); // params 被移动
+
+            // --- 指向函数的指针，带 const 限定 ---
+            scc_ast_type_t ptr_to_func;
+            scc_ast_type_pointer_init(&ptr_to_func, &func_type);
+            ptr_to_func.quals.is_const = true; // 设置 const
+
+            // --- 数组，元素为上述 const 指针，大小未指定 ---
+            scc_ast_type_t array_of_ptr;
+            scc_ast_type_array_init(&array_of_ptr, &ptr_to_func, NULL);
+
+            SCC_CHECK_AST(&array_of_ptr.base,
+                          "int (*const [])(unsigned int, ...)",
+                          _scc_parse_type);
+        }
+    }
+
+    // 1. 基本内置类型及组合
+    {
+        // int
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_int, "int",
+                      _scc_parse_type);
+
+        // char
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_char, "char",
+                      _scc_parse_type);
+
+        // long long
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_long_long,
+                      "long long", _scc_parse_type);
+
+        // unsigned int
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_unsigned_int,
+                      "unsigned int", _scc_parse_type);
+
+        // float
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_float, "float",
+                      _scc_parse_type);
+
+        // double
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_double, "double",
+                      _scc_parse_type);
+
+        // void
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_void, "void",
+                      _scc_parse_type);
+
+        // bool
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_bool, "bool",
+                      _scc_parse_type);
+
+        // long double
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_long_double,
+                      "long double", _scc_parse_type);
+
+        // _Complex double
+        SCC_CHECK_AST((scc_ast_node_t *)&scc_ast_builtin_type_complex_double,
+                      "complex double", _scc_parse_type);
+    }
+
+    // 2. 带类型限定符的基本类型 (const, volatile)
+    {
+        // const int
+        scc_ast_type_t const_int = scc_ast_builtin_type_int;
+        const_int.quals.is_const = true;
+        SCC_CHECK_AST(&const_int.base, "const int", _scc_parse_type);
+
+        // volatile unsigned long
+        scc_ast_type_t volatile_ulong = scc_ast_builtin_type_unsigned_long;
+        volatile_ulong.quals.is_volatile = true;
+        SCC_CHECK_AST(&volatile_ulong.base, "volatile unsigned long",
+                      _scc_parse_type);
+
+        // const volatile char
+        scc_ast_type_t const_volatile_char = scc_ast_builtin_type_char;
+        const_volatile_char.quals.is_const = true;
+        const_volatile_char.quals.is_volatile = true;
+        SCC_CHECK_AST(&const_volatile_char.base, "const volatile char",
+                      _scc_parse_type);
+    }
+
+    // 3. 指针类型
+    {
+        // int *
+        scc_ast_type_t ptr_to_int;
+        scc_ast_type_pointer_init(&ptr_to_int,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int);
+        SCC_CHECK_AST(&ptr_to_int.base, "int *", _scc_parse_type);
+
+        // int **
+        scc_ast_type_t ptr_to_ptr_to_int;
+        scc_ast_type_pointer_init(&ptr_to_ptr_to_int, &ptr_to_int);
+        SCC_CHECK_AST(&ptr_to_ptr_to_int.base, "int **", _scc_parse_type);
+
+        // int * const        (const pointer to int)
+        scc_ast_type_t const_ptr_to_int;
+        scc_ast_type_pointer_init(&const_ptr_to_int,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int);
+        const_ptr_to_int.quals.is_const = true;
+        SCC_CHECK_AST(&const_ptr_to_int.base, "int * const", _scc_parse_type);
+
+        // const int *        (pointer to const int)
+        scc_ast_type_t const_int_type = scc_ast_builtin_type_int;
+        const_int_type.quals.is_const = true;
+        scc_ast_type_t ptr_to_const_int;
+        scc_ast_type_pointer_init(&ptr_to_const_int, &const_int_type);
+        SCC_CHECK_AST(&ptr_to_const_int.base, "const int *", _scc_parse_type);
+
+        // const int * const  (const pointer to const int)
+        scc_ast_type_t const_ptr_to_const_int;
+        scc_ast_type_pointer_init(&const_ptr_to_const_int, &const_int_type);
+        const_ptr_to_const_int.quals.is_const = true;
+        SCC_CHECK_AST(&const_ptr_to_const_int.base, "const int * const",
+                      _scc_parse_type);
+
+        // volatile int * restrict
+        scc_ast_type_t volatile_int = scc_ast_builtin_type_int;
+        volatile_int.quals.is_volatile = true;
+        scc_ast_type_t restrict_ptr_to_volatile_int;
+        scc_ast_type_pointer_init(&restrict_ptr_to_volatile_int, &volatile_int);
+        restrict_ptr_to_volatile_int.quals.is_restrict = true;
+        SCC_CHECK_AST(&restrict_ptr_to_volatile_int.base,
+                      "volatile int * restrict", _scc_parse_type);
+    }
+
+    // 4. 数组类型
+    {
+        // int [5]
+        scc_ast_expr_t size_5;
+        scc_ast_expr_literal_int_init(&size_5, "5", false);
+        scc_ast_type_t array_of_5_int;
+        scc_ast_type_array_init(&array_of_5_int,
+                                (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                &size_5);
+        SCC_CHECK_AST(&array_of_5_int.base, "int [5]", _scc_parse_type);
+
+        // int []   (不完整类型)
+        scc_ast_type_t array_of_int_unknown;
+        scc_ast_type_array_init(&array_of_int_unknown,
+                                (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                NULL);
+        SCC_CHECK_AST(&array_of_int_unknown.base, "int []", _scc_parse_type);
+
+        // // int [*]  (变长数组原型中的不定长数组)
+        // FIXME
+        // scc_ast_type_t array_of_int_var;
+        // scc_ast_type_array_init(&array_of_int_var,
+        //                         (scc_ast_type_t *)&scc_ast_builtin_type_int,
+        //                         NULL);
+        // // 注意：[*] 与 [] 在AST中目前无法区分，都使用 size=NULL
+        // // 表示。如果解析器需要区分，可能需要特殊处理。 这里暂时假设解析器对
+        // [*]
+        // // 也生成 size=NULL 的数组节点。
+        // SCC_CHECK_AST(&array_of_int_var.base, "int [*]", scc_parse_type);
+
+        // int [5][3]   (二维数组)
+        scc_ast_expr_t size_3;
+        scc_ast_expr_literal_int_init(&size_3, "3", false);
+        scc_ast_type_t inner_array;
+        scc_ast_type_array_init(
+            &inner_array, (scc_ast_type_t *)&scc_ast_builtin_type_int, &size_3);
+        scc_ast_type_t outer_array;
+        scc_ast_type_array_init(&outer_array, &inner_array, &size_5);
+        SCC_CHECK_AST(&outer_array.base, "int [5][3]", _scc_parse_type);
+
+        // int (*)[5]   (指向数组的指针) 已在前面测试，这里重复以保持完整性
+        scc_ast_type_t array_of_5_int2;
+        scc_ast_type_array_init(&array_of_5_int2,
+                                (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                &size_5);
+        scc_ast_type_t ptr_to_array;
+        scc_ast_type_pointer_init(&ptr_to_array, &array_of_5_int2);
+        SCC_CHECK_AST(&ptr_to_array.base, "int (*)[5]", _scc_parse_type);
+
+        // int *[5]   (指针数组)
+        scc_ast_type_t ptr_to_int2;
+        scc_ast_type_pointer_init(&ptr_to_int2,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int);
+        scc_ast_type_t array_of_5_ptr;
+        scc_ast_type_array_init(&array_of_5_ptr, &ptr_to_int2, &size_5);
+        SCC_CHECK_AST(&array_of_5_ptr.base, "int *[5]", _scc_parse_type);
+
+        // const int [5]   (数组元素为const int)
+        scc_ast_type_t const_int2 = scc_ast_builtin_type_int;
+        const_int2.quals.is_const = true;
+        scc_ast_type_t const_array;
+        scc_ast_type_array_init(&const_array, &const_int2, &size_5);
+        SCC_CHECK_AST(&const_array.base, "const int [5]", _scc_parse_type);
+    }
+
+    // 5. 函数类型
+    {
+        // int (void)
+        scc_ast_type_t func_void;
+        scc_ast_decl_vec_t func_params;
+        scc_ast_decl_t void_decl;
+        scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void, null);
+        scc_ast_decl_t *array[] = {&void_decl};
+        scc_vec_unsafe_from_array(func_params, array);
+        scc_ast_type_function_init(&func_void,
+                                   (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                   &func_params);
+        SCC_CHECK_AST(&func_void.base, "int (void)", _scc_parse_type);
+
+        // // int ()   (无参数声明，非原型)
+        // //
+        // 在C中，空括号表示未指定参数，但AST中可能仍然用空参数列表表示。这里假设与
+        // // (void) 相同。
+        // SCC_CHECK_AST(&func_void.base, "int ()", scc_parse_type);
+
+        // int (int, float)
+        scc_ast_decl_t param1, param2;
+        scc_ast_decl_param_init(
+            &param1, (scc_ast_type_t *)&scc_ast_builtin_type_int, null);
+        scc_ast_decl_param_init(
+            &param2, (scc_ast_type_t *)&scc_ast_builtin_type_float, null);
+        scc_ast_decl_vec_t params;
+        scc_vec_init(params);
+        scc_vec_push(params, &param1);
+        scc_vec_push(params, &param2);
+
+        scc_ast_type_t func_with_params;
+        scc_ast_type_function_init(&func_with_params,
+                                   (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                   &params);
+        SCC_CHECK_AST(&func_with_params.base, "int (int, float)",
+                      _scc_parse_type);
+
+        // int (int, ...)   (可变参数)
+        scc_ast_decl_t param_int, param_var;
+        scc_ast_decl_param_init(
+            &param_int, (scc_ast_type_t *)&scc_ast_builtin_type_int, null);
+        scc_ast_type_t va_list_type;
+        _scc_ast_type_builtin_init(&va_list_type, SCC_AST_BUILTIN_TYPE_VA_LIST);
+        scc_ast_decl_param_init(&param_var, &va_list_type, null);
+        scc_ast_decl_vec_t params_var;
+        scc_vec_init(params_var);
+        scc_vec_push(params_var, &param_int);
+        scc_vec_push(params_var, &param_var);
+
+        scc_ast_type_t func_varargs;
+        scc_ast_type_function_init(&func_varargs,
+                                   (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                   &params_var);
+        SCC_CHECK_AST(&func_varargs.base, "int (int, ...)", _scc_parse_type);
+
+        // int (*)(int)   (函数指针)
+        scc_ast_decl_t param;
+        scc_ast_decl_param_init(
+            &param, (scc_ast_type_t *)&scc_ast_builtin_type_int, null);
+        scc_ast_decl_vec_t params2;
+        scc_vec_init(params2);
+        scc_vec_push(params2, &param);
+
+        scc_ast_type_t func_type;
+        scc_ast_type_function_init(
+            &func_type, (scc_ast_type_t *)&scc_ast_builtin_type_int, &params2);
+        scc_ast_type_t ptr_to_func;
+        scc_ast_type_pointer_init(&ptr_to_func, &func_type);
+        SCC_CHECK_AST(&ptr_to_func.base, "int (*)(int)", _scc_parse_type);
+    }
+
+    // 6. 函数指针和复杂声明符
+    {
+        // int (*foo)(void)
+        // 这里应解析为类型名，但包含标识符？我们的解析函数是scc_parse_type，它应该解析类型名，不应包含标识符。
+        // 所以跳过带标识符的，只测试抽象声明符。
+
+        // int (*(*)(void))[5]   (指向函数的指针，该函数返回指向数组的指针)
+        // 步骤：
+        // 1) 数组类型：int [5]
+        scc_ast_expr_t size_5;
+        scc_ast_expr_literal_int_init(&size_5, "5", false);
+        scc_ast_type_t array_of_5_int;
+        scc_ast_type_array_init(&array_of_5_int,
+                                (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                &size_5);
+
+        // 2) 函数类型：返回指向数组的指针，无参数
+        scc_ast_type_t ptr_to_array;
+        scc_ast_type_pointer_init(&ptr_to_array, &array_of_5_int);
+        scc_ast_type_t func_type;
+        scc_ast_decl_vec_t func_params;
+        scc_ast_decl_t void_decl;
+        scc_ast_decl_param_init(&void_decl, &scc_ast_builtin_type_void, null);
+        scc_ast_decl_t *array[] = {&void_decl};
+        scc_vec_unsafe_from_array(func_params, array);
+        scc_ast_type_function_init(&func_type, &ptr_to_array,
+                                   &func_params); // 无参数
+
+        // 3) 指向该函数的指针
+        scc_ast_type_t ptr_to_func;
+        scc_ast_type_pointer_init(&ptr_to_func, &func_type);
+
+        SCC_CHECK_AST(&ptr_to_func.base, "int (*(*)(void))[5]",
+                      _scc_parse_type);
+
+        // int (*(*)[5])(void)   (指向数组的指针，数组元素为函数指针)
+        // 1) 函数类型：返回 int，无参数
+        scc_ast_type_t func_type2;
+        scc_ast_decl_vec_t func_params2;
+        scc_vec_unsafe_from_array(func_params2, array);
+        scc_ast_type_function_init(&func_type2,
+                                   (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                   &func_params2);
+
+        // 2) 指针指向该函数
+        scc_ast_type_t ptr_to_func2;
+        scc_ast_type_pointer_init(&ptr_to_func2, &func_type2);
+
+        // 3) 数组，元素为上述指针
+        scc_ast_type_t array_of_ptr_to_func;
+        scc_ast_type_array_init(&array_of_ptr_to_func, &ptr_to_func2, &size_5);
+
+        // 4) 指针指向该数组
+        scc_ast_type_t ptr_to_array_of_ptr;
+        scc_ast_type_pointer_init(&ptr_to_array_of_ptr, &array_of_ptr_to_func);
+        SCC_CHECK_AST(&ptr_to_array_of_ptr.base, "int (*(*)[5])(void)",
+                      _scc_parse_type);
+    }
+
+    // 7. 结构体/联合/枚举类型（标记和定义）
+    {
+        // struct S   (不完整类型)
+        scc_ast_type_t struct_tag;
+        scc_ast_type_struct_init(&struct_tag, "S",
+                                 NULL); // name="S", members=NULL
+        SCC_CHECK_AST(&struct_tag.base, "struct S", _scc_parse_type);
+
+        // struct { int x; }   (匿名结构体定义)
+        scc_ast_decl_t field;
+        scc_ast_decl_val_init(
+            &field, (scc_ast_type_t *)&scc_ast_builtin_type_int, "x", NULL);
+        scc_ast_decl_vec_t fields;
+        scc_vec_init(fields);
+        scc_vec_push(fields, &field);
+
+        scc_ast_type_t struct_def;
+        scc_ast_type_struct_init(&struct_def, NULL,
+                                 &fields); // name=NULL, members=fields
+        SCC_CHECK_AST(&struct_def.base, "struct { int x; }", _scc_parse_type);
+
+        // union U   (不完整类型)
+        scc_ast_type_t union_tag;
+        scc_ast_type_union_init(&union_tag, "U", NULL);
+        SCC_CHECK_AST(&union_tag.base, "union U", _scc_parse_type);
+
+        // union { int a; float b; }   (匿名联合定义)
+        scc_ast_decl_t field_a, field_b;
+        scc_ast_decl_val_init(
+            &field_a, (scc_ast_type_t *)&scc_ast_builtin_type_int, "a", NULL);
+        scc_ast_decl_val_init(
+            &field_b, (scc_ast_type_t *)&scc_ast_builtin_type_float, "b", NULL);
+        scc_ast_decl_vec_t fields_union;
+        scc_vec_init(fields_union);
+        scc_vec_push(fields_union, &field_a);
+        scc_vec_push(fields_union, &field_b);
+
+        scc_ast_type_t union_def;
+        scc_ast_type_union_init(&union_def, NULL, &fields_union);
+        SCC_CHECK_AST(&union_def.base, "union { int a; float b; }",
+                      _scc_parse_type);
+
+        // enum E   (不完整类型)
+        scc_ast_type_t enum_tag;
+        scc_ast_type_enum_init(&enum_tag, "E", NULL);
+        SCC_CHECK_AST(&enum_tag.base, "enum E", _scc_parse_type);
+
+        // enum { RED, GREEN, BLUE }   (匿名枚举定义)
+        scc_ast_expr_t red, green, blue;
+        scc_ast_expr_identifier_init(&red, "RED");
+        scc_ast_expr_identifier_init(&green, "GREEN");
+        scc_ast_expr_identifier_init(&blue, "BLUE");
+        scc_ast_expr_vec_t enumerators;
+        scc_vec_init(enumerators);
+        scc_vec_push(enumerators, &red);
+        scc_vec_push(enumerators, &green);
+        scc_vec_push(enumerators, &blue);
+
+        scc_ast_type_t enum_def;
+        scc_ast_type_enum_init(&enum_def, NULL, &enumerators);
+        SCC_CHECK_AST(&enum_def.base, "enum { RED, GREEN, BLUE }",
+                      _scc_parse_type);
+    }
+
+    // 8. typedef 类型
+    {
+        // 假设存在 typedef int myint; 但类型解析时，遇到 myint
+        // 应得到对应的类型节点。 为了测试，我们直接构造一个 typedef 类型节点。
+        // scc_ast_type_t myint_type;
+        // scc_ast_type_typedef_init(&myint_type, "myint",
+        //                           (scc_ast_type_t
+        //                           *)&scc_ast_builtin_type_int);
+        // SCC_CHECK_AST(&myint_type.base, "myint", scc_parse_type);
+
+        // // myint *   (指针指向 typedef 类型)
+        // scc_ast_type_t ptr_to_myint;
+        // scc_ast_type_pointer_init(&ptr_to_myint, &myint_type);
+        // SCC_CHECK_AST(&ptr_to_myint.base, "myint *", scc_parse_type);
+    }
+
+    // 9. 混合复杂类型
+    {
+        // const int * volatile (*)[10]
+        // 步骤：
+        // 1) const int
+        scc_ast_type_t const_int = scc_ast_builtin_type_int;
+        const_int.quals.is_const = true;
+
+        // 2) 指针指向 const int (普通指针)
+        scc_ast_type_t ptr_to_const_int;
+        scc_ast_type_pointer_init(&ptr_to_const_int, &const_int);
+        // 该指针本身是 volatile 限定？语法上 "const int * volatile" 表示指针是
+        // volatile 的，指向 const int。
+        ptr_to_const_int.quals.is_volatile = true;
+
+        // 3) 数组，元素为上述指针，大小为10
+        scc_ast_expr_t size_10;
+        scc_ast_expr_literal_int_init(&size_10, "10", false);
+        scc_ast_type_t array_of_ptr;
+        scc_ast_type_array_init(&array_of_ptr, &ptr_to_const_int, &size_10);
+
+        // 4) 指针指向该数组
+        scc_ast_type_t ptr_to_array;
+        scc_ast_type_pointer_init(&ptr_to_array, &array_of_ptr);
+        SCC_CHECK_AST(&ptr_to_array.base, "const int * volatile (*)[10]",
+                      _scc_parse_type);
+
+        // int (*(*)(int, ...))(float)
+        // 1) float 类型作为内部函数返回类型
+        // 2) 构建返回 float 的函数类型，无参数（或者参数为空）
+        scc_ast_type_t func_ret_float;
+        scc_ast_type_function_init(
+            &func_ret_float, (scc_ast_type_t *)&scc_ast_builtin_type_float,
+            NULL);
+
+        // 3) 指针指向该函数
+        scc_ast_type_t ptr_to_func_ret_float;
+        scc_ast_type_pointer_init(&ptr_to_func_ret_float, &func_ret_float);
+
+        // 4) 外层函数类型，返回上述指针，参数为 (int, ...)
+        scc_ast_decl_t param_int, param_var;
+        scc_ast_decl_param_init(
+            &param_int, (scc_ast_type_t *)&scc_ast_builtin_type_int, null);
+        scc_ast_type_t va_list_type;
+        _scc_ast_type_builtin_init(&va_list_type, SCC_AST_BUILTIN_TYPE_VA_LIST);
+        scc_ast_decl_param_init(&param_var, &va_list_type, null);
+        scc_ast_decl_vec_t params_outer;
+        scc_vec_init(params_outer);
+        scc_vec_push(params_outer, &param_int);
+        scc_vec_push(params_outer, &param_var);
+
+        scc_ast_type_t outer_func;
+        scc_ast_type_function_init(&outer_func, &ptr_to_func_ret_float,
+                                   &params_outer);
+
+        // 5) 指针指向外层函数
+        scc_ast_type_t ptr_to_outer_func;
+        scc_ast_type_pointer_init(&ptr_to_outer_func, &outer_func);
+        SCC_CHECK_AST(&ptr_to_outer_func.base, "int (*(*)(int, ...))(float)",
+                      _scc_parse_type);
+    }
+}
+
 TEST_LIST = {
     {"parser_unit", test_parser_unit},
     {"parser_expression", test_parser_expression},
+    {"parser_type", test_parser_type},
+    // {"parser_statement", test_parser_statement},
+    // {"parser_declaration", test_parser_declaration},
+    // {"parser_translation_unit", test_parser_translation_unit},
     {null, null},
 };
