@@ -4,6 +4,7 @@
 #include "scc_sema.h"
 #include <scc_ast.h>
 #include <scc_core_ring.h>
+#include <scc_hashtable.h>
 #include <scc_lexer_token.h>
 
 /**
@@ -13,10 +14,14 @@ typedef struct scc_parser {
     scc_lexer_tok_ring_t *ring;
     usize checkpoint;
 
+    scc_hashtable_t type_ht;
+
     scc_sema_callbacks_t sema_callbacks;
     scc_ast_translation_unit_t *translation_unit;
     int errcode;
 } scc_parser_t;
+
+// static inline scc_ast_type_t *scc_parser_
 
 /**
  * @brief 初始化解析器

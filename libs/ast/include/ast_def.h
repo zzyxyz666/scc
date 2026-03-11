@@ -181,11 +181,11 @@ struct scc_ast_type {
         } function;
         struct {
             const char *name;
-            scc_ast_decl_vec_t fields; // 结构体/联合字段
+            scc_ast_decl_t *decl; // can be null
         } record;
         struct {
             const char *name;
-            scc_ast_expr_vec_t enumerators; // 枚举项
+            scc_ast_decl_t *decl; // can be null
         } enumeration;
         struct {
             const char *name;

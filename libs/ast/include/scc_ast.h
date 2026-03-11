@@ -57,11 +57,11 @@ static inline void scc_ast_decl_param_init(scc_ast_decl_t *decl,
     decl->param.type = type;
 }
 
-// fields can be null
+// name and fields can be null
 static inline void scc_ast_decl_struct_init(scc_ast_decl_t *decl,
                                             const char *name,
                                             scc_ast_decl_vec_t *fields_move) {
-    Assert(decl != null && name != null);
+    Assert(decl != null);
     decl->base.loc = scc_pos_create();
     decl->base.type = SCC_AST_DECL_STRUCT;
     decl->name = name;
@@ -73,11 +73,11 @@ static inline void scc_ast_decl_struct_init(scc_ast_decl_t *decl,
     }
 }
 
-// fields can be null
+// name and fields can be null
 static inline void scc_ast_decl_union_init(scc_ast_decl_t *decl,
                                            const char *name,
                                            scc_ast_decl_vec_t *fields_move) {
-    Assert(decl != null && name != null);
+    Assert(decl != null);
     decl->base.loc = scc_pos_create();
     decl->base.type = SCC_AST_DECL_UNION;
     decl->name = name;
@@ -89,11 +89,11 @@ static inline void scc_ast_decl_union_init(scc_ast_decl_t *decl,
     }
 }
 
-// fields can be null
+// name and fields can be null
 static inline void scc_ast_decl_enum_init(scc_ast_decl_t *decl,
                                           const char *name,
                                           scc_ast_expr_vec_t *fields_move) {
-    Assert(decl != null && name != null);
+    Assert(decl != null);
     decl->base.loc = scc_pos_create();
     decl->base.type = SCC_AST_DECL_ENUM;
     decl->name = name;
@@ -454,48 +454,39 @@ static inline void scc_ast_type_function_init(scc_ast_type_t *type,
 static inline void _scc_ast_type_record_init(scc_ast_type_t *type,
                                              scc_ast_node_type_t type_kind,
                                              const char *name,
-                                             scc_ast_decl_vec_t *members) {
-    Assert(type != null && name != null);
+                                             scc_ast_decl_t *decl) {
+    Assert(type != null);
     type->base.loc = scc_pos_create();
     type->base.type = type_kind;
     type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
-    if (members == null) {
-        scc_vec_init(type->record.fields);
-    } else {
-        type->record.fields = *members;
-        scc_vec_init(*members);
-    }
+    type->record.name = name;
+    type->record.decl = decl;
 }
 
-// name and members can be null
+// name and decl can be null
 static inline void scc_ast_type_struct_init(scc_ast_type_t *type,
                                             const char *name,
-                                            scc_ast_decl_vec_t *members) {
-    _scc_ast_type_record_init(type, SCC_AST_TYPE_STRUCT, name, members);
+                                            scc_ast_decl_t *decl) {
+    _scc_ast_type_record_init(type, SCC_AST_TYPE_STRUCT, name, decl);
 }
 
-// name and members can be null
+// name and decl can be null
 static inline void scc_ast_type_union_init(scc_ast_type_t *type,
                                            const char *name,
-                                           scc_ast_decl_vec_t *members) {
-    _scc_ast_type_record_init(type, SCC_AST_TYPE_UNION, name, members);
+                                           scc_ast_decl_t *decl) {
+    _scc_ast_type_record_init(type, SCC_AST_TYPE_UNION, name, decl);
 }
 
-// name and members can be null
+// name and decl can be null
 static inline void scc_ast_type_enum_init(scc_ast_type_t *type,
                                           const char *name,
-                                          scc_ast_expr_vec_t *members) {
+                                          scc_ast_decl_t *decl) {
     Assert(type != null);
     type->base.loc = scc_pos_create();
     type->base.type = SCC_AST_TYPE_ENUM;
     type->quals = (scc_ast_decl_specifier_t){0}; // FIXME
     type->enumeration.name = name;
-    if (members == null) {
-        scc_vec_init(type->enumeration.enumerators);
-    } else {
-        type->enumeration.enumerators = *members;
-        scc_vec_init(*members);
-    }
+    type->enumeration.decl = null;
 }
 
 static inline void scc_ast_type_typedef_init(scc_ast_type_t *type,

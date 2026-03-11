@@ -188,6 +188,7 @@ scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
 const char *scc_get_tok_name(scc_tok_type_t type);
 
 static inline void scc_lexer_tok_drop(scc_lexer_tok_t *tok) {
+    Assert(tok != null);
     tok->type = SCC_TOK_UNKNOWN;
     tok->loc.col = 0;
     tok->loc.line = 0;

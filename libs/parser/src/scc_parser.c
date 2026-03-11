@@ -8,6 +8,13 @@ static void dummy_sema_callback(void *context, scc_ast_node_type_t node_type,
     return;
 }
 
+static scc_ast_type_t *dummy_got_type_callback(void *context,
+                                               const char *name) {
+    (void)context;
+    (void)name;
+    return null;
+}
+
 #define ASSIGN_PTR_OR_DEFAULT(assigned_val, value, default)                    \
     assigned_val = value ? value : default
 
@@ -26,12 +33,15 @@ void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
                               callbacks->on_expr, dummy_sema_callback);
         ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_type,
                               callbacks->on_type, dummy_sema_callback);
+        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.got_type,
+                              callbacks->got_type, dummy_got_type_callback);
         parser->sema_callbacks.context = callbacks->context;
     } else {
         parser->sema_callbacks.on_decl = dummy_sema_callback;
         parser->sema_callbacks.on_stmt = dummy_sema_callback;
         parser->sema_callbacks.on_expr = dummy_sema_callback;
         parser->sema_callbacks.on_type = dummy_sema_callback;
+        parser->sema_callbacks.got_type = dummy_got_type_callback;
         parser->sema_callbacks.context = null;
     }
 }

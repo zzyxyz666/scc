@@ -460,6 +460,167 @@ static scc_ast_type_t *build_type_from_info(type_spec_info_t *info) {
     // 注意：限定符（const, volatile）不应在此处处理，应由上层函数负责
     return type;
 }
+static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
+                                         scc_ast_node_type_t type_kind) {
+    /*
+    (6.7.2.1)
+        struct-or-union-specifier:
+            struct-or-union identifier(opt) { struct-declaration-list }
+            struct-or-union identifier
+    (6.7.2.1)
+        struct-or-union:
+            struct
+            union
+    (6.7.2.1)
+        struct-declaration-list:
+            struct-declaration
+            struct-declaration-list struct-declaration
+    (6.7.2.1)
+        struct-declaration:
+            specifier-qualifier-list struct-declarator-list ;
+    (6.7.2.1)
+        specifier-qualifier-list:
+            type-specifier specifier-qualifier-list(opt)
+            type-qualifier specifier-qualifier-list(opt)
+    (6.7.2.1)
+        struct-declarator-list:
+            struct-declarator
+            struct-declarator-list , struct-declarator
+    (6.7.2.1)
+        struct-declarator:
+            declarator
+            declarator(opt) : constant-expression
+    */
+    // FIXME check struct/union
+    scc_parser_next_consume(parser, null);
+    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    scc_lexer_tok_t tok;
+    const char *name = null;
+    scc_ast_decl_t *decl = null;
+    scc_ast_decl_vec_t member;
+    scc_vec_init(member);
+
+    if (tok_ptr->type == SCC_TOK_IDENT) {
+        scc_parser_next_consume(parser, &tok);
+        name = scc_cstring_as_cstr(&tok.lexeme);
+        tok_ptr = scc_parser_peek(parser);
+    }
+
+    if (tok_ptr && tok_ptr->type == SCC_TOK_L_BRACE) {
+        scc_parser_next_consume(parser, null);
+        while (1) {
+            tok_ptr = scc_parser_peek(parser);
+            if (tok_ptr == null) {
+                LOG_ERROR("Unexpected EOF in enum specifier");
+                break;
+            }
+
+            scc_ast_node_t *node = _scc_parse_type(parser);
+            scc_ast_decl_t *decl = null;
+            if (node != null) {
+                decl = SCC_AST_CAST_TO(scc_ast_decl_t, node);
+            }
+            if (decl != null) {
+                scc_vec_push(member, decl);
+                continue;
+            }
+
+            if (tok_ptr->type == SCC_TOK_SEMICOLON) {
+                // FIXME check semicolon
+                scc_parser_next_consume(parser, null);
+            } else if (tok_ptr->type == SCC_TOK_R_BRACE) {
+                scc_parser_next_consume(parser, null);
+                break;
+            } else {
+                LOG_ERROR("Unexpected token in enum specifier");
+                scc_parser_next_consume(parser, null);
+                break;
+            }
+        }
+
+        decl = scc_malloc(sizeof(scc_ast_decl_t));
+        Assert(decl != null);
+        if (type_kind == SCC_AST_TYPE_STRUCT) {
+            scc_ast_decl_struct_init(decl, name, &member);
+        } else {
+            scc_ast_decl_union_init(decl, name, &member);
+        }
+    }
+
+    scc_ast_type_t *type = ast_type_alloc();
+    _scc_ast_type_record_init(type, type_kind, name, decl);
+    return type;
+}
+static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
+    /*
+    (6.7.2.2)
+        enum-specifier:
+            enum identifier(opt) { enumerator-list }
+            enum identifier(opt) { enumerator-list , }
+            enum identifier
+    (6.7.2.2)
+        enumerator-list:
+            enumerator
+            enumerator-list , enumerator
+    (6.7.2.2)
+        enumerator:
+            enumeration-constant
+            enumeration-constant = constant-expression
+    */
+    if (!scc_parser_consume_if(parser, SCC_TOK_ENUM)) {
+        LOG_ERROR("Expected 'enum'");
+        return null;
+    }
+    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    scc_lexer_tok_t tok;
+    const char *name = null;
+    scc_ast_decl_t *decl = null;
+    scc_ast_expr_vec_t member;
+    scc_vec_init(member);
+
+    if (tok_ptr->type == SCC_TOK_IDENT) {
+        scc_parser_next_consume(parser, &tok);
+        tok_ptr = scc_parser_peek(parser);
+        name = scc_cstring_as_cstr(&tok.lexeme);
+    }
+
+    if (tok_ptr && tok_ptr->type == SCC_TOK_L_BRACE) {
+        scc_parser_next_consume(parser, null);
+        while (1) {
+            tok_ptr = scc_parser_peek(parser);
+            if (tok_ptr == null) {
+                LOG_ERROR("Unexpected EOF in enum specifier");
+                break;
+            }
+
+            scc_ast_expr_t *expr = scc_parse_expression(parser);
+            if (expr != null) {
+                scc_vec_push(member, expr);
+                continue;
+            }
+
+            if (tok_ptr->type == SCC_TOK_COMMA) {
+                // FIXME check comma
+                scc_parser_next_consume(parser, null);
+            } else if (tok_ptr->type == SCC_TOK_R_BRACE) {
+                scc_parser_next_consume(parser, null);
+                break;
+            } else {
+                LOG_ERROR("Unexpected token in enum specifier");
+                scc_parser_next_consume(parser, null);
+                break;
+            }
+        }
+        decl = scc_malloc(sizeof(scc_ast_decl_t));
+        Assert(decl != null);
+        scc_ast_decl_enum_init(decl, name, &member);
+    }
+
+    scc_ast_type_t *type = ast_type_alloc();
+    scc_ast_type_enum_init(type, name, decl);
+    return type;
+}
+
 static scc_ast_type_t *parse_type_specifier(scc_parser_t *parser) {
     type_spec_info_t info = {0};
     if (!scc_parse_is_type_specifier_start(parser))
@@ -550,13 +711,12 @@ static scc_ast_type_t *parse_type_specifier(scc_parser_t *parser) {
             break;
         case SCC_TOK_STRUCT:
         case SCC_TOK_UNION:
+            info.user_type = parse_record_type(
+                parser, tok_ptr->type == SCC_TOK_STRUCT ? SCC_AST_TYPE_STRUCT
+                                                        : SCC_AST_TYPE_UNION);
+            goto done;
         case SCC_TOK_ENUM:
-            // // 解析 struct/union/enum 说明符（需单独实现）
-            // info.user_type = parse_struct_union_enum(parser, tok->type);
-            // if (!info.user_type)
-            //     return null;
-            // // 这些类型说明符后不能再跟其他类型说明符，因此直接跳出循环
-            TODO();
+            info.user_type = parse_enum_type(parser);
             goto done;
         case SCC_TOK_IDENT:
             // // 处理 typedef 名称：查符号表获取类型节点

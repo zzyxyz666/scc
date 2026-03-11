@@ -806,8 +806,6 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
                 return null;
             }
             const char *name = scc_cstring_as_cstr(&ident_tok.lexeme);
-            scc_lexer_tok_drop(&ident_tok);
-
             scc_ast_expr_t *member = expr_create(
                 parser, op_tok.type == SCC_TOK_DOT ? SCC_AST_EXPR_MEMBER
                                                    : SCC_AST_EXPR_PTR_MEMBER);
