@@ -567,6 +567,10 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_ctx_t *ctx) {
         dump_child_node((scc_ast_node_t *)stmt->case_stmt.stmt, ctx, true);
         break;
 
+    case SCC_AST_STMT_BREAK:
+    case SCC_AST_STMT_CONTINUE:
+        break;
+
     case SCC_AST_STMT_DEFAULT:
         end_node_dump(ctx);
         dump_child_node((scc_ast_node_t *)stmt->default_stmt.stmt, ctx, true);

@@ -49,6 +49,7 @@ A.2.3 Statements
 
 #include <parser_utils.h>
 #include <scc_parser.h>
+
 static inline scc_ast_stmt_t *ast_stmt_alloc() {
     scc_ast_stmt_t *stmt = (scc_ast_stmt_t *)scc_malloc(sizeof(scc_ast_stmt_t));
     if (stmt == null) {
@@ -59,13 +60,15 @@ static inline scc_ast_stmt_t *ast_stmt_alloc() {
 
 static inline scc_ast_expr_t *ast_parse_paren_expression(scc_parser_t *parser) {
     if (!scc_parser_consume_if(parser, SCC_TOK_L_PAREN)) {
-        LOG_ERROR("Expected '(' before like `( expression )` .");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected '(' before like `( expression )` .");
     }
 
     scc_ast_expr_t *ret = scc_parse_expression(parser);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
-        LOG_ERROR("Expected ')' before like `( expression )` .");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected ')' before like `( expression )` .");
     }
     return ret;
 }
@@ -97,10 +100,16 @@ static scc_ast_stmt_t *parse_case_statement(scc_parser_t *parser) {
     }
 
     scc_ast_expr_t *expr = null;
-    // TODO  = scc_parser_constant_expression();
+    expr = scc_parser_constant_expression(parser);
+    if (expr == null) {
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected constant expression after case.");
+        return null;
+    }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
-        LOG_ERROR("Expected constant expression after case.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected `:` after case.");
         return null;
     }
 
@@ -120,7 +129,8 @@ static scc_ast_stmt_t *parse_default_statement(scc_parser_t *parser) {
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
-        LOG_ERROR("Expected constant expression after case.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected constant expression after case.");
         return null;
     }
 
@@ -150,7 +160,7 @@ static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser) {
             ret = (scc_ast_node_t *)scc_parse_statement(parser);
         }
         if (ret == null) {
-            LOG_ERROR("Invalid statement");
+            SCC_ERROR(scc_parser_got_current_pos(parser), "Invalid statement");
             // TODO free
             parser->errcode = 1;
             return null;
@@ -217,7 +227,8 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser) {
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_WHILE)) {
-        LOG_ERROR("Expected 'while' after do.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected 'while' after do.");
         // TODO 使用更好的错误处理，未来应当采用更好的内存管理器
         scc_free(statement);
         return null;
@@ -240,7 +251,8 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser) {
     */
 
     if (!scc_parser_consume_if(parser, SCC_TOK_L_PAREN)) {
-        LOG_ERROR("Expected '(' before like `( expression )` .");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected '(' before like `( expression )` .");
     }
 
     scc_ast_type_t *init = null;
@@ -253,20 +265,23 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser) {
     if (init == null) {
         init = (scc_ast_type_t *)scc_parse_expression(parser);
         if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-            LOG_ERROR("Expected semicolon in for statement.");
+            SCC_ERROR(scc_parser_got_current_pos(parser),
+                      "Expected semicolon in for statement.");
         }
     }
 
     cond = scc_parse_expression(parser);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-        LOG_ERROR("Expected semicolon in for statement.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected semicolon in for statement.");
     }
 
     incr = scc_parse_expression(parser);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
-        LOG_ERROR("Expected ')' after like `( expression )` .");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected ')' after like `( expression )` .");
     }
 
     body = scc_parse_statement(parser);
@@ -284,7 +299,8 @@ static scc_ast_stmt_t *parse_jump_statement(scc_parser_t *parser) {
         if (scc_parser_next_consume(parser, &tok)) {
             scc_ast_stmt_goto_init(stmt, scc_cstring_as_cstr(&tok.lexeme));
         } else {
-            LOG_ERROR("Expected label after goto.");
+            SCC_ERROR(scc_parser_got_current_pos(parser),
+                      "Expected label after goto.");
         }
     } else if (scc_parser_consume_if(parser, SCC_TOK_CONTINUE)) {
         scc_ast_stmt_continue_init(stmt);
@@ -297,7 +313,8 @@ static scc_ast_stmt_t *parse_jump_statement(scc_parser_t *parser) {
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-        LOG_ERROR("Expected semicolon after jump statement.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected semicolon after jump statement.");
     }
     return stmt;
 }
@@ -319,7 +336,8 @@ static scc_ast_stmt_t *parse_expression_statement(scc_parser_t *parser) {
     scc_ast_stmt_expr_init(stmt, expr);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-        LOG_ERROR("Expected semicolon after expression.");
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected semicolon after expression.");
     }
     return stmt;
 }

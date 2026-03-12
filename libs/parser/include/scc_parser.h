@@ -58,6 +58,8 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser);
  * @return 语句 AST 节点
  */
 scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser);
+scc_ast_expr_t *scc_parse_assignment_expression(scc_parser_t *parser);
+scc_ast_expr_t *scc_parser_constant_expression(scc_parser_t *parser);
 
 /**
  * @brief 解析表达式
@@ -74,5 +76,25 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser);
 scc_ast_node_t *_scc_parse_type(scc_parser_t *parser);
 
 scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser);
+
+static inline void scc_parse_decl_sema(scc_parser_t *parser,
+                                       scc_ast_decl_t *decl) {
+    parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
+                                   decl ? decl->base.type : SCC_AST_UNKNOWN,
+                                   decl);
+}
+
+static inline void scc_parse_type_sema(scc_parser_t *parser,
+                                       scc_ast_type_t *type) {
+    parser->sema_callbacks.on_type(parser->sema_callbacks.context,
+                                   type ? type->base.type : SCC_AST_UNKNOWN,
+                                   type);
+}
+
+static inline scc_ast_type_t *scc_parse_got_type(scc_parser_t *parser,
+                                                 const char *name) {
+    return parser->sema_callbacks.got_type(parser->sema_callbacks.context,
+                                           name);
+}
 
 #endif /* __SCC_PARSER_H__ */

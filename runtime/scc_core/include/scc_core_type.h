@@ -34,25 +34,29 @@ static_assert(sizeof(cbool) == 1, "cbool size must 1");
 
 #else
 /* clang-format off */
-typedef __scc_i8        i8;
-typedef __scc_i16       i16;
-typedef __scc_i32       i32;
-typedef __scc_i64       i64;
-typedef __scc_u8        u8;
-typedef __scc_u16       u16;
-typedef __scc_u32       u32;
-typedef __scc_u64       u64;
 
-typedef __scc_isize     isize;
-typedef __scc_usize     usize;
-typedef __scc_isize     pdiff;
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
-typedef __scc_f32       f32;
-typedef __scc_f64       f64;
+typedef int8_t      i8;
+typedef int16_t     i16;
+typedef int32_t     i32;
+typedef int64_t     i64;
+typedef uint8_t     u8;
+typedef uint16_t    u16;
+typedef uint32_t    u32;
+typedef uint64_t    u64;
 
-typedef __scc_bool      cbool;
-/// void / null
-#define null        __scc_null
+typedef intptr_t    isize;
+typedef uintptr_t   usize;
+typedef ptrdiff_t   pdiff;
+
+typedef float       f32;
+typedef double      f64;
+
+typedef bool        cbool;
 
 /* clang-format on */
 #endif

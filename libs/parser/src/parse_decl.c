@@ -155,9 +155,6 @@ A.2.4 External definitions
 #include <scc_parser.h>
 
 scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
-    cbool ok;
-    scc_lexer_tok_t tok;
-
     scc_ast_node_t *type_or_decl = _scc_parse_type(parser);
     scc_ast_decl_t *decl = null;
     if (type_or_decl == null) {
@@ -182,7 +179,7 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
     } else if (SCC_AST_IS_A(scc_ast_decl_t, type_or_decl)) {
         decl = SCC_AST_CAST_TO(scc_ast_decl_t, type_or_decl);
     } else {
-        LOG_ERROR("invalid declaration");
+        SCC_ERROR(scc_parser_got_current_pos(parser), "invalid declaration");
         return null;
     }
 
@@ -195,7 +192,7 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
         scc_ast_expr_t *init = scc_parse_expression(parser);
         decl->var.init = init;
         if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-            LOG_ERROR("expect semicolon");
+            SCC_ERROR(scc_parser_got_current_pos(parser), "expect semicolon");
         }
         goto RETURN;
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
@@ -211,9 +208,6 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
     }
 
 RETURN:
-    if (decl) {
-        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
-                                       decl->base.type, decl);
-    }
+    scc_parse_decl_sema(parser, decl);
     return decl;
 }

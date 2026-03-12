@@ -96,10 +96,10 @@ cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *macros,
 
 scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
                                              scc_pproc_macro_t *macro) {
-    Assert(pp != null && macro != null);
+    Assert(pp != null && macro != null && scc_cstring_len(&macro->name) != 0);
     scc_pproc_macro_t *old = scc_hashtable_set(&pp->table, &macro->name, macro);
     if (old && old != macro) {
-        LOG_WARN("same macro name");
+        LOG_WARN("same macro name `%s`", scc_cstring_as_cstr(&macro->name));
         scc_pproc_macro_drop(old);
     }
     return macro;

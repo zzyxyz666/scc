@@ -1,5 +1,6 @@
 #include <parser_utils.h>
 #include <scc_parser.h>
+
 static void dummy_sema_callback(void *context, scc_ast_node_type_t node_type,
                                 void *node) {
     (void)context;
@@ -70,9 +71,10 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
             scc_vec_push(unit->declarations, decl);
         } else {
             break;
-            // MAYBE return or next
         }
         if (parser->errcode != 0) { // FIXME errcode
+            SCC_ERROR(scc_parser_got_current_pos(parser), "parser error: %d",
+                      parser->errcode);
             break;
         }
         const scc_lexer_tok_t *tok = scc_parser_peek(parser);
@@ -83,6 +85,8 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
 
     if (parser->errcode) {
         // TODO: 清理
+        SCC_ERROR(scc_parser_got_current_pos(parser), "parser error: %d",
+                  parser->errcode);
         scc_free(unit);
         return null;
     }

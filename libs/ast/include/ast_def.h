@@ -189,7 +189,7 @@ struct scc_ast_type {
         } enumeration;
         struct {
             const char *name;
-            scc_ast_type_t *underlying;
+            scc_ast_decl_t *decl;
         } typedef_type;
     };
 };

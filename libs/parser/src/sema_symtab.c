@@ -4,8 +4,8 @@ void scc_sema_symtab_init(scc_sema_symtab_t *symtab) {
     symtab->root_scope.parent = null;
 
     scc_hashtable_init(&symtab->root_scope.symbols,
-                       (scc_hashtable_hash_func_t)scc_strcmp,
-                       (scc_hashtable_equal_func_t)scc_strhash32);
+                       (scc_hashtable_hash_func_t)scc_strhash32,
+                       (scc_hashtable_equal_func_t)scc_strcmp);
     symtab->current_scope = &symtab->root_scope;
 }
 

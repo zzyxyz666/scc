@@ -194,6 +194,11 @@ static void test_define_nested_macros(void) {
     CHECK_PP_OUTPUT_EXACT("#define default a\n"
                           "default\n",
                           "a\n");
+
+    TEST_CASE("test_macro_end_by_comment");
+    CHECK_PP_OUTPUT_EXACT("#define MAX_SIZE 128///! COMMENT\n"
+                          "MAX_SIZE\n",
+                          "128\n");
 }
 
 static void test_undef_macros(void) {

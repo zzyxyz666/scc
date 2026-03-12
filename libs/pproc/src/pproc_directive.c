@@ -90,6 +90,10 @@ static inline void fill_replacements(scc_pproc_t *pp,
         scc_ring_next_consume(*pp->cur_ring, tok, ok);
         if (!ok)
             break;
+        if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_COMMENT) {
+            scc_lexer_tok_drop(&tok);
+            continue;
+        }
         if (tok.type == SCC_TOK_EOF || tok.type == SCC_TOK_ENDLINE) {
             scc_lexer_tok_drop(&tok);
             break;

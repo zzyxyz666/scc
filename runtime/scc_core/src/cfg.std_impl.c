@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __SCC__ // FIXME it will be remove
+typedef void *FILE;
+#endif
+
 void *scc_pal_malloc(size_t size) { return malloc(size); }
 
 void *scc_pal_calloc(size_t count, size_t size) { return calloc(count, size); }
