@@ -39,18 +39,18 @@ typedef enum {
     scc_ast_stmt_t_END,    // 结束语句
 
     // 表达式
-    scc_ast_expr_t_BEGIN,          // 表达式开始
-    SCC_AST_EXPR_BINARY,           // 二元运算
-    SCC_AST_EXPR_UNARY,            // 一元运算
-    SCC_AST_EXPR_COND,             // 条件表达式 ?:
-    SCC_AST_EXPR_CALL,             // 函数调用
-    SCC_AST_EXPR_ARRAY_SUBSCRIPT,  // 数组下标
-    SCC_AST_EXPR_MEMBER,           // 成员访问 .
-    SCC_AST_EXPR_PTR_MEMBER,       // 指针成员访问 ->
-    SCC_AST_EXPR_CAST,             // 类型转换
-    SCC_AST_EXPR_SIZE_OF,          // sizeof
-    SCC_AST_EXPR_ALIGN_OF,         // _Alignof
-    SCC_AST_EXPR_COMPOUND_LITERAL, // 复合字面量
+    scc_ast_expr_t_BEGIN,         // 表达式开始
+    SCC_AST_EXPR_BINARY,          // 二元运算
+    SCC_AST_EXPR_UNARY,           // 一元运算
+    SCC_AST_EXPR_COND,            // 条件表达式 ?:
+    SCC_AST_EXPR_CALL,            // 函数调用
+    SCC_AST_EXPR_ARRAY_SUBSCRIPT, // 数组下标
+    SCC_AST_EXPR_MEMBER,          // 成员访问 .
+    SCC_AST_EXPR_PTR_MEMBER,      // 指针成员访问 ->
+    SCC_AST_EXPR_CAST,            // 类型转换
+    SCC_AST_EXPR_SIZE_OF,         // sizeof
+    SCC_AST_EXPR_ALIGN_OF,        // _Alignof
+    SCC_AST_EXPR_COMPOUND,        // 复合字面量
     // 字面量
     SCC_AST_EXPR_INT_LITERAL,    // 整数字面量
     SCC_AST_EXPR_FLOAT_LITERAL,  // 浮点字面量
@@ -310,9 +310,10 @@ struct scc_ast_expr {
         } attr_of;
         // 复合字面量
         struct {
-            scc_ast_type_t *type;
-            scc_ast_expr_vec_t init_list;
-        } compound_literal;
+            scc_ast_expr_t *base;
+            scc_ast_expr_vec_t lhs_exprs;
+            scc_ast_expr_vec_t rhs_exprs;
+        } compound;
         // 字面量
         struct {
             const char *lexme;
@@ -323,6 +324,9 @@ struct scc_ast_expr {
             const char *name;
             scc_ast_decl_t *_target;
         } identifier;
+        struct {
+            scc_ast_type_t *type;
+        } lvalue;
     };
 };
 

@@ -52,7 +52,7 @@ static const char *node_type_names[] = {
     [SCC_AST_EXPR_CAST] = "CastExpr",
     [SCC_AST_EXPR_SIZE_OF] = "SizeofExpr",
     [SCC_AST_EXPR_ALIGN_OF] = "AlignofExpr",
-    [SCC_AST_EXPR_COMPOUND_LITERAL] = "CompoundLiteralExpr",
+    [SCC_AST_EXPR_COMPOUND] = "CompoundExpr",
     [SCC_AST_EXPR_INT_LITERAL] = "IntLiteralExpr",
     [SCC_AST_EXPR_FLOAT_LITERAL] = "FloatLiteralExpr",
     [SCC_AST_EXPR_CHAR_LITERAL] = "CharLiteralExpr",
@@ -461,15 +461,15 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         }
         break;
 
-    case SCC_AST_EXPR_COMPOUND_LITERAL:
-        dump_child_node((scc_ast_node_t *)expr->compound_literal.type, ctx,
-                        false);
-        // 初始化列表
-        for (size_t i = 0; i < expr->compound_literal.init_list.size; i++) {
-            dump_child_node(
-                (scc_ast_node_t *)expr->compound_literal.init_list.data[i], ctx,
-                i == expr->compound_literal.init_list.size - 1);
-        }
+    case SCC_AST_EXPR_COMPOUND:
+        // dump_child_node((scc_ast_node_t *)expr->compound_literal.type, ctx,
+        //                 false);
+        // // 初始化列表
+        // for (size_t i = 0; i < expr->compound_literal.init_list.size; i++) {
+        //     dump_child_node(
+        //         (scc_ast_node_t *)expr->compound_literal.init_list.data[i],
+        //         ctx, i == expr->compound_literal.init_list.size - 1);
+        // }
         break;
 
     default:

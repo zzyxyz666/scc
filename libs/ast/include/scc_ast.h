@@ -369,19 +369,28 @@ static inline void scc_ast_expr_alignof_init(scc_ast_expr_t *expr,
     expr->attr_of.expr = null;
 }
 
-// init can be null
-static inline void
-scc_ast_expr_compound_literal_init(scc_ast_expr_t *expr, scc_ast_type_t *type,
-                                   scc_ast_expr_vec_t *init) {
-    Assert(expr != null && type != null);
+// lhs_exprs and rhs_exprs can be null
+static inline void scc_ast_expr_compound_init(scc_ast_expr_t *expr,
+                                              scc_ast_expr_t *base,
+                                              scc_ast_expr_vec_t *lhs_exprs,
+                                              scc_ast_expr_vec_t *rhs_exprs) {
+    Assert(expr != null && base != null);
     expr->base.loc = scc_pos_create();
-    expr->base.type = SCC_AST_EXPR_COMPOUND_LITERAL;
-    expr->compound_literal.type = type;
-    if (init == null) {
-        scc_vec_init(expr->compound_literal.init_list);
+    expr->base.type = SCC_AST_EXPR_COMPOUND;
+    expr->compound.base = base;
+
+    if (lhs_exprs == null) {
+        scc_vec_init(expr->compound.lhs_exprs);
     } else {
-        expr->compound_literal.init_list = *init;
-        scc_vec_init(*init);
+        expr->compound.lhs_exprs = *lhs_exprs;
+        scc_vec_init(*lhs_exprs);
+    }
+
+    if (rhs_exprs == null) {
+        scc_vec_init(expr->compound.rhs_exprs);
+    } else {
+        expr->compound.rhs_exprs = *rhs_exprs;
+        scc_vec_init(*rhs_exprs);
     }
 }
 
@@ -424,6 +433,14 @@ static inline void scc_ast_expr_identifier_init(scc_ast_expr_t *expr,
     expr->base.type = SCC_AST_EXPR_IDENTIFIER;
     expr->identifier.name = name;
     expr->identifier._target = null;
+}
+
+static inline void scc_ast_expr_lvalue_init(scc_ast_expr_t *expr,
+                                            scc_ast_type_t *type) {
+    Assert(expr != null && type != null);
+    expr->base.loc = scc_pos_create();
+    expr->base.type = SCC_AST_EXPR_IDENTIFIER;
+    expr->lvalue.type = type;
 }
 
 // have defined builtin type

@@ -285,8 +285,15 @@ cbool scc_parse_is_storage_class_start(scc_parser_t *parser) {
     }
 }
 
+#define DUP_CHECK(expr)                                                        \
+    do {                                                                       \
+        if (expr)                                                              \
+            goto duplicate_error;                                              \
+        expr = true;                                                           \
+    } while (0)
 static scc_ast_decl_specifier_t
-parse_type_qualifier_list(scc_parser_t *parser) {
+parse_type_qualifier_list(scc_parser_t *parser,
+                          scc_ast_decl_specifier_t quals) {
     /*
     (6.7.3)
     type-qualifier:
@@ -298,7 +305,6 @@ parse_type_qualifier_list(scc_parser_t *parser) {
         type-qualifier
         type-qualifier-list type-qualifier
     */
-    scc_ast_decl_specifier_t quals = {0};
     const scc_lexer_tok_t *tok_ptr = null;
 CONTINUE:
     tok_ptr = scc_parser_peek(parser);
@@ -307,21 +313,68 @@ CONTINUE:
     }
     switch (tok_ptr->type) {
     case SCC_TOK_CONST:
-        scc_parser_next_consume(parser, null);
-        quals.is_const = true;
+        DUP_CHECK(quals.is_const);
         break;
     case SCC_TOK_RESTRICT:
-        scc_parser_next_consume(parser, null);
+        DUP_CHECK(quals.is_restrict);
         quals.is_restrict = true;
         break;
     case SCC_TOK_VOLATILE:
-        scc_parser_next_consume(parser, null);
-        quals.is_volatile = true;
+        DUP_CHECK(quals.is_volatile);
         break;
     default:
         return quals;
     }
+    scc_parser_next_consume(parser, null);
     goto CONTINUE;
+duplicate_error:
+    SCC_ERROR(scc_parser_got_current_pos(parser), "Duplicate type specifier");
+    return quals;
+}
+
+static scc_ast_decl_specifier_t
+parse_declaration_specifiers_list(scc_parser_t *parser,
+                                  scc_ast_decl_specifier_t quals) {
+    const scc_lexer_tok_t *tok_ptr = null;
+CONTINUE:
+    tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr == null) {
+        return quals;
+    }
+    switch (tok_ptr->type) {
+    case SCC_TOK_CONST:
+        DUP_CHECK(quals.is_const);
+        break;
+    case SCC_TOK_RESTRICT:
+        DUP_CHECK(quals.is_restrict);
+        quals.is_restrict = true;
+        break;
+    case SCC_TOK_VOLATILE:
+        DUP_CHECK(quals.is_volatile);
+        break;
+    case SCC_TOK_EXTERN:
+        DUP_CHECK(quals.is_extern);
+        break;
+    case SCC_TOK_STATIC:
+        DUP_CHECK(quals.is_static);
+        break;
+    case SCC_TOK_AUTO:
+        DUP_CHECK(quals.is_auto);
+        break;
+    case SCC_TOK_REGISTER:
+        DUP_CHECK(quals.is_register);
+        break;
+    case SCC_TOK_INLINE:
+        DUP_CHECK(quals.is_inline);
+        break;
+    default:
+        return quals;
+    }
+    scc_parser_next_consume(parser, null);
+    goto CONTINUE;
+duplicate_error:
+    SCC_ERROR(scc_parser_got_current_pos(parser), "Duplicate type specifier");
+    return quals;
 }
 
 typedef struct {
@@ -801,7 +854,7 @@ static scc_ast_type_t *parse_pointer(scc_parser_t *parser,
         pointee = pointer;
     }
     scc_ast_type_pointer_init(pointer, pointee);
-    pointer->quals = parse_type_qualifier_list(parser);
+    pointer->quals = parse_type_qualifier_list(parser, pointer->quals);
 
     return parse_pointer(parser, pointer, delay_pointee_ptr);
 }
@@ -890,6 +943,7 @@ static scc_ast_expr_t *parse_array_size_type(scc_parser_t *parser) {
     }
 
     scc_ast_expr_t *size = null;
+    scc_ast_decl_specifier_t quals = {0};
     if (scc_parse_is_type_qualifier_start(parser)) {
         // static assignment-expression
         // assignment-expression(opt)
@@ -904,7 +958,7 @@ static scc_ast_expr_t *parse_array_size_type(scc_parser_t *parser) {
         // [ * ]
     } else if (scc_parser_consume_if(parser, SCC_TOK_STATIC)) {
         // type-qualifier-list(opt) assignment-expression
-        parse_type_qualifier_list(parser);
+        parse_type_qualifier_list(parser, quals);
         size = scc_parse_expression(parser);
     } else {
         // assignment-expression(opt)
@@ -1086,10 +1140,12 @@ scc_ast_node_t *_scc_parse_type(scc_parser_t *parser) {
     }
 
     scc_ast_type_t *ret = null;
-    scc_ast_decl_specifier_t spec = parse_type_qualifier_list(parser);
+    scc_ast_decl_specifier_t spec = {0};
+    spec = parse_declaration_specifiers_list(parser, spec);
     ret = parse_type_specifier(parser);
     if (ret != null) {
         ret->quals = spec;
+        ret->quals.is_inline = false;
     }
 
     scc_lexer_tok_t tok_ident = {0};
@@ -1112,6 +1168,10 @@ scc_ast_node_t *_scc_parse_type(scc_parser_t *parser) {
     } else if (decl) {
         if (type->base.type == SCC_AST_TYPE_FUNCTION) {
             scc_ast_decl_func_init(decl, type, name, null);
+            // TODO using sema to change it
+            if (spec.is_inline) {
+                type->quals.is_inline = true;
+            }
         } else {
             scc_ast_decl_val_init(decl, type, name, null);
         }
@@ -1127,7 +1187,8 @@ scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser) {
     }
 
     scc_ast_type_t *ret = null;
-    scc_ast_decl_specifier_t spec = parse_type_qualifier_list(parser);
+    scc_ast_decl_specifier_t spec = {0};
+    spec = parse_type_qualifier_list(parser, spec);
     ret = parse_type_specifier(parser);
     if (ret != null) {
         ret->quals = spec;

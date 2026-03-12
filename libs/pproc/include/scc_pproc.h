@@ -51,6 +51,7 @@ typedef struct scc_pproc {
 
     struct {
         int max_include_depth;
+        cbool keep_original_pos;
     } config;
 } scc_pproc_t;
 

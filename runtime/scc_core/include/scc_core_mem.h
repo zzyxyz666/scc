@@ -15,10 +15,10 @@ int scc_memcmp(const void *s1, const void *s2, usize n);
  * @return u32
  */
 static inline u32 scc_strhash32(const char *s) {
-    u32 hash = 2166136261u; // FNV-1a偏移基础值
+    u32 hash = 2166136261; // FNV-1a偏移基础值
     while (*s) {
         hash ^= *s++;
-        hash *= 16777619u;
+        hash *= 16777619;
     }
     return hash;
 }

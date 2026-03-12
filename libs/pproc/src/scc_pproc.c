@@ -62,7 +62,8 @@ CONTINUE:
             return ok;
         }
         scc_pproc_expand_by_src(&pp->macro_table, pp->cur_ring,
-                                &pp->expanded_ring, macro);
+                                &pp->expanded_ring, macro,
+                                pp->config.keep_original_pos);
         goto CONTINUE;
     } else {
         // continue
@@ -113,6 +114,7 @@ void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
     pp->enable = true;
 
     pp->config.max_include_depth = 32;
+    pp->config.keep_original_pos = true;
 }
 
 void scc_pproc_add_builtin_macros() {
