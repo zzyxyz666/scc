@@ -439,7 +439,7 @@ static inline void scc_ast_expr_lvalue_init(scc_ast_expr_t *expr,
                                             scc_ast_type_t *type) {
     Assert(expr != null && type != null);
     expr->base.loc = scc_pos_create();
-    expr->base.type = SCC_AST_EXPR_IDENTIFIER;
+    expr->base.type = SCC_AST_EXPR_LVALUE;
     expr->lvalue.type = type;
 }
 
