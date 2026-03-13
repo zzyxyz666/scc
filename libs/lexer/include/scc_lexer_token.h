@@ -160,10 +160,10 @@ typedef enum scc_tok_type {
     SCC_CKEYWORD_TABLE
 #undef X
 
-    // FIXME hack one bit for disabled
+    // FIXME hack one bit for disabled or other method
 #define X(str, subtype, tok) tok,
     X(sum       , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_SUM               )
-    X(disabled  , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_DISABLED = 1<<7   )
+    X(disabled  , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_DISABLED          )
 #undef X
 } scc_tok_type_t;
 /* clang-format on */

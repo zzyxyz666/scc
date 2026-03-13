@@ -20,6 +20,19 @@ scc_ast_translation_unit_init(scc_ast_translation_unit_t *translation_unit,
     }
 }
 
+// name and var_init can be null
+static inline void scc_ast_decl_unsafe_val_init(scc_ast_decl_t *decl,
+                                                scc_ast_type_t *type,
+                                                const char *name,
+                                                scc_ast_expr_t *var_init) {
+    Assert(decl != null && type != null);
+    decl->base.loc = scc_pos_create();
+    decl->base.type = SCC_AST_DECL_VAR;
+    decl->name = name;
+    decl->var.type = type;
+    decl->var.init = var_init;
+}
+
 // var_init can be null
 static inline void scc_ast_decl_val_init(scc_ast_decl_t *decl,
                                          scc_ast_type_t *type, const char *name,
@@ -212,7 +225,7 @@ static inline void scc_ast_stmt_default_init(scc_ast_stmt_t *stmt,
     Assert(stmt != null && body != null);
     stmt->base.loc = scc_pos_create();
     stmt->base.type = SCC_AST_STMT_DEFAULT;
-    stmt->case_stmt.stmt = body;
+    stmt->default_stmt.stmt = body;
 }
 
 static inline void scc_ast_stmt_break_init(scc_ast_stmt_t *stmt) {
@@ -351,22 +364,26 @@ static inline void scc_ast_expr_cast_init(scc_ast_expr_t *expr,
     expr->cast.expr = operand;
 }
 
+// type and target_expr can be null but it only one of them can be null
 static inline void scc_ast_expr_sizeof_init(scc_ast_expr_t *expr,
-                                            scc_ast_type_t *type) {
-    Assert(expr != null && type != null);
+                                            scc_ast_type_t *type,
+                                            scc_ast_expr_t *target_expr) {
+    Assert(expr != null);
     expr->base.loc = scc_pos_create();
     expr->base.type = SCC_AST_EXPR_SIZE_OF;
     expr->attr_of.type = type;
-    expr->attr_of.expr = null;
+    expr->attr_of.expr = target_expr;
 }
 
+// type and target_expr can be null but it only one of them can be null
 static inline void scc_ast_expr_alignof_init(scc_ast_expr_t *expr,
-                                             scc_ast_type_t *type) {
-    Assert(expr != null && type != null);
+                                             scc_ast_type_t *type,
+                                             scc_ast_expr_t *target_expr) {
+    Assert(expr != null);
     expr->base.loc = scc_pos_create();
     expr->base.type = SCC_AST_EXPR_SIZE_OF;
     expr->attr_of.type = type;
-    expr->attr_of.expr = null;
+    expr->attr_of.expr = target_expr;
 }
 
 // lhs_exprs and rhs_exprs can be null

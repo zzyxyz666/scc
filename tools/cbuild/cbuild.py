@@ -694,12 +694,11 @@ class SccCompiler(Compiler):
         # cmd = ["clang"] + flags + ["-c", str(source), "-o", str(output)]
         cmd = [
             "scc",
-            "--emit-pp",
+            # "--emit-pp",
+            "-T",
             "-o",
             str(output),
             str(source),
-            "-I",
-            "scc_include",
         ]
         for inc in includes:
             cmd += ["-I", f"{inc}"]

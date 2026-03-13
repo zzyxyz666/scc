@@ -52,6 +52,7 @@ typedef enum {
     SCC_AST_EXPR_ALIGN_OF,        // _Alignof
     SCC_AST_EXPR_COMPOUND,        // 复合字面量
     SCC_AST_EXPR_LVALUE,          // 右值
+    SCC_AST_EXPR_BUILTIN,         // 内置表达式
     // 字面量
     SCC_AST_EXPR_INT_LITERAL,    // 整数字面量
     SCC_AST_EXPR_FLOAT_LITERAL,  // 浮点字面量
@@ -258,6 +259,13 @@ typedef enum scc_ast_expr_op {
     SCC_AST_OP_PTR_MEMBER_ACCESS, // ->
 } scc_ast_expr_op_t;
 
+typedef enum {
+    SCC_AST_EXPR_BUILTIN_VA_START,
+    SCC_AST_EXPR_BUILTIN_VA_END,
+    SCC_AST_EXPR_BUILTIN_VA_COPY,
+    SCC_AST_EXPR_BUILTIN_VA_ARG,
+} scc_ast_builtin_expr_type_t;
+
 /**
  * @brief 表达式节点
  */
@@ -328,6 +336,11 @@ struct scc_ast_expr {
         struct {
             scc_ast_type_t *type;
         } lvalue;
+        // 内置表达式
+        struct {
+            scc_ast_builtin_expr_type_t type;
+            scc_ast_expr_vec_t args;
+        } builtin;
     };
 };
 

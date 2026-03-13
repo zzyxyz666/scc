@@ -195,8 +195,24 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             }
             break;
         }
-        if (maybe_float)
+        if (maybe_float) {
             token->type = SCC_TOK_FLOAT_LITERAL;
+        } else {
+            // FIXME 0U 0UL 0ULL 0L 0LL
+            while (1) {
+                if (!peek_char(lexer, &cur)) {
+                    break;
+                }
+                ch = cur.character;
+                if (ch == 'U' || ch == 'u' || ch == 'L' || ch == 'l') {
+                    next_char(lexer, &lex, &cur);
+                    // 带后缀的整数字面量
+                    continue;
+                } else {
+                    break;
+                }
+            }
+        }
     } else if (ch == '\'') {
         // 字符字面量
         token->type = SCC_TOK_CHAR_LITERAL;

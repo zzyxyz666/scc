@@ -484,6 +484,10 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_ctx_t *ctx) {
         }
         break;
 
+    case SCC_AST_EXPR_BUILTIN:
+        // PRINT_QUOTED_VALUE(ctx, scc_ast_builtin_type_name(expr->builtin));
+        break;
+
     default:
         break;
     }
