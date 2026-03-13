@@ -80,7 +80,8 @@ static scc_ast_stmt_t *parse_label_statement(scc_parser_t *parser) {
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
-        return null;
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected identifier before like `identifier : statement` .");
     }
 
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
@@ -364,6 +365,7 @@ scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser) {
             scc_parser_reset(parser);
             break;
         }
+        scc_parser_reset(parser);
         stmt = parse_label_statement(parser);
         goto RETURN;
     case SCC_TOK_CASE: {

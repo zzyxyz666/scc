@@ -555,6 +555,7 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_ctx_t *ctx) {
             PRINT_VALUE(ctx, " %s", stmt->label_stmt.label);
         }
         end_node_dump(ctx);
+        dump_child_node((scc_ast_node_t *)stmt->label_stmt.stmt, ctx, true);
         break;
     case SCC_AST_STMT_COMPOUND:
         end_node_dump(ctx);

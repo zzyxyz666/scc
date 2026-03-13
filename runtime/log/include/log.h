@@ -18,13 +18,13 @@
 #endif
 
 #ifdef __GNUC__ // GCC, Clang
-#define __smcc_log_unreachable() (__builtin_unreachable())
+#define __scc_log_unreachable() (__builtin_unreachable())
 #elif defined _MSC_VER // MSVC
-#define __smcc_log_unreachable() (__assume(false))
-#elif defined __SCC_BUILT_IN__ // The SCC Compiler (my compiler)
-#define __smcc_log_unreachable() (__smcc_builtin_unreachable())
+#define __scc_log_unreachable() (__assume(false))
+#elif defined __SCC_BUILTIN__ // The SCC Compiler (my compiler)
+#define __scc_log_unreachable() (__scc_builtin_unreachable())
 #else
-#define __smcc_log_unreachable()
+#define __scc_log_unreachable() ((void)0)
 #endif
 
 #ifndef log_vsnprintf
@@ -155,7 +155,7 @@ void log_set_handler(logger_t *logger, log_handler handler);
     ((void)((cond) ||                                                          \
             (__default_logger_root.handler(SCC_LOG_HANDLE_ARGS(                \
                  &__default_logger_root, LOG_LEVEL_FATAL, __VA_ARGS__)),       \
-             log_exit(1), __smcc_log_unreachable(), 0)))
+             log_exit(1), __scc_log_unreachable(), 0)))
 
 /// @name 断言工具宏
 /// @{

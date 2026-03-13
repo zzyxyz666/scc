@@ -126,6 +126,14 @@ static cbool fill_token(scc_lexer_tok_t *tok, void *userdata) {
     cbool ret = false;
 CONTINUE:
     ret = pproc_next(pp, tok);
+    // FIXME Hack the token
+    if (ret && tok->type >= SCC_TOK_DISABLED) {
+        tok->type -= SCC_TOK_DISABLED;
+    }
+
+    if (ret && scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_INVALID) {
+        PanicFmt("Invalid token: %s", scc_cstring_as_cstr(&tok->lexeme));
+    }
     if (ret && !pp->ring_need_comment &&
         scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_COMMENT) {
         scc_lexer_tok_drop(tok);

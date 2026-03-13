@@ -541,6 +541,8 @@ static void test_gnu_comma_variadic_deletion(void) {
                           "printf(\"%d\",42)\n");
 }
 
+static void test_real_case(void) {}
+
 static void test_c99_docs(void) {
     TEST_CASE("6.10.3.3 The ## operator EXAMPLE");
     CHECK_PP_OUTPUT_EXACT("#define hash_hash # ## #\n"
@@ -643,6 +645,8 @@ TEST_LIST = {
     TEST_LIST_CASE(test_conditional_nested_inactive),
     TEST_LIST_CASE(test_variadic_macros),
     TEST_LIST_CASE(test_gnu_comma_variadic_deletion),
+
+    TEST_LIST_CASE(test_real_case),
 
     TEST_LIST_CASE(test_c99_docs),
     {NULL, NULL},

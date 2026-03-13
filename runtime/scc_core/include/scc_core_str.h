@@ -211,4 +211,8 @@ static inline char *scc_cstring_move_cstr(scc_cstring_t *str) {
     return ret;
 }
 
+static inline scc_cstring_t scc_cstring_move(scc_cstring_t *str) {
+    return scc_cstring_from_cstr(scc_cstring_move_cstr(str));
+}
+
 #endif /* __SCC_CORE_STR_H__ */

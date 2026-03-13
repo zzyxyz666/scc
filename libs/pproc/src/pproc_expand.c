@@ -6,6 +6,15 @@ static void rescan(scc_pproc_expand_t *expand_ctx,
                    const scc_pproc_macro_t *macro,
                    scc_lexer_tok_vec_t *tok_buffer);
 
+static inline scc_lexer_tok_t scc_pproc_tok_copy(scc_pproc_expand_t *ctx,
+                                                 const scc_lexer_tok_t *src) {
+    scc_lexer_tok_t dst = scc_lexer_tok_copy(src);
+    if (ctx->need_keep_org_pos) {
+        dst.loc = ctx->call_pos;
+    }
+    return dst;
+}
+
 static scc_lexer_tok_t stringify_argument(scc_pproc_expand_t *ctx,
                                           scc_lexer_tok_vec_t *arg_tokens) {
     // WRITE BY AI
@@ -13,8 +22,9 @@ static scc_lexer_tok_t stringify_argument(scc_pproc_expand_t *ctx,
     scc_cstring_append_ch(&str, '\"'); // 左引号
 
     int need_space = 0; // 是否需要插入空格
+    scc_lexer_tok_t *tok = null;
     scc_vec_foreach(*arg_tokens, i) {
-        scc_lexer_tok_t *tok = &scc_vec_at(*arg_tokens, i);
+        tok = &scc_vec_at(*arg_tokens, i);
         if (tok->type == SCC_TOK_BLANK) {
             need_space = 1; // 标记遇到空白
             continue;
@@ -39,8 +49,11 @@ static scc_lexer_tok_t stringify_argument(scc_pproc_expand_t *ctx,
     scc_lexer_tok_t result;
     result.type = SCC_TOK_STRING_LITERAL;
     result.lexeme = str;
-    if (ctx->need_keep_org_pos)
+    if (ctx->need_keep_org_pos) {
         result.loc = ctx->call_pos;
+    } else {
+        result.loc = tok ? tok->loc : scc_pos_create();
+    }
     return result;
 }
 
@@ -88,8 +101,9 @@ RETURN:
     scc_lexer_drop_ring(ring);
     scc_lexer_drop(&lexer);
     scc_sstream_drop(&sstream);
-    if (ctx->need_keep_org_pos)
+    if (ctx->need_keep_org_pos) {
         result.loc = ctx->call_pos;
+    }
     return result;
 }
 
@@ -102,6 +116,7 @@ static inline void scc_copy_expand(scc_pproc_expand_t *expand_ctx,
     copyed_ctx->macro_table = expand_ctx->macro_table;
     copyed_ctx->need_rescan = false;
     copyed_ctx->need_parse_defined = expand_ctx->need_parse_defined;
+    copyed_ctx->need_keep_org_pos = expand_ctx->need_keep_org_pos;
     scc_vec_init(copyed_ctx->output);
 }
 
@@ -394,7 +409,7 @@ static void concact(scc_pproc_expand_t *ctx, scc_lexer_tok_vec_t *tok_buffer,
     }
 }
 
-static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
+static inline void expand_function_macro(scc_pproc_expand_t *ctx,
                                          const scc_pproc_macro_t *macro) {
 
     scc_lexer_tok_vec_t tok_buffer;
@@ -403,7 +418,7 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
     Assert(macro->type == SCC_PP_MACRO_FUNCTION);
     scc_lexer_tok_vec_t raw_args;
     scc_vec_init(raw_args);
-    scc_pproc_parse_macro_arguments(expand_ctx->input, &raw_args, false);
+    scc_pproc_parse_macro_arguments(ctx->input, &raw_args, false);
 
     // collect, fill and expand arg
     scc_pproc_macro_extened_params_t splited_params;
@@ -414,15 +429,13 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
 
     scc_pproc_macro_extened_params_t expanded_params;
     scc_vec_init(expanded_params);
-    expand_arguments(&expanded_params, &splited_params, expand_ctx);
+    expand_arguments(&expanded_params, &splited_params, ctx);
     Assert(scc_vec_size(expanded_params) >= scc_vec_size(macro->params));
 
     // replace
     scc_vec_foreach(macro->replaces, i) {
         scc_lexer_tok_t tok =
-            scc_lexer_tok_copy(&scc_vec_at(macro->replaces, i));
-        if (expand_ctx->need_keep_org_pos)
-            tok.loc = expand_ctx->call_pos;
+            scc_pproc_tok_copy(ctx, &scc_vec_at(macro->replaces, i));
         if (tok.type == SCC_TOK_BLANK) {
             scc_cstring_free(&tok.lexeme);
             tok.lexeme = scc_cstring_from_cstr(" ");
@@ -444,8 +457,7 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
             int j = find_params(&scc_vec_at(macro->replaces, right_idx), macro);
             Assert(j != -1 && j < (int)scc_vec_size(splited_params));
 
-            tok =
-                stringify_argument(expand_ctx, &scc_vec_at(splited_params, j));
+            tok = stringify_argument(ctx, &scc_vec_at(splited_params, j));
             scc_vec_push(tok_buffer, tok);
             i = right_idx;
             continue;
@@ -468,11 +480,11 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
                 Assert(idx < (int)scc_vec_size(splited_params));
                 scc_lexer_tok_vec_t *tok_vec = &scc_vec_at(splited_params, idx);
                 scc_vec_foreach(*tok_vec, j) {
-                    scc_vec_push(right_vec,
-                                 scc_lexer_tok_copy(&scc_vec_at(*tok_vec, j)));
+                    scc_vec_push(right_vec, scc_pproc_tok_copy(
+                                                ctx, &scc_vec_at(*tok_vec, j)));
                 }
             } else {
-                scc_vec_push(right_vec, scc_lexer_tok_copy(right_tok));
+                scc_vec_push(right_vec, scc_pproc_tok_copy(ctx, right_tok));
             }
 
             scc_lexer_tok_t *right =
@@ -482,12 +494,12 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
             if (scc_strcmp(scc_cstring_as_cstr(&(right_tok->lexeme)),
                            "__VA_ARGS__") == 0) {
                 if (scc_vec_size(right_vec) == 0) {
-                    concact(expand_ctx, &tok_buffer, right, true);
+                    concact(ctx, &tok_buffer, right, true);
                 } else {
                     continue;
                 }
             } else {
-                concact(expand_ctx, &tok_buffer, right, false);
+                concact(ctx, &tok_buffer, right, false);
             }
 
             scc_vec_foreach(right_vec, j) {
@@ -512,7 +524,8 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
                     scc_vec_at(expanded_params, j);
                 scc_lexer_tok_drop(&tok);
                 scc_vec_foreach(expanded_param, k) {
-                    tok = scc_lexer_tok_copy(&scc_vec_at(expanded_param, k));
+                    tok =
+                        scc_pproc_tok_copy(ctx, &scc_vec_at(expanded_param, k));
                     scc_vec_push(tok_buffer, tok);
                 }
                 continue;
@@ -523,20 +536,18 @@ static inline void expand_function_macro(scc_pproc_expand_t *expand_ctx,
     expanded_params_free(&splited_params);
     expanded_params_free(&expanded_params);
 
-    rescan(expand_ctx, macro, &tok_buffer);
+    rescan(ctx, macro, &tok_buffer);
     Assert(tok_buffer.cap == 0); // FIXME
 }
 
-static inline void expand_object_macro(scc_pproc_expand_t *expand_ctx,
+static inline void expand_object_macro(scc_pproc_expand_t *ctx,
                                        const scc_pproc_macro_t *macro) {
     scc_lexer_tok_vec_t tok_buffer;
     scc_vec_init(tok_buffer);
 
     scc_vec_foreach(macro->replaces, i) {
         scc_lexer_tok_t tok =
-            scc_lexer_tok_copy(&scc_vec_at(macro->replaces, i));
-        if (expand_ctx->need_keep_org_pos)
-            tok.loc = expand_ctx->call_pos;
+            scc_pproc_tok_copy(ctx, &scc_vec_at(macro->replaces, i));
         if (tok.type == SCC_TOK_BLANK) {
             // FIXME using function to warpper it
             scc_cstring_free(&tok.lexeme);
@@ -553,14 +564,14 @@ static inline void expand_object_macro(scc_pproc_expand_t *expand_ctx,
                 right = &scc_vec_at(macro->replaces, right_idx);
             }
 
-            concact(expand_ctx, &tok_buffer, right, false);
+            concact(ctx, &tok_buffer, right, false);
             i = right_idx;
             continue;
         }
         scc_vec_push(tok_buffer, tok);
     }
 
-    rescan(expand_ctx, macro, &tok_buffer);
+    rescan(ctx, macro, &tok_buffer);
 }
 
 static cbool parse_defined(scc_pproc_expand_t *expand_ctx, scc_pos_t *tok_pos) {
@@ -640,8 +651,7 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
 
         if (macro == null || need_skip(expand_ctx, macro)) {
             // FIXME maybe keyword is error or don't parse c keyword or number
-            // 这个地方不太清楚正确的原因
-            tok.type = SCC_TOK_DISABLED;
+            tok.type += SCC_TOK_DISABLED;
             scc_vec_push(expand_ctx->output, tok);
             continue;
         }

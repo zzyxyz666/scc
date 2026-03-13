@@ -480,9 +480,11 @@ static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
                 // 可以嵌套）
                 scc_ast_expr_t *operand = parse_cast_expression(parser);
                 if (!operand) {
-                    // 释放 type
-                    // TODO: 需要 scc_ast_type_drop(type);
-                    return null;
+                    // FIXME postfix-expression
+                    scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+                    scc_ast_expr_lvalue_init(expr, type);
+                    operand = scc_parse_initializer(parser, expr);
+                    return operand;
                 }
                 scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
                 Assert(expr != null);
@@ -576,10 +578,11 @@ static scc_ast_expr_t *parse_sizeof_expression(scc_parser_t *parser) {
             scc_ast_expr_sizeof_init(null, type);
             return expr;
         } else {
+            SCC_ERROR(scc_parser_got_current_pos(parser),
+                      "Expected type-name after sizeof");
             TODO();
         }
     }
-
     // 否则作为 sizeof unary-expression
     scc_ast_expr_t *operand = parse_unary_expression(parser);
     if (!operand) {
@@ -612,12 +615,10 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
             SCC_ERROR(scc_parser_got_current_pos(parser), "Expected ')'");
         }
-        if (!scc_parser_consume_if(parser, SCC_TOK_L_BRACKET)) {
-            SCC_ERROR(scc_parser_got_current_pos(parser), "Expected '{");
-        }
         scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
         scc_ast_expr_lvalue_init(expr, type);
-        return scc_parse_initializer(parser, expr);
+        left = scc_parse_initializer(parser, expr);
+        return left;
     }
 
     while (1) {
@@ -779,12 +780,26 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         return expr;
     }
     case SCC_TOK_STRING_LITERAL: {
-        if (!scc_parser_next_consume(parser, &tok))
-            return null;
+        scc_cstring_t string = scc_cstring_create();
+        scc_lexer_tok_t tok;
+        while (1) {
+            tok_ptr = scc_parser_peek(parser);
+            if (tok_ptr == null) {
+                break;
+            }
+            if (tok_ptr->type != SCC_TOK_STRING_LITERAL) {
+                break;
+            }
+            scc_parser_next_consume(parser, &tok);
+            scc_cstring_t tmp = scc_cstring_move(&tok.lexeme);
+            scc_lexer_tok_drop(&tok);
+            scc_cstring_append(&string, &tmp);
+        }
+
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_literal_string_init(expr, scc_cstring_as_cstr(&tok.lexeme),
-                                         false);
+        scc_ast_expr_literal_string_init(expr, scc_cstring_as_cstr(&string),
+                                         true);
         return expr;
     }
     case SCC_TOK_L_PAREN:
@@ -807,9 +822,11 @@ static scc_ast_expr_t *parse_paren_expression(scc_parser_t *parser) {
             // 是类型转换，解析后面的 cast-expression
             scc_ast_expr_t *operand = parse_cast_expression(parser);
             if (!operand) {
-                // 释放 type
-                // TODO: scc_ast_type_drop(type);
-                return null;
+                // FIXME postfix-expression
+                scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+                scc_ast_expr_lvalue_init(expr, type);
+                operand = scc_parse_initializer(parser, expr);
+                return operand;
             }
             scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
             Assert(expr != null);

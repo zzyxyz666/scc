@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <scc_lexer.h>
 #include <scc_parser.h>
+#include <stdio.h>
 #include <string.h>
 #include <utest/acutest.h>
 
@@ -56,8 +57,9 @@ static void dump2buffer(void *_buffer, const char *fmt, ...) {
     char *buffer = _buffer;
     va_list args;
     va_start(args, fmt);
-    scc_vsnprintf(buffer + strlen(buffer), BUFFER_SIZE - strlen(buffer) - 1,
-                  fmt, args);
+    int res = scc_vsnprintf(buffer + strlen(buffer),
+                            BUFFER_SIZE - strlen(buffer) - 1, fmt, args);
+    Assert(res > 0);
     va_end(args);
 }
 
@@ -589,6 +591,24 @@ static void test_parser_unit(void) {
         SCC_CHECK_AST(&expr.base,
                       "(void){.data = ((void *)0), .size = 0, .cap = 0}",
                       scc_parse_expression);
+
+        scc_ast_stmt_t stmt;
+        scc_ast_stmt_return_init(&stmt, &expr);
+        SCC_CHECK_AST(&stmt.base,
+                      "return (void){.data = (void *)0, .size = 0, .cap = 0};",
+                      scc_parse_statement);
+    }
+
+    {
+        scc_ast_stmt_t continue_stmt;
+        scc_ast_stmt_continue_init(&continue_stmt);
+        scc_ast_stmt_t stmt;
+        scc_ast_stmt_label_init(&stmt, "NEXT", &continue_stmt);
+        SCC_CHECK_AST(&stmt.base, "NEXT: continue;", scc_parse_statement);
+
+        scc_ast_expr_t str;
+        scc_ast_expr_literal_string_init(&str, "\"ab\"", false);
+        SCC_CHECK_AST(&str.base, "\"a\" \"b\"", scc_parse_expression);
     }
 
     {

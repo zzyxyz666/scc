@@ -198,13 +198,21 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
             scc_parser_next_consume(parser, null);
             tok_ptr = scc_parser_peek(parser);
             if (tok_ptr && tok_ptr->type == SCC_TOK_IDENT) {
+                scc_parser_next(parser);
                 lhs = scc_malloc(sizeof(scc_ast_expr_t));
                 Assert(lhs != null);
                 scc_ast_expr_member_init(lhs, base,
                                          scc_cstring_as_cstr(&tok_ptr->lexeme));
-
+                if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
+                    SCC_ERROR(scc_parser_got_current_pos(parser),
+                              "Expected '='");
+                }
                 rhs = scc_parse_initializer(parser, lhs);
-                Assert(rhs != null);
+                if (rhs == null) {
+                    SCC_ERROR(scc_parser_got_current_pos(parser),
+                              "Expected initializer");
+                    Panic();
+                }
                 scc_vec_push(lhs_exprs, lhs);
                 scc_vec_push(rhs_exprs, rhs);
             } else {
@@ -221,7 +229,9 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
             lhs = scc_malloc(sizeof(scc_ast_expr_t));
             Assert(lhs != null);
             scc_ast_expr_array_subscript_init(lhs, base, idx);
-
+            if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
+                SCC_ERROR(scc_parser_got_current_pos(parser), "Expected '='");
+            }
             rhs = scc_parse_initializer(parser, lhs);
             Assert(rhs != null);
             scc_vec_push(lhs_exprs, lhs);
@@ -230,6 +240,7 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
             scc_parser_next_consume(parser, null);
             break;
         } else if (tok_ptr->type == SCC_TOK_COMMA) {
+            scc_parser_next_consume(parser, null);
             continue;
         } else {
             // FIXME

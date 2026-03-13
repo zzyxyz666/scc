@@ -84,7 +84,6 @@ typedef enum scc_cstd {
 
 #define SCC_CTOK_TABLE \
     X(unknown   , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_UNKNOWN           ) \
-    X(disabled  , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_DISABLED          ) \
     X(EOF       , SCC_TOK_SUBTYPE_EOF,            SCC_TOK_EOF               ) \
     X(blank     , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_BLANK             ) \
     X(endline   , SCC_TOK_SUBTYPE_EMPTYSPACE,     SCC_TOK_ENDLINE           ) \
@@ -159,6 +158,12 @@ typedef enum scc_tok_type {
 
 #define X(name, subtype, tok, std) tok,
     SCC_CKEYWORD_TABLE
+#undef X
+
+    // FIXME hack one bit for disabled
+#define X(str, subtype, tok) tok,
+    X(sum       , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_SUM               )
+    X(disabled  , SCC_TOK_SUBTYPE_INVALID,        SCC_TOK_DISABLED = 1<<7   )
 #undef X
 } scc_tok_type_t;
 /* clang-format on */

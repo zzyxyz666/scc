@@ -226,12 +226,18 @@ int main(int argc, const char **argv, const char **envp) {
                 LOG_FATAL("Failed to open file %s", config.output_file);
                 return 1;
             }
+        } else {
+            fp = scc_stdout;
         }
     }
 
+    int error_code = 0;
+    cbool need_end = false;
     scc_sstream_t sstream;
-    if (scc_sstream_init(&sstream, config.input_file, 1024)) {
-        return 0;
+    error_code = scc_sstream_init(&sstream, config.input_file, 1024);
+    if (error_code) {
+        goto sstream_drop;
+        need_end = true;
     }
 
     scc_lexer_t lexer;
@@ -244,11 +250,14 @@ int main(int argc, const char **argv, const char **envp) {
         } else {
             print_file(tok_ring, fp);
         }
-        return 0;
+        need_end = true;
+        goto lexer_drop;
     }
 
     scc_pproc_t pproc;
     scc_pproc_init(&pproc, scc_lexer_to_ring(&lexer, 8, true));
+    // FIXME maybe using config to got download path and add include path
+    scc_pproc_add_include_path_cstr(&pproc, "./.scc_include");
     scc_vec_foreach(config.include_paths, i) {
         scc_pproc_add_include_path_cstr(&pproc,
                                         scc_vec_at(config.include_paths, i));
@@ -266,10 +275,12 @@ int main(int argc, const char **argv, const char **envp) {
         } else {
             print_file(tok_ring, fp);
         }
-        return 0;
+        need_end = true;
+        goto pproc_drop;
     }
 
-    scc_lexer_tok_ring_t *tok_ring = scc_pproc_to_ring(&pproc, 8, false, false);
+    scc_lexer_tok_ring_t *tok_ring =
+        scc_pproc_to_ring(&pproc, 1024, false, false);
     scc_parser_t parser;
     scc_sema_callbacks_t sema_callbacks;
     scc_sema_init(&sema_callbacks);
@@ -279,9 +290,15 @@ int main(int argc, const char **argv, const char **envp) {
 
     scc_sema_drop(&sema_callbacks);
     scc_parser_drop(&parser);
+pproc_drop:
     scc_pproc_drop(&pproc);
+lexer_drop:
     scc_lexer_drop(&lexer);
+sstream_drop:
     scc_sstream_drop(&sstream);
+    if (error_code || need_end) {
+        return error_code;
+    }
 
     if (config.emit_ast) {
         scc_tree_dump_ctx_t tree_dump;
@@ -312,6 +329,6 @@ int main(int argc, const char **argv, const char **envp) {
     //     return 0;
     // }
 
-    scc_printf("output exe at %s", config.output_file);
+    scc_printf("output exe at %s\n", config.output_file);
     return 0;
 }

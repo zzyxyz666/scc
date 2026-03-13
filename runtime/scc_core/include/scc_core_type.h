@@ -58,6 +58,10 @@ typedef double      f64;
 
 typedef bool        cbool;
 
+#ifndef null
+#define null        NULL
+#endif
+
 /* clang-format on */
 #endif
 
