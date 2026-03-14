@@ -35,10 +35,11 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-
+/* clang-format off */
 #ifndef PRINTF_H_
 #define PRINTF_H_
 
+#define PRINTF_INCLUDE_CONFIG_H
 #ifdef PRINTF_INCLUDE_CONFIG_H
 #include "printf_config.h"
 #endif

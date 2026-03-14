@@ -66,7 +66,7 @@ static inline void scc_tree_dump_ctx_drop(scc_tree_dump_ctx_t *ctx) {
 }
 
 // 打印缩进
-static void scc_tree_print_indent(scc_tree_dump_ctx_t *ctx) {
+static inline void scc_tree_print_indent(scc_tree_dump_ctx_t *ctx) {
     scc_vec_foreach(ctx->stack, i) {
         cbool last_child = scc_vec_at(ctx->stack, i);
         const char *data = null;

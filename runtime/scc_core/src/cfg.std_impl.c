@@ -74,12 +74,15 @@ size_t scc_pal_fseek(scc_pal_file_t f, size_t offset,
 
 void scc_pal_exit(int code) { exit(code); }
 
+void scc_pal_abort() { abort(); }
+
 void scc_pal_putchar(char c) { putchar(c); }
 
 void scc_pal_eputchar(char c) { fputc(c, stderr); }
 
 void scc_pal_write(const char *data, size_t len) {
     int res = fputs(data, stdout);
+    (void)len; // FIXME maybe using len to check return value
     if (res != 0) {
         fprintf(stderr, "\nError writing to stdout [%d]\n", res);
         scc_pal_exit(1);
@@ -88,6 +91,7 @@ void scc_pal_write(const char *data, size_t len) {
 
 void scc_pal_ewrite(const char *data, size_t len) {
     int res = fputs(data, stderr);
+    (void)len; // FIXME maybe using len to check return value
     if (res != 0) {
         fprintf(stderr, "\nError writing to stderr [%d]\n", res);
         scc_pal_exit(1);

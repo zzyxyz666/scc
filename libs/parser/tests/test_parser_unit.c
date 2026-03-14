@@ -689,55 +689,57 @@ static void test_parser_unit(void) {
                           scc_parse_declaration);
         }
 
-        // // 测试 int a, b;
-        // {
-        //     scc_ast_decl_t decl_a, decl_b;
-        //     scc_ast_decl_val_init(&decl_a,
-        //                           (scc_ast_type_t
-        //                           *)&scc_ast_builtin_type_int, "a", null);
-        //     scc_ast_decl_val_init(&decl_b,
-        //                           (scc_ast_type_t
-        //                           *)&scc_ast_builtin_type_int, "b", null);
+        // 测试 int a, b;
+        {
+            scc_ast_decl_t decl_a, decl_b;
+            scc_ast_decl_val_init(&decl_a,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                  "a", null);
+            scc_ast_decl_val_init(&decl_b,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                  "b", null);
 
-        //     scc_ast_decl_vec_t decl_vec;
-        //     scc_vec_init(decl_vec);
-        //     scc_vec_push(decl_vec, &decl_a);
-        //     scc_vec_push(decl_vec, &decl_b);
+            scc_ast_decl_vec_t decl_vec;
+            scc_vec_init(decl_vec);
+            scc_vec_push(decl_vec, &decl_a);
+            scc_vec_push(decl_vec, &decl_b);
 
-        //     scc_ast_decl_t decl_list;
-        //     scc_ast_decl_list_init(&decl_list, &decl_vec); // 假设存在该函数
+            scc_ast_decl_t decl_list;
+            scc_ast_decl_list_init(&decl_list, &decl_vec); // 假设存在该函数
 
-        //     SCC_CHECK_AST(&decl_list.base, "int a, b;",
-        //     scc_parse_declaration);
-        // }
+            SCC_CHECK_AST(&decl_list.base, "int a, b;", scc_parse_declaration);
+        }
 
-        // // 测试 int a = 1, b = 2;
-        // {
-        //     scc_ast_expr_t lit1, lit2;
-        //     scc_ast_expr_literal_int_init(&lit1, "1", false);
-        //     scc_ast_expr_literal_int_init(&lit2, "2", false);
+        // 测试 int a = 1, b = 2;
+        {
+            scc_ast_expr_t lit1, lit2;
+            scc_ast_expr_literal_int_init(&lit1, "1", false);
+            scc_ast_expr_literal_int_init(&lit2, "2", false);
 
-        //     scc_ast_decl_t decl_a, decl_b;
-        //     scc_ast_decl_val_init(&decl_a,
-        //                           (scc_ast_type_t
-        //                           *)&scc_ast_builtin_type_int, "a", &lit1);
-        //     scc_ast_decl_val_init(&decl_b,
-        //                           (scc_ast_type_t
-        //                           *)&scc_ast_builtin_type_int, "b", &lit2);
+            scc_ast_decl_t decl_a, decl_b;
+            scc_ast_decl_val_init(&decl_a,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                  "a", &lit1);
+            scc_ast_decl_val_init(&decl_b,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                  "b", &lit2);
 
-        //     scc_ast_decl_vec_t decl_vec;
-        //     scc_vec_init(decl_vec);
-        //     scc_vec_push(decl_vec, &decl_a);
-        //     scc_vec_push(decl_vec, &decl_b);
+            scc_ast_decl_vec_t decl_vec;
+            scc_vec_init(decl_vec);
+            scc_vec_push(decl_vec, &decl_a);
+            scc_vec_push(decl_vec, &decl_b);
 
-        //     scc_ast_decl_t decl_list;
-        //     scc_ast_decl_list_init(&decl_list, &decl_vec); // 假设存在该函数
+            scc_ast_decl_t decl_list;
+            scc_ast_decl_list_init(&decl_list, &decl_vec); // 假设存在该函数
 
-        //     SCC_CHECK_AST(&decl_list.base, "int a = 1, b = 2;",
-        //                   scc_parse_declaration);
-        // }
+            SCC_CHECK_AST(&decl_list.base, "int a = 1, b = 2;",
+                          scc_parse_declaration);
+        }
+        "struct list_head *next, *prev;";
+        "typedef struct { int a; } struct_t, *struct_ptr_t;";
         "__scc_builtin_va_arg(ag, int)";
         "__scc_builtin_va_arg(ag, long long)";
+        "typedef struct a;int a;struct a b;";
     }
 
     {

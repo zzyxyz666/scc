@@ -11,6 +11,7 @@ typedef enum {
     SCC_AST_UNKNOWN,
     // 声明
     scc_ast_decl_t_BEGIN, // 声明开始
+    SCC_AST_DECL_LIST,    // 声明列表
     SCC_AST_DECL_VAR,     // 变量声明
     SCC_AST_DECL_FUNC,    // 函数声明
     SCC_AST_DECL_PARAM,   // 参数声明
@@ -417,6 +418,9 @@ struct scc_ast_decl {
     scc_ast_node_t base;
     const char *name;
     union {
+        struct {
+            scc_ast_decl_vec_t vars;
+        } list;
         // 变量声明
         struct {
             scc_ast_type_t *type;

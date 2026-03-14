@@ -67,6 +67,7 @@ static int sstream_scan_at(scc_sstream_t *stream, scc_pos_t scan_pos,
 
 // 环形缓冲区填充回调（通过 userdata 获取流对象）
 static cbool fill_func(scc_sstream_char_t *out, void *userdata) {
+    Assert(out != null && userdata != null);
     scc_sstream_t *stream = (scc_sstream_t *)userdata;
     if (stream->fill_pos.offset >= stream->len)
         return false; // 已到文件尾

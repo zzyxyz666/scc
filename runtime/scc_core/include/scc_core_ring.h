@@ -58,7 +58,7 @@
         }                                                                      \
         usize phys_tail = _scc_ring_phys(ring, (ring).tail);                   \
         if ((ring).fill == null ||                                             \
-            !(ring).fill(&(ring).data[phys_tail], (ring).userdata)) {          \
+            !(ring).fill(&((ring).data[phys_tail]), (ring).userdata)) {        \
             ok = 0;                                                            \
             break;                                                             \
         }                                                                      \
@@ -104,7 +104,7 @@
 #define scc_ring_init(ring, _cap, fill_func, _userdata)                        \
     do {                                                                       \
         (ring).data =                                                          \
-            (_cap) ? scc_malloc((_cap) * sizeof(*(ring).data)) : null;         \
+            (_cap) != 0 ? scc_malloc((_cap) * sizeof(*(ring).data)) : null;    \
         (ring).cap = (_cap);                                                   \
         (ring).head = 0;                                                       \
         (ring).probe = 0;                                                      \

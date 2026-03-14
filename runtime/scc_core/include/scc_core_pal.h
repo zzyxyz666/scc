@@ -17,6 +17,9 @@ void scc_pal_free(void *ptr);
 // Required
 void scc_pal_exit(int code);
 
+// Option
+void scc_pal_abort();
+
 /* IO */
 
 // Required

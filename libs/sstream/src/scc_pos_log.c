@@ -44,8 +44,9 @@ static int user_log_handler(logger_t *module, log_level_t level,
     log_puts(buf);
     log_puts("\n");
 
-    if (level == LOG_LEVEL_FATAL)
-        log_exit(1);
+    if (level == LOG_LEVEL_FATAL) {
+        log_abort();
+    }
     return 0;
 }
 

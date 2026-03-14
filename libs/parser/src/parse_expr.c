@@ -149,8 +149,6 @@ parse_primary_expression(scc_parser_t *parser); // 基本表达式
 
 // 特殊结构的内部辅助函数
 static scc_ast_expr_t *parse_sizeof_expression(scc_parser_t *parser);
-static scc_ast_expr_t *
-parse_paren_expression(scc_parser_t *parser); // 处理括号的三种情况
 
 /* ---------------------------- 工具函数 ---------------------------- */
 // 获取 token 的优先级（用于二元运算符）
@@ -537,11 +535,10 @@ static scc_ast_expr_t *parse_unary_expression(scc_parser_t *parser) {
     case SCC_TOK_BIT_NOT: // ~x
     case SCC_TOK_NOT:     // !x
     {
-        scc_lexer_tok_t op_tok;
-        if (!scc_parser_next_consume(parser, &op_tok))
+        if (!scc_parser_next_consume(parser, &tok))
             return null;
-        scc_ast_expr_op_t op = map_token_to_unary_op(op_tok.type, true);
-        scc_lexer_tok_drop(&op_tok);
+        scc_ast_expr_op_t op = map_token_to_unary_op(tok.type, true);
+        scc_lexer_tok_drop(&tok);
 
         // 一元运算符右结合，递归调用 parse_unary_expression
 

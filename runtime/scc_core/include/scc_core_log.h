@@ -9,8 +9,8 @@
 #define log_puts(str) scc_printf("%s", str)
 #endif
 
-#ifndef log_exit
-#define log_exit scc_exit
+#ifndef log_abort
+#define log_abort scc_abort
 #endif
 #include <log.h>
 

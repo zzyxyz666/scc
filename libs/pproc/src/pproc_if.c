@@ -68,7 +68,7 @@ static void in_endif(scc_pproc_t *pp) {
     if (scc_vec_size(pp->if_stack) == 0) {
         LOG_ERROR("#endif without #if");
     } else {
-        scc_vec_pop(pp->if_stack);
+        (void)scc_vec_pop(pp->if_stack);
     }
     if (scc_vec_size(pp->if_stack) == 0) {
         pp->enable = true;
@@ -136,6 +136,7 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
 
 static int parse_constant_condition(scc_pproc_t *pp,
                                     scc_lexer_tok_ring_t *tok_ring) {
+    (void)pp; // TODO
     int ok;
     scc_lexer_tok_t tok = {0};
     ok = scc_lexer_next_non_blank(tok_ring, &tok);

@@ -5,13 +5,22 @@
 #define __SCC_LOG_IMPL_IMPORT_SRC__
 #include <scc_core_log.h>
 
-void putchar_(char ch) { LOG_FATAL("you can't use printf.c directly"); }
+void putchar_(char ch) {
+    (void)ch;
+    LOG_FATAL("you can't use printf.c directly");
+}
 
 scc_file_t scc_fopen(const char *path, scc_fmode_t mode) {
     return scc_pal_fopen(path, (scc_pal_fmode_t)mode); // FIXME
 }
 
-void scc_fclose(scc_file_t file) { scc_pal_fclose(file); }
+void scc_fclose(scc_file_t file) {
+    if (file == scc_stdout || file == scc_stderr) {
+        return;
+    } else {
+        scc_pal_fclose(file);
+    }
+}
 
 usize scc_fsize(scc_file_t file) {
     if (scc_pal_fseek(file, 0, SCC_SEEK_PAL_END) != 0) {

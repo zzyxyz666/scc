@@ -9,6 +9,7 @@
 #define scc_realloc scc_pal_realloc
 #define scc_free scc_pal_free
 #define scc_exit scc_pal_exit
+#define scc_abort scc_pal_abort
 
 typedef void *scc_file_t;
 typedef enum {

@@ -23,8 +23,9 @@ void scc_sema_symtab_enter_scope(scc_sema_symtab_t *symtab) {
         return;
     }
     scope->parent = symtab->current_scope;
-    scc_hashtable_init(&scope->symbols, (scc_hashtable_hash_func_t)scc_strcmp,
-                       (scc_hashtable_equal_func_t)scc_strhash32);
+    scc_hashtable_init(&scope->symbols,
+                       (scc_hashtable_hash_func_t)scc_strhash32,
+                       (scc_hashtable_equal_func_t)scc_strcmp);
     symtab->current_scope = scope;
 }
 

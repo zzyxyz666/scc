@@ -60,7 +60,7 @@ int log_default_handler(logger_t *module, log_level_t level, const char *file,
     (void)color_code;
     (void)level_str;
     if (level & LOG_LEVEL_FATAL) {
-        log_exit(-LOG_LEVEL_FATAL);
+        log_abort();
     }
     return 0;
 }

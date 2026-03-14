@@ -75,7 +75,9 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser);
  * @param parser 解析器实例
  * @return 类型 AST 节点
  */
-scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser);
+scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
+                                     scc_ast_type_t *type);
+scc_ast_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser);
 scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser);
 
 static inline void scc_parse_decl_sema(scc_parser_t *parser,

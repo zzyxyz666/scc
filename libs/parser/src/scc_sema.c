@@ -25,13 +25,22 @@ static void decl_callback(void *context, scc_ast_node_type_t node_type,
     }
     if (decl->base.type == SCC_AST_DECL_STRUCT) {
         scc_ast_type_struct_init(type, decl->name, decl);
-        scc_sema_symtab_add_symbol(sema_symtab, decl->name, &type->base);
+        scc_cstring_t name = scc_cstring_from_cstr("$S_");
+        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+                                   &type->base);
     } else if (decl->base.type == SCC_AST_DECL_UNION) {
         scc_ast_type_union_init(type, decl->name, decl);
-        scc_sema_symtab_add_symbol(sema_symtab, decl->name, &type->base);
+        scc_cstring_t name = scc_cstring_from_cstr("$U_");
+        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+                                   &type->base);
     } else if (decl->base.type == SCC_AST_DECL_ENUM) {
         scc_ast_type_enum_init(type, decl->name, decl);
-        scc_sema_symtab_add_symbol(sema_symtab, decl->name, &type->base);
+        scc_cstring_t name = scc_cstring_from_cstr("$E_");
+        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+                                   &type->base);
     } else if (decl->base.type == SCC_AST_DECL_TYPEDEF) {
         scc_ast_type_typedef_init(type, decl->name, decl);
         scc_sema_symtab_add_symbol(sema_symtab, decl->name, &type->base);

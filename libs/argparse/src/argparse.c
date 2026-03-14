@@ -116,6 +116,7 @@ static void init_context(scc_argparse_context_t *ctx, scc_argparse_t *parser,
 
 static int handle_parse_error(scc_argparse_t *parser,
                               scc_argparse_context_t *ctx) {
+    (void)parser; // TODO
     scc_argparse_err_t error = SCC_ARGPARSE_ERR_NONE;
     switch (ctx->result.error) {
     case SCC_OPT_ERROR_NOT_FOUND_SHORT_ARG:
@@ -138,6 +139,7 @@ static int handle_parse_error(scc_argparse_t *parser,
 
 static int validate_and_cleanup(scc_argparse_context_t *ctx,
                                 scc_argparse_t *parser, int errcode) {
+    (void)parser; // TODO
     if (errcode == SCC_ARGPARSE_ERR_NONE) {
         // 检查必需参数是否都已提供
         scc_vec_foreach(ctx->current_cmd->args, i) {
@@ -213,6 +215,7 @@ static int handle_option(scc_argparse_context_t *ctx, scc_argparse_t *parser) {
 
 static int handle_positional_arg(scc_argparse_context_t *ctx,
                                  scc_argparse_t *parser) {
+    (void)parser; // TODO
     scc_argparse_cmd_t *subcmd =
         is_subcommand(ctx->current_cmd, ctx->result.value);
     if (subcmd != NULL) {

@@ -64,7 +64,6 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
      * same as
      * Program := Declaration* Definition*
      */
-    cbool matched = false;
     while (1) {
         scc_ast_decl_t *decl = scc_parse_declaration(parser);
         if (decl != null) {

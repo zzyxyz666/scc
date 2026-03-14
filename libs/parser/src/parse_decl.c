@@ -258,25 +258,33 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
 }
 
 scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
-    scc_ast_decl_t *decl = scc_parse_declarator(parser);
+    const scc_lexer_tok_t *tok_ptr = null;
+
+    scc_ast_decl_t *decl_list = null;
+    scc_ast_decl_vec_t decl_list_vec;
+    scc_vec_init(decl_list_vec);
+
+    scc_ast_type_t *type = scc_parse_declaration_specifiers(parser);
+    if (type == null) {
+        return null;
+    }
+    scc_ast_decl_specifier_t spec = type->quals;
+    // FIXME drop typedef inline and ...
+    type->quals.is_typedef = false;
+
+    scc_ast_decl_t *decl = null;
+CONTINUE:
+    decl = scc_parse_declarator(parser, type);
     if (decl == null) {
         return null;
     }
-
-    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
-    if (tok_ptr->type == SCC_TOK_SEMICOLON) {
-        scc_parser_next_consume(parser, null);
-        goto RETURN;
-    } else if (tok_ptr->type == SCC_TOK_ASSIGN) {
+    tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr->type == SCC_TOK_ASSIGN) {
         scc_parser_next_consume(parser, null);
         // TODO maybe memory leak
         scc_ast_expr_t *lvalue = scc_malloc(sizeof(scc_ast_expr_t));
         scc_ast_expr_lvalue_init(lvalue, decl->var.type);
         decl->var.init = scc_parse_initializer(parser, lvalue);
-        if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
-            SCC_ERROR(scc_parser_got_current_pos(parser), "expect semicolon");
-        }
-        goto RETURN;
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
         scc_ast_stmt_t *body = scc_parse_statement(parser);
         Assert(decl->base.type == SCC_AST_DECL_FUNC);
@@ -285,13 +293,56 @@ scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
         Assert(decl->func.type->base.type == SCC_AST_TYPE_FUNCTION);
         Assert(decl->func.body != null);
         Assert(decl->func.body->base.type == SCC_AST_STMT_COMPOUND);
+        goto RETURN;
+    }
+
+    tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr->type == SCC_TOK_SEMICOLON) {
+        scc_parser_next_consume(parser, null);
+        if (spec.is_typedef) {
+            if (decl_list) {
+                scc_vec_foreach(decl_list_vec, i) {
+                    decl = scc_vec_at(decl_list_vec, i);
+                    scc_ast_decl_typedef_init(decl, decl->name, type);
+                }
+            } else {
+                scc_ast_decl_typedef_init(decl, decl->name, decl->var.type);
+            }
+        }
+        if (decl_list != null) {
+            scc_vec_push(decl_list_vec, decl);
+
+            scc_vec_foreach(decl_list_vec, i) {
+                decl = scc_vec_at(decl_list_vec, i);
+                scc_parse_decl_sema(parser, decl);
+            }
+            scc_ast_decl_list_init(decl_list, &decl_list_vec);
+            decl = decl_list;
+        } else {
+            scc_parse_decl_sema(parser, decl);
+        }
+        goto RETURN;
+    } else if (tok_ptr->type == SCC_TOK_COMMA) {
+        scc_parser_next_consume(parser, null);
+        if (decl_list == null) {
+            decl_list = scc_malloc(sizeof(scc_ast_decl_t));
+            Assert(decl_list != null);
+            scc_vec_push(decl_list_vec, decl);
+        } else {
+            Assert(scc_vec_size(decl_list_vec) != 0);
+            decl->var.type = scc_vec_at(decl_list_vec, 0)->var.type;
+            scc_vec_push(decl_list_vec, decl);
+        }
+        goto CONTINUE;
     } else {
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected ';' or '=' or '{'");
-        UNREACHABLE();
+        // FIXME memory leak
+        goto ERROR;
     }
 
 RETURN:
-    scc_parse_decl_sema(parser, decl);
     return decl;
+ERROR:
+    return null;
 }

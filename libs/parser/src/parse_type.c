@@ -588,10 +588,13 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
                 break;
             }
 
-            decl = scc_parse_declarator(parser);
-            if (decl != null) {
-                scc_vec_push(member, decl);
-                continue;
+            scc_ast_type_t *type = scc_parse_declaration_specifiers(parser);
+            if (type != null) {
+                decl = scc_parse_declarator(parser, type);
+                if (decl != null) {
+                    scc_vec_push(member, decl);
+                    continue;
+                }
             }
 
             if (tok_ptr->type == SCC_TOK_SEMICOLON) {
@@ -893,11 +896,16 @@ static void parse_parameter_type_list(scc_parser_t *parser,
         declaration-specifiers abstract-declarator(opt)
     */
     scc_ast_decl_t *param = null;
+    scc_ast_decl_t *decl = null;
     while (1) {
         // FIXME
-        scc_ast_decl_t *decl = scc_parse_declarator(parser);
+        scc_ast_type_t *type = scc_parse_declaration_specifiers(parser);
+        if (type == null) {
+            break;
+        }
+        decl = scc_parse_declarator(parser, type);
         if (decl == null) {
-            return;
+            break;
         }
 
         // TODO Check validation
@@ -1142,85 +1150,140 @@ parse_direct_abstract_declarator(scc_parser_t *parser, scc_ast_type_t *base,
     }
 }
 
-scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser) {
-    if (!scc_parse_is_decl_specifier_start(parser)) {
-        return null;
-    }
-
-    cbool is_typedef_decl = false;
-    if (scc_parser_consume_if(parser, SCC_TOK_TYPEDEF)) {
-        is_typedef_decl = true;
-    }
-
-    scc_ast_type_t *ret = null;
-    scc_ast_decl_specifier_t spec = {0};
-    spec = parse_declaration_specifiers_list(parser, spec);
-    ret = parse_type_specifier(parser);
-    if (ret != null) {
-        ret->quals = spec;
-        ret->quals.is_inline = false;
-    }
-
-    scc_lexer_tok_t tok_ident = {0};
-    scc_ast_type_t *type = parse_declarator(parser, ret, null, &tok_ident);
-
+scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
+                                     scc_ast_type_t *type) {
+    scc_lexer_tok_t decl_name_tok = {0};
+    scc_ast_type_t *decl_type =
+        parse_declarator(parser, type, null, &decl_name_tok);
     scc_ast_decl_t *decl = null;
-    if (tok_ident.type == SCC_TOK_IDENT) {
-        decl = scc_malloc(sizeof(scc_ast_decl_t));
-        Assert(decl != null);
-    }
-    const char *name = decl ? scc_cstring_as_cstr(&tok_ident.lexeme) : null;
-    if (is_typedef_decl) {
-        if (decl == null) {
-            SCC_ERROR(scc_parser_got_current_pos(parser),
-                      "typedef don't have a ident");
-            parser->errcode = 1;
+    decl = scc_malloc(sizeof(scc_ast_decl_t));
+    Assert(decl != null);
+    Assert(decl_name_tok.type == SCC_TOK_IDENT ||
+           decl_name_tok.type == SCC_TOK_UNKNOWN);
+
+    // FIXME memory leak
+    const char *name = decl_name_tok.type == SCC_TOK_IDENT
+                           ? scc_cstring_as_cstr(&decl_name_tok.lexeme)
+                           : null;
+
+    if (decl_type->base.type == SCC_AST_TYPE_FUNCTION) {
+        scc_ast_decl_func_init(decl, decl_type, name, null);
+        // TODO using sema to change it
+        if (type->quals.is_inline) {
+            decl_type->quals.is_inline = true;
         } else {
-            scc_ast_decl_typedef_init(decl, name, type);
+            type->quals.is_inline = false;
         }
-    } else if (decl) {
-        if (type->base.type == SCC_AST_TYPE_FUNCTION) {
-            scc_ast_decl_func_init(decl, type, name, null);
-            // TODO using sema to change it
-            if (spec.is_inline) {
-                type->quals.is_inline = true;
-            }
-        } else {
-            scc_ast_decl_val_init(decl, type, name, null);
-        }
+    } else {
+        scc_ast_decl_unsafe_val_init(decl, decl_type, name, null);
     }
 
-    scc_ast_node_t *type_or_decl = decl != null ? &decl->base : &type->base;
-    if (SCC_AST_IS_A(scc_ast_type_t, type_or_decl)) {
-        scc_ast_type_t *type = SCC_AST_CAST_TO(scc_ast_type_t, type_or_decl);
-        if (type->base.type == SCC_AST_TYPE_STRUCT ||
-            type->base.type == SCC_AST_TYPE_UNION) {
-            if (type->record.decl == null) {
+    if (decl_name_tok.type != SCC_TOK_IDENT) {
+        if (decl_type->base.type == SCC_AST_TYPE_STRUCT ||
+            decl_type->base.type == SCC_AST_TYPE_UNION) {
+            if (decl_type->record.decl == null) {
                 SCC_ERROR(scc_parser_got_current_pos(parser),
                           "record don't have a decl");
                 Panic();
             }
-            decl = type->record.decl;
-            scc_free(type_or_decl); // FIXME
-        } else if (type->base.type == SCC_AST_TYPE_ENUM) {
-            if (type->enumeration.decl == null) {
+            decl = decl_type->record.decl;
+            scc_free(decl_type); // FIXME
+        } else if (decl_type->base.type == SCC_AST_TYPE_ENUM) {
+            if (decl_type->enumeration.decl == null) {
                 SCC_ERROR(scc_parser_got_current_pos(parser),
                           "enum don't have a decl");
                 Panic();
             }
             decl = type->enumeration.decl;
-            scc_free(type_or_decl); // FIXME
+            scc_free(decl_type); // FIXME
         } else {
             decl = scc_malloc(sizeof(scc_ast_decl_t));
             scc_ast_decl_unsafe_val_init(decl, type, null, null);
         }
-    } else if (SCC_AST_IS_A(scc_ast_decl_t, type_or_decl)) {
-        decl = SCC_AST_CAST_TO(scc_ast_decl_t, type_or_decl);
-    } else {
-        SCC_ERROR(scc_parser_got_current_pos(parser), "invalid declaration");
-        return null;
     }
     return decl;
+}
+
+scc_ast_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser) {
+    if (!scc_parse_is_decl_specifier_start(parser)) {
+        return null;
+    }
+    scc_ast_decl_specifier_t spec = {0};
+
+    if (scc_parser_consume_if(parser, SCC_TOK_TYPEDEF)) {
+        spec.is_typedef = true;
+    }
+
+    spec = parse_declaration_specifiers_list(parser, spec);
+    scc_ast_type_t *specifier = parse_type_specifier(parser);
+    if (specifier == null) {
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "declaration specifier can't have type specifier");
+        return null;
+    }
+    specifier->quals = spec;
+
+    return specifier;
+    // scc_lexer_tok_t tok_ident = {0};
+    // scc_ast_type_t *type = parse_declarator(parser, ret, null, &tok_ident);
+
+    // scc_ast_decl_t *decl = null;
+    // if (tok_ident.type == SCC_TOK_IDENT) {
+    //     decl = scc_malloc(sizeof(scc_ast_decl_t));
+    //     Assert(decl != null);
+    // }
+    // const char *name = decl ? scc_cstring_as_cstr(&tok_ident.lexeme) : null;
+    // if (is_typedef_decl) {
+    //     if (decl == null) {
+    //         SCC_ERROR(scc_parser_got_current_pos(parser),
+    //                   "typedef don't have a ident");
+    //         parser->errcode = 1;
+    //     } else {
+    //         scc_ast_decl_typedef_init(decl, name, type);
+    //     }
+    // } else if (decl) {
+    //     if (type->base.type == SCC_AST_TYPE_FUNCTION) {
+    //         scc_ast_decl_func_init(decl, type, name, null);
+    //         // TODO using sema to change it
+    //         if (spec.is_inline) {
+    //             type->quals.is_inline = true;
+    //         }
+    //     } else {
+    //         scc_ast_decl_val_init(decl, type, name, null);
+    //     }
+    // }
+
+    // scc_ast_node_t *type_or_decl = decl != null ? &decl->base : &type->base;
+    // if (SCC_AST_IS_A(scc_ast_type_t, type_or_decl)) {
+    //     scc_ast_type_t *type = SCC_AST_CAST_TO(scc_ast_type_t, type_or_decl);
+    //     if (type->base.type == SCC_AST_TYPE_STRUCT ||
+    //         type->base.type == SCC_AST_TYPE_UNION) {
+    //         if (type->record.decl == null) {
+    //             SCC_ERROR(scc_parser_got_current_pos(parser),
+    //                       "record don't have a decl");
+    //             Panic();
+    //         }
+    //         decl = type->record.decl;
+    //         scc_free(type_or_decl); // FIXME
+    //     } else if (type->base.type == SCC_AST_TYPE_ENUM) {
+    //         if (type->enumeration.decl == null) {
+    //             SCC_ERROR(scc_parser_got_current_pos(parser),
+    //                       "enum don't have a decl");
+    //             Panic();
+    //         }
+    //         decl = type->enumeration.decl;
+    //         scc_free(type_or_decl); // FIXME
+    //     } else {
+    //         decl = scc_malloc(sizeof(scc_ast_decl_t));
+    //         scc_ast_decl_unsafe_val_init(decl, type, null, null);
+    //     }
+    // } else if (SCC_AST_IS_A(scc_ast_decl_t, type_or_decl)) {
+    //     decl = SCC_AST_CAST_TO(scc_ast_decl_t, type_or_decl);
+    // } else {
+    //     SCC_ERROR(scc_parser_got_current_pos(parser), "invalid declaration");
+    //     return null;
+    // }
+    // return decl;
 }
 
 scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser) {

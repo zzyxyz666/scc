@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #define log_vsnprintf vsnprintf
 #define log_puts puts
-#define log_exit scc_exit
+#define log_abort abort
 #endif
 
 #ifdef __GNUC__ // GCC, Clang
@@ -37,9 +37,9 @@
 #warning "log_puts not defined"
 #endif
 
-#ifndef log_exit
-#define log_exit(...)
-#warning "log_exit not defined"
+#ifndef log_abort
+#define log_abort(...)
+#warning "log_abort not defined"
 #endif
 
 /**
@@ -155,7 +155,7 @@ void log_set_handler(logger_t *logger, log_handler handler);
     ((void)((cond) ||                                                          \
             (__default_logger_root.handler(SCC_LOG_HANDLE_ARGS(                \
                  &__default_logger_root, LOG_LEVEL_FATAL, __VA_ARGS__)),       \
-             log_exit(1), __scc_log_unreachable(), 0)))
+             log_abort(), __scc_log_unreachable(), 0)))
 
 /// @name 断言工具宏
 /// @{

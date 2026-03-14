@@ -20,6 +20,16 @@ scc_ast_translation_unit_init(scc_ast_translation_unit_t *translation_unit,
     }
 }
 
+static inline void scc_ast_decl_list_init(scc_ast_decl_t *decl,
+                                          scc_ast_decl_vec_t *list_move) {
+    Assert(decl != null && list_move != null);
+    decl->base.loc = scc_pos_create();
+    decl->base.type = SCC_AST_DECL_LIST;
+    decl->name = null;
+    decl->list.vars = *list_move;
+    scc_vec_init(*list_move);
+}
+
 // name and var_init can be null
 static inline void scc_ast_decl_unsafe_val_init(scc_ast_decl_t *decl,
                                                 scc_ast_type_t *type,
