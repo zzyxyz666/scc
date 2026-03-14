@@ -299,19 +299,19 @@ CONTINUE:
     tok_ptr = scc_parser_peek(parser);
     if (tok_ptr->type == SCC_TOK_SEMICOLON) {
         scc_parser_next_consume(parser, null);
+        if (decl_list)
+            scc_vec_push(decl_list_vec, decl);
         if (spec.is_typedef) {
             if (decl_list) {
                 scc_vec_foreach(decl_list_vec, i) {
                     decl = scc_vec_at(decl_list_vec, i);
-                    scc_ast_decl_typedef_init(decl, decl->name, type);
+                    scc_ast_decl_typedef_init(decl, decl->name, decl->var.type);
                 }
             } else {
                 scc_ast_decl_typedef_init(decl, decl->name, decl->var.type);
             }
         }
         if (decl_list != null) {
-            scc_vec_push(decl_list_vec, decl);
-
             scc_vec_foreach(decl_list_vec, i) {
                 decl = scc_vec_at(decl_list_vec, i);
                 scc_parse_decl_sema(parser, decl);

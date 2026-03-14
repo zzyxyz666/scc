@@ -608,7 +608,6 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
     if (decl->name) {
         PRINT_QUOTED_VALUE(ctx, decl->name);
     }
-
     end_node_dump(ctx);
 
     // 递归转储子节点
@@ -616,7 +615,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
     case SCC_AST_DECL_LIST:
         scc_vec_foreach(decl->list.vars, i) {
             dump_child_node((scc_ast_node_t *)scc_vec_at(decl->list.vars, i),
-                            ctx, i + 1 != scc_vec_size(decl->list.vars));
+                            ctx, i + 1 == scc_vec_size(decl->list.vars));
         }
         break;
     case SCC_AST_DECL_VAR:
@@ -650,7 +649,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
         scc_vec_foreach(decl->record.fields, i) {
             dump_child_node(
                 (scc_ast_node_t *)scc_vec_at(decl->record.fields, i), ctx,
-                i + 1 != scc_vec_size(decl->record.fields));
+                i + 1 == scc_vec_size(decl->record.fields));
         }
         break;
 
@@ -658,7 +657,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
         scc_vec_foreach(decl->enumeration.enumerators, i) {
             dump_child_node(
                 (scc_ast_node_t *)scc_vec_at(decl->enumeration.enumerators, i),
-                ctx, i + 1 != scc_vec_size(decl->enumeration.enumerators));
+                ctx, i + 1 == scc_vec_size(decl->enumeration.enumerators));
         }
         break;
 
@@ -684,7 +683,7 @@ static void dump_unit_impl(scc_ast_translation_unit_t *unit,
     end_node_dump(ctx);
     scc_vec_foreach(unit->declarations, i) {
         dump_child_node((scc_ast_node_t *)scc_vec_at(unit->declarations, i),
-                        ctx, i + 1 != scc_vec_size(unit->declarations));
+                        ctx, i + 1 == scc_vec_size(unit->declarations));
     }
 }
 

@@ -545,7 +545,7 @@ static void test_parser_unit(void) {
 
         // 6. 函数声明
         scc_ast_decl_t decl;
-        scc_ast_decl_func_init(&decl, &func_type, "call", NULL);
+        scc_ast_decl_func_init(&decl, &func_type, "call", null);
 
         // 7. 与解析结果比较
         SCC_CHECK_AST_WITH_SEMA(&decl.base,
@@ -735,8 +735,81 @@ static void test_parser_unit(void) {
             SCC_CHECK_AST(&decl_list.base, "int a = 1, b = 2;",
                           scc_parse_declaration);
         }
-        "struct list_head *next, *prev;";
-        "typedef struct { int a; } struct_t, *struct_ptr_t;";
+        // 测试 "struct list_head *next, *prev;"
+        {
+            // 构造 struct list_head 类型（不完整）
+            scc_ast_type_t struct_list_head;
+            scc_ast_type_struct_init(&struct_list_head, "list_head", null);
+
+            // 构造两个指针类型（分别用于 next 和 prev，指向同一结构体）
+            scc_ast_type_t ptr_to_struct1, ptr_to_struct2;
+            scc_ast_type_pointer_init(&ptr_to_struct1, &struct_list_head);
+            scc_ast_type_pointer_init(&ptr_to_struct2, &struct_list_head);
+
+            // 构造变量声明 next 和 prev
+            scc_ast_decl_t next_decl, prev_decl;
+            scc_ast_decl_val_init(&next_decl, &ptr_to_struct1, "next", null);
+            scc_ast_decl_val_init(&prev_decl, &ptr_to_struct2, "prev", null);
+
+            // 构造声明列表
+            scc_ast_decl_vec_t decl_vec;
+            scc_vec_init(decl_vec);
+            scc_vec_push(decl_vec, &next_decl);
+            scc_vec_push(decl_vec, &prev_decl);
+            scc_ast_decl_t decl_list;
+            scc_ast_decl_list_init(&decl_list, &decl_vec);
+
+            SCC_CHECK_AST(&decl_list.base, "struct list_head *next, *prev;",
+                          scc_parse_declaration);
+        }
+
+        // 测试 "typedef struct { int a; } struct_t, *struct_ptr_t;"
+        {
+            // 构造字段 int a;
+            scc_ast_decl_t field_a;
+            scc_ast_decl_val_init(&field_a,
+                                  (scc_ast_type_t *)&scc_ast_builtin_type_int,
+                                  "a", null);
+
+            scc_ast_decl_vec_t fields;
+            scc_vec_init(fields);
+            scc_vec_push(fields, &field_a);
+
+            // 构造匿名结构体定义声明
+            scc_ast_decl_t struct_def;
+            scc_ast_decl_struct_init(&struct_def, null,
+                                     &fields); // fields 被移动
+
+            // 构造匿名结构体类型
+            scc_ast_type_t anon_struct_type;
+            scc_ast_type_struct_init(&anon_struct_type, null, &struct_def);
+
+            // 构造指针类型指向该匿名结构体
+            scc_ast_type_t ptr_to_anon;
+            scc_ast_type_pointer_init(&ptr_to_anon, &anon_struct_type);
+
+            // 构造 typedef 声明 struct_t
+            scc_ast_decl_t typedef_struct_t;
+            scc_ast_decl_typedef_init(&typedef_struct_t, "struct_t",
+                                      &anon_struct_type);
+
+            // 构造 typedef 声明 struct_ptr_t
+            scc_ast_decl_t typedef_struct_ptr_t;
+            scc_ast_decl_typedef_init(&typedef_struct_ptr_t, "struct_ptr_t",
+                                      &ptr_to_anon);
+
+            // 构造声明列表
+            scc_ast_decl_vec_t typedef_vec;
+            scc_vec_init(typedef_vec);
+            scc_vec_push(typedef_vec, &typedef_struct_t);
+            scc_vec_push(typedef_vec, &typedef_struct_ptr_t);
+            scc_ast_decl_t decl_list;
+            scc_ast_decl_list_init(&decl_list, &typedef_vec);
+
+            SCC_CHECK_AST(&decl_list.base,
+                          "typedef struct { int a; } struct_t, *struct_ptr_t;",
+                          scc_parse_declaration);
+        }
         "__scc_builtin_va_arg(ag, int)";
         "__scc_builtin_va_arg(ag, long long)";
         "typedef struct a;int a;struct a b;";

@@ -264,9 +264,27 @@ int main(int argc, const char **argv, const char **envp) {
     }
     scc_lexer_tok_vec_t pproc_tok_vec;
     scc_vec_init(pproc_tok_vec);
-    scc_cstring_t pproc_macro_name = scc_cstring_from_cstr("__SCC__");
-    scc_pproc_add_object_macro(&(pproc.macro_table), &pproc_macro_name,
-                               &pproc_tok_vec);
+    scc_lexer_tok_t tok = {
+        .lexeme = scc_cstring_from_cstr("1"),
+        .type = SCC_TOK_INT_LITERAL,
+        .loc.name = "<internal>",
+        .loc.line = 0,
+        .loc.col = 0,
+        .loc.offset = 0,
+    };
+    scc_vec_push(pproc_tok_vec, tok);
+    scc_cstring_t pproc_predefined_macros[] = {
+        scc_cstring_from_cstr("__SCC__"),
+        scc_cstring_from_cstr("_WIN64"),
+        scc_cstring_from_cstr("__x86_64__"),
+    };
+    for (usize i = 0; i < SCC_ARRLEN(pproc_predefined_macros); i += 1) {
+        scc_vec_init(pproc_tok_vec);
+        scc_lexer_tok_t coped_tok = scc_lexer_tok_copy(&tok);
+        scc_vec_push(pproc_tok_vec, coped_tok);
+        scc_pproc_add_object_macro(&pproc.macro_table,
+                                   &pproc_predefined_macros[i], &pproc_tok_vec);
+    }
     if (config.emit_pp) {
         scc_lexer_tok_ring_t *tok_ring =
             scc_pproc_to_ring(&pproc, 8, true, true);
