@@ -36,3 +36,6 @@ external/
 # dot file and svg file
 *.dot
 *.svg
+
+# dll def or other definition file
+*.def

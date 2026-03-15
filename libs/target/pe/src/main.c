@@ -47,7 +47,7 @@ int main() {
     u32 idata_size = scc_pe_reserve_idata(&idata_builder);
     scc_pe_section_range idata_range = scc_pe_reserve_section_header(
         &builder, (BYTE *)".idata\0",
-        IMAGE_SCN_CNT_UNINITIALIZED_DATA | IMAGE_SCN_MEM_READ |
+        IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ |
             IMAGE_SCN_MEM_WRITE,
         idata_size, idata_size);
     scc_vec_at(builder.image_data_directory_vec, IMAGE_DIRECTORY_ENTRY_IMPORT) =
@@ -97,6 +97,5 @@ int main() {
     scc_pe_write_section(&builder, &idata_range,
                          scc_vec_unsafe_get_data(idata_buffer),
                          scc_vec_size(idata_buffer));
-
     scc_pe_dump_to_file(&builder, "hello_world.exe");
 }

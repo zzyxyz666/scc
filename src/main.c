@@ -3,9 +3,9 @@
 #include <scc_pproc.h>
 
 #include <ast_dump.h>
+#include <ir_dump.h>
+#include <scc_ast2ir.h>
 #include <scc_parser.h>
-// #include <ir_dump.h>
-// #include <scc_ast2ir.h>
 
 typedef struct {
     const char *input_file;
@@ -332,20 +332,29 @@ sstream_drop:
         return 0;
     }
 
-    // scc_ir_builder_t ir_builder;
-    // scc_ast2ir(translation_unit, &ir_builder);
+    scc_ir_builder_t ir_builder;
+    scc_ir_builder_init(&ir_builder);
+#include <abi/win_x64_type_abi.h>
+    scc_ast2ir_translation_unit(&ir_builder, translation_unit,
+                                scc_win_x64_type_abi);
 
-    // if (config.emit_ir) {
-    //     scc_ir_dump_ctx_t ir_dump_ctx;
-    //     scc_tree_dump_ctx_t tree_dump; // 仅为 ir dump 辅助
-    //     scc_tree_dump_ctx_init(&tree_dump, true);
-    //     scc_ir_dump_ctx_init(&ir_dump_ctx, &tree_dump, &ir_builder.cprog,
-    //                          &ir_builder.ctx);
-    //     // scc_ir_dump_cprog(&ir_dump_ctx);
-    //     scc_ir_dump_cprog_linear(&ir_dump_ctx);
-    //     scc_tree_dump_ctx_drop(&tree_dump);
-    //     return 0;
-    // }
+    if (config.emit_ir) {
+        scc_ir_dump_ctx_t ir_dump_ctx;
+        scc_tree_dump_ctx_t tree_dump;
+        if (fp == null) {
+            scc_tree_dump_ctx_init(&tree_dump, true, (void *)scc_fprintf,
+                                   (void *)scc_stdout);
+        } else {
+            scc_tree_dump_ctx_init(&tree_dump, false, (void *)scc_fprintf,
+                                   (void *)fp);
+        }
+        scc_ir_dump_ctx_init(&ir_dump_ctx, &tree_dump, &ir_builder.cprog,
+                             &ir_builder.ctx);
+        // scc_ir_dump_cprog(&ir_dump_ctx);
+        scc_ir_dump_cprog_linear(&ir_dump_ctx);
+        scc_tree_dump_ctx_drop(&tree_dump);
+        return 0;
+    }
 
     scc_printf("output exe at %s\n", config.output_file);
     return 0;

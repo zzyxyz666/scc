@@ -32,8 +32,8 @@ static void scc_winpe_hnt_builder_push(scc_winpe_hnt_builder_t *builder,
     scc_hashtable_set(&builder->str_map, name, (void *)(u64)builder->data.size);
 
     /// FIXME WARNING需要转换为little endian
-    scc_vec_push(builder->data, hint >> 8);
     scc_vec_push(builder->data, hint & 0xff);
+    scc_vec_push(builder->data, hint >> 8);
 
     while (*name) {
         scc_vec_push(builder->data, *name);

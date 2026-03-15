@@ -70,7 +70,7 @@ void scc_ir_node_init(scc_ir_node_t *in, const char *name,
         in->data.get_ptr.index = 0;
         break;
     case SCC_IR_NODE_OP:
-        in->data.op.op = IR_OP_EMPTY;
+        in->data.op.op = SCC_IR_OP_EMPTY;
         in->data.op.lhs = 0;
         in->data.op.rhs = 0;
         break;

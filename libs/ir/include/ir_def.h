@@ -23,17 +23,26 @@ typedef ir_handle_t scc_ir_func_ref_t;
 typedef SCC_VEC(scc_ir_func_ref_t) scc_ir_func_ref_vec_t;
 
 typedef enum scc_ir_type_tag {
+    SCC_IR_TYPE_UNKNOWN,
     SCC_IR_TYPE_VOID,
-    SCC_IR_TYPE_I1,
+
     SCC_IR_TYPE_I8,
     SCC_IR_TYPE_I16,
     SCC_IR_TYPE_I32,
     SCC_IR_TYPE_I64,
     SCC_IR_TYPE_I128,
+
+    SCC_IR_TYPE_U8,
+    SCC_IR_TYPE_U16,
+    SCC_IR_TYPE_U32,
+    SCC_IR_TYPE_U64,
+    SCC_IR_TYPE_U128,
+
     SCC_IR_TYPE_F16,
     SCC_IR_TYPE_F32,
     SCC_IR_TYPE_F64,
     SCC_IR_TYPE_F128,
+
     SCC_IR_TYPE_PTR,
     SCC_IR_TYPE_ARRAY,
     SCC_IR_TYPE_FUNC,
@@ -76,56 +85,61 @@ struct scc_ir_func {
 typedef enum scc_ir_node_tag {
     SCC_IR_NODE_NULL,
     SCC_IR_NODE_CONST_INT,
-    SCC_IR_NODE_ALLOC,
-    SCC_IR_NODE_LOAD,
-    SCC_IR_NODE_STORE,
-    SCC_IR_NODE_GET_PTR,
-    SCC_IR_NODE_OP,
-    SCC_IR_NODE_BRANCH,
-    SCC_IR_NODE_JUMP,
-    SCC_IR_NODE_CALL,
-    SCC_IR_NODE_RET,
+    SCC_IR_NODE_CONV,          ///< 类型转换
+    SCC_IR_NODE_FUNC_ARG_REF,  ///< 函数参数引用
+    SCC_IR_NODE_BLOCK_ARG_REF, ///< 基本块参数引用
+    SCC_IR_NODE_ALLOC,         ///< 分配内存(stack)
+    SCC_IR_NODE_GLOBAL_ALLOC,  ///< 全局分配(bss)
+    SCC_IR_NODE_LOAD,          ///< 加载数据
+    SCC_IR_NODE_STORE,         ///< 存储数据
+    SCC_IR_NODE_GET_PTR,       ///< 获取指针
+    SCC_IR_NODE_GET_ELEM_PTR,  ///< 获取元素指针(used by array)
+    SCC_IR_NODE_OP,            ///< 二元运算
+    SCC_IR_NODE_BRANCH,        ///< 有条件分支
+    SCC_IR_NODE_JUMP,          ///< 无条件跳转
+    SCC_IR_NODE_CALL,          ///< 调用函数
+    SCC_IR_NODE_RET,           ///< 函数返回
 } scc_ir_node_tag_t;
 
 typedef enum {
     /// Empty op for init or nop
-    IR_OP_EMPTY,
+    SCC_IR_OP_EMPTY,
     /// Not equal to.
-    IR_OP_NEQ,
+    SCC_IR_OP_NEQ,
     /// Equal to.
-    IR_OP_EQ,
+    SCC_IR_OP_EQ,
     /// Greater than.
-    IR_OP_GT,
+    SCC_IR_OP_GT,
     /// Less than.
-    IR_OP_LT,
+    SCC_IR_OP_LT,
     /// Greater than or equal to.
-    IR_OP_GE,
+    SCC_IR_OP_GE,
     /// Less than or equal to.
-    IR_OP_LE,
+    SCC_IR_OP_LE,
     /// Addition.
-    IR_OP_ADD,
+    SCC_IR_OP_ADD,
     /// Subtraction.
-    IR_OP_SUB,
+    SCC_IR_OP_SUB,
     /// Multiplication.
-    IR_OP_MUL,
+    SCC_IR_OP_MUL,
     /// Division.
-    IR_OP_DIV,
+    SCC_IR_OP_DIV,
     /// Modulo.
-    IR_OP_MOD,
+    SCC_IR_OP_MOD,
     /// Bitwise AND.
-    IR_OP_AND,
+    SCC_IR_OP_AND,
     /// Bitwise OR.
-    IR_OP_OR,
+    SCC_IR_OP_OR,
     /// Bitwise XOR.
-    IR_OP_XOR,
+    SCC_IR_OP_XOR,
     /// Bitwise NOT.
-    IR_OP_NOT,
+    SCC_IR_OP_NOT,
     /// Shift left logical.
-    IR_OP_SHL,
+    SCC_IR_OP_SHL,
     /// Shift right logical.
-    IR_OP_SHR,
+    SCC_IR_OP_SHR,
     /// Shift right arithmetic.
-    IR_OP_SAR,
+    SCC_IR_OP_SAR,
 } scc_ir_op_type_t;
 
 struct scc_ir_node {
@@ -151,9 +165,17 @@ struct scc_ir_node {
             u8 uint_any[16];
         } const_uint;
         // aggregate;
-        // func_arg_ref;
-        // block_arg_ref;
-        // global_alloc;
+        struct {
+            usize idx;
+        } arg_ref;
+        struct {
+            scc_ir_node_ref_vec_t elements;
+        } global_alloc;
+        struct {
+            scc_ir_node_ref_t operand;
+            scc_ir_type_ref_t target_type; // 目标类型
+            enum { CONV_SEXT, CONV_ZEXT, CONV_TRUNC } conv_type;
+        } conv;
         struct {
             scc_ir_node_ref_t target;
         } load;

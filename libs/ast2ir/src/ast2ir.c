@@ -66,9 +66,11 @@ static scc_ir_type_ref_t ast_type_to_ir_type(scc_ir_builder_t *ctx,
         scc_ir_type_ref_vec_t params;
         scc_vec_init(params);
         scc_vec_foreach(ast_type->function.param_types, i) {
-            scc_ast_type_t *param_type =
+            scc_ast_decl_t *decl_param =
                 scc_vec_at(ast_type->function.param_types, i);
-            scc_ir_type_ref_t tmp_type = ast_type_to_ir_type(ctx, param_type);
+            Assert(decl_param->base.type == SCC_AST_DECL_PARAM);
+            scc_ir_type_ref_t tmp_type =
+                ast_type_to_ir_type(ctx, decl_param->param.type);
             scc_vec_push(params, tmp_type);
         }
         ir_type.data.function.params = params;
@@ -99,7 +101,8 @@ static scc_ir_node_ref_t ast_expr_to_ir(scc_ir_builder_t *ctx,
     }
 
     case SCC_AST_EXPR_INT_LITERAL: {
-        return scc_ir_ctx_get_i32_const(&ctx->ctx, expr->literal.value.i);
+        // TODO parse i32 value
+        return scc_ir_ctx_get_i32_const(&ctx->ctx, 0);
     }
 
     case SCC_AST_EXPR_BINARY: {
@@ -112,22 +115,22 @@ static scc_ir_node_ref_t ast_expr_to_ir(scc_ir_builder_t *ctx,
         scc_ir_op_type_t op;
         switch (expr->binary.op) {
             /* clang-format off */
-        case SCC_AST_OP_ADD: op = IR_OP_ADD; break;
-        case SCC_AST_OP_SUB: op = IR_OP_SUB; break;
-        case SCC_AST_OP_MUL: op = IR_OP_MUL; break;
-        case SCC_AST_OP_DIV: op = IR_OP_DIV; break;
-        case SCC_AST_OP_MOD: op = IR_OP_MOD; break;
-        case SCC_AST_OP_LOGICAL_AND: op = IR_OP_AND; break;
-        case SCC_AST_OP_LOGICAL_OR:  op = IR_OP_OR;  break;
-        case SCC_AST_OP_BITWISE_XOR: op = IR_OP_XOR; break;
-        case SCC_AST_OP_LEFT_SHIFT:  op = IR_OP_SHL; break;
-        case SCC_AST_OP_RIGHT_SHIFT: op = IR_OP_SHR; break;
-        case SCC_AST_OP_EQUAL:       op = IR_OP_EQ;  break;
-        case SCC_AST_OP_NOT_EQUAL:   op = IR_OP_NEQ; break;
-        case SCC_AST_OP_LESS:        op = IR_OP_LT;  break;
-        case SCC_AST_OP_LESS_EQUAL:  op = IR_OP_LE;  break;
-        case SCC_AST_OP_GREATER:     op = IR_OP_GT;  break;
-        case SCC_AST_OP_GREATER_EQUAL: op = IR_OP_GE;  break;
+        case SCC_AST_OP_ADD: op = SCC_IR_OP_ADD; break;
+        case SCC_AST_OP_SUB: op = SCC_IR_OP_SUB; break;
+        case SCC_AST_OP_MUL: op = SCC_IR_OP_MUL; break;
+        case SCC_AST_OP_DIV: op = SCC_IR_OP_DIV; break;
+        case SCC_AST_OP_MOD: op = SCC_IR_OP_MOD; break;
+        case SCC_AST_OP_LOGICAL_AND: op = SCC_IR_OP_AND; break;
+        case SCC_AST_OP_LOGICAL_OR:  op = SCC_IR_OP_OR;  break;
+        case SCC_AST_OP_BITWISE_XOR: op = SCC_IR_OP_XOR; break;
+        case SCC_AST_OP_LEFT_SHIFT:  op = SCC_IR_OP_SHL; break;
+        case SCC_AST_OP_RIGHT_SHIFT: op = SCC_IR_OP_SHR; break;
+        case SCC_AST_OP_EQUAL:       op = SCC_IR_OP_EQ;  break;
+        case SCC_AST_OP_NOT_EQUAL:   op = SCC_IR_OP_NEQ; break;
+        case SCC_AST_OP_LESS:        op = SCC_IR_OP_LT;  break;
+        case SCC_AST_OP_LESS_EQUAL:  op = SCC_IR_OP_LE;  break;
+        case SCC_AST_OP_GREATER:     op = SCC_IR_OP_GT;  break;
+        case SCC_AST_OP_GREATER_EQUAL: op = SCC_IR_OP_GE;  break;
         case SCC_AST_OP_ASSIGN: {
             // 赋值表达式：存储右值到左值位置
             return scc_ir_builder_store(ctx, lhs, rhs);
@@ -138,7 +141,7 @@ static scc_ir_node_ref_t ast_expr_to_ir(scc_ir_builder_t *ctx,
             /* clang-format on */
         default:
             LOG_WARN("Unsupported binary operator: %d", expr->binary.op);
-            op = IR_OP_ADD; // 默认
+            op = SCC_IR_OP_ADD; // 默认
         }
 
         // 创建操作节点
@@ -151,20 +154,21 @@ static scc_ir_node_ref_t ast_expr_to_ir(scc_ir_builder_t *ctx,
 
         // 映射一元操作符
         switch (expr->unary.op) {
-        case SCC_TOK_SUB:
+        case SCC_AST_OP_SUB:
             // 负号
             // 实现为0 - operand
-            return scc_ir_builder_binop(ctx, IR_OP_SUB,
+            return scc_ir_builder_binop(ctx, SCC_IR_OP_SUB,
                                         scc_ir_ctx_get_builtin_zero(&ctx->ctx),
                                         operand);
-        case SCC_TOK_BIT_NOT:
+        case SCC_AST_OP_BITWISE_NOT:
             // 按位取反
-            return scc_ir_builder_binop(ctx, IR_OP_NOT, operand, 0);
-        case SCC_TOK_NOT:
+            return scc_ir_builder_binop(ctx, SCC_IR_OP_NOT, operand, 0);
+        case SCC_AST_OP_LOGICAL_NOT:
             // 逻辑非
             // 实现为与0比较
-            return scc_ir_builder_binop(
-                ctx, IR_OP_EQ, scc_ir_ctx_get_builtin_zero(&ctx->ctx), operand);
+            return scc_ir_builder_binop(ctx, SCC_IR_OP_EQ,
+                                        scc_ir_ctx_get_builtin_zero(&ctx->ctx),
+                                        operand);
         default:
             LOG_WARN("Unsupported unary operator: %d", expr->unary.op);
             return 0;
@@ -450,9 +454,9 @@ static void ast_stmt_to_ir(scc_ir_builder_t *ctx, scc_ast_stmt_t *stmt) {
         //     ast_stmt_to_ir(ctx, stmt->for_stmt.body);
 
         //     // 执行迭代表达式（如果存在）
-        //     if (stmt->for_stmt.iter) {
+        //     if (stmt->for_stmt.incr) {
         //         scc_ir_node_t dummy_node;
-        //         ast_expr_to_ir(ctx, stmt->for_stmt.iter, &dummy_node);
+        //         ast_expr_to_ir(ctx, stmt->for_stmt.incr, &dummy_node);
         //     }
 
         //     // 跳转回条件块
@@ -497,7 +501,7 @@ static void ast_decl_to_ir(scc_ir_builder_t *ctx, scc_ast_decl_t *decl) {
 
         // 创建分配节点
         scc_ir_node_ref_t alloc_val_node =
-            scc_ir_builder_alloca(ctx, ir_type, decl->var.name);
+            scc_ir_builder_alloca(ctx, ir_type, decl->name);
 
         // 如果有初始化表达式
         if (!decl->var.init) {
@@ -518,7 +522,7 @@ static void ast_decl_to_ir(scc_ir_builder_t *ctx, scc_ast_decl_t *decl) {
     case SCC_AST_DECL_FUNC: {
         // TODO params name
         scc_ir_type_ref_t func_type = ast_type_to_ir_type(ctx, decl->func.type);
-        scc_ir_builder_begin_func(ctx, decl->func.name, func_type, null);
+        scc_ir_builder_begin_func(ctx, decl->name, func_type, null);
         // 处理函数体（如果有）
         if (decl->func.body) {
             scc_ir_builder_begin_bblock(ctx, "entry");
@@ -535,17 +539,21 @@ static void ast_decl_to_ir(scc_ir_builder_t *ctx, scc_ast_decl_t *decl) {
     }
 }
 
-// 主转换函数：将AST翻译单元转换为IR程序
-void scc_ast2ir(scc_ast_translation_unit_t *tu, scc_ir_builder_t *builder) {
+/**
+ * @brief 将AST的翻译单元转换为IR
+ * @warning 需要初始化builder且保证tu合法
+ *
+ * @param builder
+ * @param tu
+ */
+void scc_ast2ir_translation_unit(scc_ir_builder_t *builder,
+                                 scc_ast_translation_unit_t *tu,
+                                 const scc_type_abi_t *abi) {
     if (tu == null || builder == null) {
         LOG_ERROR("Invalid argument");
         return;
     }
 
-    // 初始化上下文
-    scc_ir_builder_init(builder);
-
-    // 转换所有声明
     scc_vec_foreach(tu->declarations, i) {
         scc_ast_decl_t *decl = scc_vec_at(tu->declarations, i);
         ast_decl_to_ir(builder, decl);

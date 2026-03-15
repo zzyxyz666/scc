@@ -4,6 +4,9 @@ version = "0.1.0"
 authors = []
 description = ""
 
-# dependencies = []
+dependencies = [
+    { name = "scc_ast", path = "../ast" },
+    { name = "scc_ir", path = "../ir" },
+]
 # features = {}
 # default_features = []

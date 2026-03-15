@@ -22,7 +22,11 @@ static u32 hash_type(const scc_ir_type_t *key) {
 
     switch (key->tag) {
     case SCC_IR_TYPE_VOID:
-    case SCC_IR_TYPE_I1:
+    case SCC_IR_TYPE_U8:
+    case SCC_IR_TYPE_U16:
+    case SCC_IR_TYPE_U32:
+    case SCC_IR_TYPE_U64:
+    case SCC_IR_TYPE_U128:
     case SCC_IR_TYPE_I8:
     case SCC_IR_TYPE_I16:
     case SCC_IR_TYPE_I32:
@@ -70,7 +74,11 @@ static int cmp_type(const scc_ir_type_t *key1, const scc_ir_type_t *key2) {
 
     switch (key1->tag) {
     case SCC_IR_TYPE_VOID:
-    case SCC_IR_TYPE_I1:
+    case SCC_IR_TYPE_U8:
+    case SCC_IR_TYPE_U16:
+    case SCC_IR_TYPE_U32:
+    case SCC_IR_TYPE_U64:
+    case SCC_IR_TYPE_U128:
     case SCC_IR_TYPE_I8:
     case SCC_IR_TYPE_I16:
     case SCC_IR_TYPE_I32:

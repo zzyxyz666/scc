@@ -9,9 +9,10 @@
 #define __SCC_CORE_VEC_H__
 
 #ifndef __SCC_CORE_VEC_USE_STD__
+#include "scc_core_log.h"
+
 #include "scc_core_impl.h"
 #include "scc_core_type.h"
-
 #define __scc_vec_realloc scc_realloc
 #define __scc_vec_free scc_free
 #else
@@ -27,7 +28,7 @@ typedef size_t usize;
 #define LOG_FATAL(...)                                                         \
     do {                                                                       \
         printf(__VA_ARGS__);                                                   \
-        exit(1);                                                               \
+        abort();                                                               \
     } while (0)
 #endif
 
