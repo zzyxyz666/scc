@@ -1,0 +1,9 @@
+[package]
+name = "scc_pe"
+version = "0.1.0"
+authors = []
+description = ""
+
+dependencies = [{ name = "scc_utils", path = "../../../runtime/scc_utils" }]
+# features = {}
+# default_features = []

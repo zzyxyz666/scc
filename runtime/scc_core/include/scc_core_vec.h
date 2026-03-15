@@ -150,6 +150,8 @@ typedef size_t usize;
         (vec).size = (vec).cap = 0;                                            \
     } while (0)
 
+#define scc_vec_unsafe_get_data(vec) (vec).data
+
 #define scc_vec_unsafe_from_array(vec, array)                                  \
     do {                                                                       \
         (vec).size = sizeof(array) / sizeof((array)[0]);                       \
