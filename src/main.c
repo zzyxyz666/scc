@@ -288,7 +288,7 @@ int main(int argc, const char **argv, const char **envp) {
     if (config.emit_pp) {
         scc_lexer_tok_ring_t *tok_ring =
             scc_pproc_to_ring(&pproc, 8, true, true);
-        if (config.output_file == null) {
+        if (fp == null) {
             print_ring(tok_ring, config.verbose);
         } else {
             print_file(tok_ring, fp);
@@ -356,6 +356,11 @@ sstream_drop:
         return 0;
     }
 
-    scc_printf("output exe at %s\n", config.output_file);
+    if (fp == null) {
+        scc_printf("output exe at %s\n", config.output_file);
+    } else {
+        scc_printf("output exe at %s\n", config.output_file);
+    }
+
     return 0;
 }

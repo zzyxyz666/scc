@@ -1,0 +1,8 @@
+[package]
+name = "scc_format"
+version = "0.1.0"
+
+dependencies = [
+    { name = "scc_core", path = "../../runtime/scc_core" },
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
+]
