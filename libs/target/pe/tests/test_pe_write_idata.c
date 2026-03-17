@@ -24,19 +24,14 @@ int main() {
     scc_pe_builder_t builder = {0};
     scc_pe_builder_init(&builder, true, 4096, 512);
     scc_pe_reserve_header(&builder, 3);
-    scc_pe_section_range code_range = scc_pe_reserve_section_header(
-        &builder, (BYTE *)".text\0\0",
-        IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE,
-        sizeof(code), sizeof(code));
+    scc_pe_section_range code_range =
+        scc_pe_reserve_text_section_header(&builder, sizeof(code));
 
-    scc_pe_section_range data_range = scc_pe_reserve_section_header(
-        &builder, (BYTE *)".data\0\0",
-        IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ |
-            IMAGE_SCN_MEM_WRITE,
-        sizeof(data), sizeof(data));
+    scc_pe_section_range data_range =
+        scc_pe_reserve_data_section_header(&builder, sizeof(data));
 
-    scc_winpe_idata_builder_t idata_builder;
-    scc_winpe_idata_lib_vec_t idata_libs;
+    scc_pe_idata_builder_t idata_builder;
+    scc_pe_idata_lib_vec_t idata_libs;
     scc_vec_init(idata_libs);
     scc_winpe_idata_lib_t ucrtbase;
     ucrtbase.name = "ucrtbase.dll";
@@ -45,14 +40,8 @@ int main() {
     scc_vec_push(idata_libs, ucrtbase);
     scc_pe_idata_builder_init(&idata_builder, &idata_libs);
     u32 idata_size = scc_pe_reserve_idata(&idata_builder);
-    scc_pe_section_range idata_range = scc_pe_reserve_section_header(
-        &builder, (BYTE *)".idata\0",
-        IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ |
-            IMAGE_SCN_MEM_WRITE,
-        idata_size, idata_size);
-    scc_vec_at(builder.image_data_directory_vec, IMAGE_DIRECTORY_ENTRY_IMPORT) =
-        (IMAGE_DATA_DIRECTORY){.VirtualAddress = idata_range.virual_address,
-                               .Size = idata_range.virual_size};
+    scc_pe_section_range idata_range =
+        scc_pe_reserve_idata_section_header(&builder, idata_size);
     scc_pe_buffer_t idata_buffer =
         scc_pe_construct_idata(&idata_builder, &idata_range);
 
@@ -97,5 +86,5 @@ int main() {
     scc_pe_write_section(&builder, &idata_range,
                          scc_vec_unsafe_get_data(idata_buffer),
                          scc_vec_size(idata_buffer));
-    scc_pe_dump_to_file(&builder, "hello_world.exe");
+    scc_pe_dump_to_file(&builder, __FILE__ "/../pe_write_idata.exe");
 }

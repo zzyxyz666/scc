@@ -182,7 +182,9 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
         init = scc_parse_assignment_expression(parser);
         return init;
     }
-    scc_parser_next_consume(parser, null);
+    scc_parser_next_consume(parser, &tok);
+    scc_pos_t pos = tok.loc;
+    scc_lexer_tok_drop(&tok);
 
     init = scc_malloc(sizeof(scc_ast_expr_t));
     Assert(init != null);
@@ -202,8 +204,8 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
                 scc_parser_next_consume(parser, &tok);
                 lhs = scc_malloc(sizeof(scc_ast_expr_t));
                 Assert(lhs != null);
-                scc_ast_expr_member_init(lhs, ptr,
-                                         scc_cstring_as_cstr(&tok.lexeme));
+                scc_ast_expr_member_init(
+                    lhs, ptr, scc_cstring_as_cstr(&tok.lexeme), tok.loc);
                 if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
                     ptr = lhs;
                     continue;
@@ -230,7 +232,7 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
             }
             lhs = scc_malloc(sizeof(scc_ast_expr_t));
             Assert(lhs != null);
-            scc_ast_expr_array_subscript_init(lhs, ptr, idx);
+            scc_ast_expr_array_subscript_init(lhs, ptr, idx, tok_ptr->loc);
             if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
                 ptr = lhs;
                 continue;
@@ -253,7 +255,7 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
             scc_vec_push(rhs_exprs, expr);
         }
     }
-    scc_ast_expr_compound_init(init, base, &lhs_exprs, &rhs_exprs);
+    scc_ast_expr_compound_init(init, base, &lhs_exprs, &rhs_exprs, pos);
     return init;
 }
 
@@ -283,10 +285,14 @@ CONTINUE:
         scc_parser_next_consume(parser, null);
         // TODO maybe memory leak
         scc_ast_expr_t *lvalue = scc_malloc(sizeof(scc_ast_expr_t));
-        scc_ast_expr_lvalue_init(lvalue, decl->var.type);
+        scc_ast_expr_lvalue_init(lvalue, decl->var.type, decl->base.loc);
         decl->var.init = scc_parse_initializer(parser, lvalue);
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
+        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
+                                       scc_ast_decl_t_BEGIN, null);
         scc_ast_stmt_t *body = scc_parse_statement(parser);
+        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
+                                       scc_ast_decl_t_END, null);
         Assert(decl->base.type == SCC_AST_DECL_FUNC);
         decl->func.body = body;
         Assert(decl->func.type != null);
@@ -305,10 +311,12 @@ CONTINUE:
             if (decl_list) {
                 scc_vec_foreach(decl_list_vec, i) {
                     decl = scc_vec_at(decl_list_vec, i);
-                    scc_ast_decl_typedef_init(decl, decl->name, decl->var.type);
+                    scc_ast_decl_typedef_init(decl, decl->name, decl->var.type,
+                                              decl->base.loc);
                 }
             } else {
-                scc_ast_decl_typedef_init(decl, decl->name, decl->var.type);
+                scc_ast_decl_typedef_init(decl, decl->name, decl->var.type,
+                                          decl->base.loc);
             }
         }
         if (decl_list != null) {
@@ -316,7 +324,9 @@ CONTINUE:
                 decl = scc_vec_at(decl_list_vec, i);
                 scc_parse_decl_sema(parser, decl);
             }
-            scc_ast_decl_list_init(decl_list, &decl_list_vec);
+            // FIXME
+            scc_ast_decl_list_init(decl_list, &decl_list_vec,
+                                   scc_vec_at(decl_list_vec, 0)->base.loc);
             decl = decl_list;
         } else {
             scc_parse_decl_sema(parser, decl);

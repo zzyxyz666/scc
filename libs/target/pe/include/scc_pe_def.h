@@ -15,6 +15,9 @@
  *
  * @bug 可以有更好的方式解决这个问题
  */
+#ifdef DUMMYUNIONNAME
+#undef DUMMYUNIONNAME
+#endif
 #define DUMMYUNIONNAME DUMMYUNIONNAME
 
 // 基本类型定义

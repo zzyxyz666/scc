@@ -347,10 +347,9 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
         (void)scc_vec_pop(ctx->stack);
 
         scc_vec_push(ctx->stack, true);
-        if (scc_vec_size(type->function.param_types) != 0) {
-            scc_vec_foreach(type->function.param_types, i) {
-                scc_ast_decl_t *param =
-                    scc_vec_at(type->function.param_types, i);
+        if (scc_vec_size(type->function.params) != 0) {
+            scc_vec_foreach(type->function.params, i) {
+                scc_ast_decl_t *param = scc_vec_at(type->function.params, i);
                 if (param->name) {
                     // FIXME param name
                 }

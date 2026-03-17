@@ -69,6 +69,66 @@ scc_pe_section_range scc_pe_reserve_section_header(scc_pe_builder_t *builder,
                                                    u32 virtual_size,
                                                    u32 data_size);
 
+static inline scc_pe_section_range
+scc_pe_reserve_text_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    return scc_pe_reserve_section_header(
+        builder, (BYTE *)".text\0\0",
+        IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_READ,
+        data_size, data_size);
+}
+
+static inline scc_pe_section_range
+scc_pe_reserve_data_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    return scc_pe_reserve_section_header(builder, (BYTE *)".data\0\0",
+                                         IMAGE_SCN_CNT_INITIALIZED_DATA |
+                                             IMAGE_SCN_MEM_READ |
+                                             IMAGE_SCN_MEM_WRITE,
+                                         data_size, data_size);
+}
+
+static inline scc_pe_section_range
+scc_pe_reserve_rdata_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    return scc_pe_reserve_section_header(builder, (BYTE *)".rdata\0",
+                                         IMAGE_SCN_CNT_INITIALIZED_DATA |
+                                             IMAGE_SCN_MEM_READ,
+                                         data_size, data_size);
+}
+
+static inline scc_pe_section_range
+scc_pe_reserve_bss_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    return scc_pe_reserve_section_header(builder, (BYTE *)".bss\0\0\0",
+                                         IMAGE_SCN_CNT_UNINITIALIZED_DATA |
+                                             IMAGE_SCN_MEM_READ |
+                                             IMAGE_SCN_MEM_WRITE,
+                                         data_size, 0);
+}
+
+static inline scc_pe_section_range
+scc_pe_reserve_idata_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    scc_pe_section_range range = scc_pe_reserve_section_header(
+        builder, (BYTE *)".idata\0",
+        IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ |
+            IMAGE_SCN_MEM_WRITE,
+        data_size, data_size);
+    scc_vec_at(builder->image_data_directory_vec,
+               IMAGE_DIRECTORY_ENTRY_IMPORT) = (IMAGE_DATA_DIRECTORY){
+        .VirtualAddress = range.virual_address, .Size = range.virual_size};
+    return range;
+}
+
+static inline scc_pe_section_range
+scc_pe_reserve_reloc_section_header(scc_pe_builder_t *builder, u32 data_size) {
+    scc_pe_section_range range = scc_pe_reserve_section_header(
+        builder, (BYTE *)".reloc\0\0",
+        IMAGE_SCN_CNT_INITIALIZED_DATA | IMAGE_SCN_MEM_READ |
+            IMAGE_SCN_MEM_DISCARDABLE,
+        data_size, data_size);
+    scc_vec_at(builder->image_data_directory_vec,
+               IMAGE_DIRECTORY_ENTRY_BASERELOC) = (IMAGE_DATA_DIRECTORY){
+        .VirtualAddress = range.virual_address, .Size = range.virual_size};
+    return range;
+}
+
 void scc_pe_write_header(scc_pe_builder_t *builder, scc_pe_config_t *config);
 
 void scc_pe_write_section(scc_pe_builder_t *builder,

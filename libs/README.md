@@ -15,6 +15,8 @@ ir 中间代码标识
 
 opt 优化器
 
+asm 汇编器
+
 mcode 机器码
 
 sccf 统一输出格式

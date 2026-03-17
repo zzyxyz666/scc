@@ -52,8 +52,8 @@ typedef enum scc_ir_type_tag {
 
 struct scc_ir_type {
     scc_ir_type_tag_t tag;
-    // int size;  // 字节大小
-    // int align; // 对齐要求
+    int size;  // 字节大小
+    int align; // 对齐要求
     union {
         struct {
             scc_ir_type_ref_t base;
@@ -85,6 +85,8 @@ struct scc_ir_func {
 typedef enum scc_ir_node_tag {
     SCC_IR_NODE_NULL,
     SCC_IR_NODE_CONST_INT,
+    SCC_IR_NODE_CONST_UINT,
+    SCC_IR_NODE_CONST_FLOAT,
     SCC_IR_NODE_CONV,          ///< 类型转换
     SCC_IR_NODE_FUNC_ARG_REF,  ///< 函数参数引用
     SCC_IR_NODE_BLOCK_ARG_REF, ///< 基本块参数引用

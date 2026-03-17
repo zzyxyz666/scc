@@ -467,7 +467,8 @@ static cbool check_type_combinations(scc_parser_t *parser,
     }
     return true;
 }
-static scc_ast_type_t *build_type_from_info(type_spec_info_t *info) {
+static scc_ast_type_t *build_type_from_info(type_spec_info_t *info,
+                                            scc_pos_t pos) {
     // 如果有用户定义类型，直接返回（注意可能需要复制或共享）
     if (info->user_type) {
         return info->user_type; // 假设 parse_struct_union_enum 已分配好节点
@@ -528,7 +529,7 @@ static scc_ast_type_t *build_type_from_info(type_spec_info_t *info) {
     }
 
     scc_ast_type_t *type = ast_type_alloc();
-    _scc_ast_type_builtin_init(type, builtin);
+    _scc_ast_type_builtin_init(type, builtin, pos);
     // 注意：限定符（const, volatile）不应在此处处理，应由上层函数负责
     return type;
 }
@@ -564,9 +565,12 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
             declarator(opt) : constant-expression
     */
     // FIXME check struct/union
-    scc_parser_next_consume(parser, null);
-    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     scc_lexer_tok_t tok;
+    scc_parser_next_consume(parser, &tok);
+    scc_pos_t pos = tok.loc;
+    scc_lexer_tok_drop(&tok);
+
+    const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     const char *name = null;
     scc_ast_decl_t *decl = null;
     scc_ast_decl_vec_t member;
@@ -614,9 +618,9 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
         decl = scc_malloc(sizeof(scc_ast_decl_t));
         Assert(decl != null);
         if (type_kind == SCC_AST_TYPE_STRUCT) {
-            scc_ast_decl_struct_init(decl, name, &member);
+            scc_ast_decl_struct_init(decl, name, &member, pos);
         } else {
-            scc_ast_decl_union_init(decl, name, &member);
+            scc_ast_decl_union_init(decl, name, &member, pos);
         }
         scc_parse_decl_sema(parser, decl);
     } else {
@@ -629,7 +633,7 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
     }
 
     scc_ast_type_t *type = ast_type_alloc();
-    _scc_ast_type_record_init(type, type_kind, name, decl);
+    _scc_ast_type_record_init(type, type_kind, name, decl, pos);
     return type;
 }
 
@@ -649,12 +653,16 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
             enumeration-constant
             enumeration-constant = constant-expression
     */
-    if (!scc_parser_consume_if(parser, SCC_TOK_ENUM)) {
+    scc_lexer_tok_t tok;
+    scc_parser_next_consume(parser, &tok);
+    scc_pos_t pos = tok.loc;
+    if (tok.type != SCC_TOK_ENUM) {
         SCC_ERROR(scc_parser_got_current_pos(parser), "Expected 'enum'");
         return null;
     }
+    scc_lexer_tok_drop(&tok);
+
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
-    scc_lexer_tok_t tok;
     const char *name = null;
     scc_ast_decl_t *decl = null;
     scc_ast_expr_vec_t member;
@@ -697,7 +705,7 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
         }
         decl = scc_malloc(sizeof(scc_ast_decl_t));
         Assert(decl != null);
-        scc_ast_decl_enum_init(decl, name, &member);
+        scc_ast_decl_enum_init(decl, name, &member, pos);
         scc_parse_decl_sema(parser, decl);
     } else {
         if (name == null) {
@@ -709,7 +717,7 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
     }
 
     scc_ast_type_t *type = ast_type_alloc();
-    scc_ast_type_enum_init(type, name, decl);
+    scc_ast_type_enum_init(type, name, decl, pos);
     return type;
 }
 
@@ -719,6 +727,10 @@ static scc_ast_type_t *parse_type_specifier(scc_parser_t *parser) {
         return null;
     const scc_lexer_tok_t *tok_ptr = null;
     tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr == null) {
+        return null;
+    }
+    scc_pos_t pos = tok_ptr->loc;
 
     switch (tok_ptr->type) {
     case SCC_TOK_STRUCT:
@@ -840,7 +852,7 @@ done:
     if (!check_type_combinations(parser, &info)) {
         return null;
     }
-    return build_type_from_info(&info);
+    return build_type_from_info(&info, pos);
 duplicate_error:
     SCC_ERROR(scc_parser_got_current_pos(parser), "Duplicate type specifier");
     return null;
@@ -858,6 +870,7 @@ static scc_ast_type_t *parse_pointer(scc_parser_t *parser,
     if (tok_ptr == null || tok_ptr->type != SCC_TOK_MUL) {
         return pointee;
     }
+    scc_pos_t pos = tok_ptr->loc;
     scc_parser_next_consume(parser, null);
 
     scc_ast_type_t *pointer = ast_type_alloc();
@@ -866,7 +879,7 @@ static scc_ast_type_t *parse_pointer(scc_parser_t *parser,
         *delay_pointee_ptr = pointer;
         pointee = pointer;
     }
-    scc_ast_type_pointer_init(pointer, pointee);
+    scc_ast_type_pointer_init(pointer, pointee, pos);
     pointer->quals = parse_type_qualifier_list(parser, pointer->quals);
 
     return parse_pointer(parser, pointer, delay_pointee_ptr);
@@ -887,6 +900,7 @@ static void parse_parameter_type_list(scc_parser_t *parser,
     */
     scc_ast_decl_t *param = null;
     scc_ast_decl_t *decl = null;
+    const scc_lexer_tok_t *tok_ptr = null;
     while (1) {
         // FIXME
         scc_ast_type_t *type = scc_parse_declaration_specifiers(parser);
@@ -904,14 +918,20 @@ static void parse_parameter_type_list(scc_parser_t *parser,
         param->base.type = SCC_AST_DECL_PARAM;
 
         scc_vec_push(*params, param);
-        if (!scc_parser_consume_if(parser, SCC_TOK_COMMA)) {
+
+        tok_ptr = scc_parser_peek(parser);
+        if (tok_ptr->type != SCC_TOK_COMMA) {
             break;
         }
-        if (scc_parser_consume_if(parser, SCC_TOK_ELLIPSIS)) {
+
+        scc_parser_next_consume(parser, null);
+        tok_ptr = scc_parser_peek(parser);
+        if (tok_ptr->type == SCC_TOK_ELLIPSIS) {
             param = scc_malloc(sizeof(scc_ast_decl_t));
             Assert(param != null);
             // FIXME
-            scc_ast_decl_param_init(param, &scc_ast_builtin_type_va_list, null);
+            scc_ast_decl_param_init(param, &scc_ast_builtin_type_va_list, null,
+                                    tok_ptr->loc);
             scc_vec_push(*params, param);
             break;
         }
@@ -1041,7 +1061,8 @@ parse_direct_declarator(scc_parser_t *parser, scc_ast_type_t *base,
             scc_ast_decl_vec_t params;
             parse_function_parameters(parser, &params);
             ret = ast_type_alloc();
-            scc_ast_type_function_init(ret, base, &params);
+            // FIXME
+            scc_ast_type_function_init(ret, base, &params, base->base.loc);
             return parse_direct_declarator(parser, ret, delay_pointee_ptr,
                                            tok_ident);
         } else {
@@ -1063,7 +1084,8 @@ parse_direct_declarator(scc_parser_t *parser, scc_ast_type_t *base,
         scc_ast_type_t *ret = ast_type_alloc();
         base =
             parse_direct_declarator(parser, base, delay_pointee_ptr, tok_ident);
-        scc_ast_type_array_init(ret, base, size);
+        // FIXME
+        scc_ast_type_array_init(ret, base, size, base->base.loc);
         return ret;
     } else {
         return base;
@@ -1112,7 +1134,8 @@ parse_direct_abstract_declarator(scc_parser_t *parser, scc_ast_type_t *base,
             scc_ast_decl_vec_t params;
             parse_function_parameters(parser, &params);
             ret = ast_type_alloc();
-            scc_ast_type_function_init(ret, base, &params);
+            // FIXME
+            scc_ast_type_function_init(ret, base, &params, base->base.loc);
             return parse_direct_abstract_declarator(parser, ret,
                                                     delay_pointee_ptr);
         } else {
@@ -1133,7 +1156,8 @@ parse_direct_abstract_declarator(scc_parser_t *parser, scc_ast_type_t *base,
         scc_ast_type_t *ret = ast_type_alloc();
         base =
             parse_direct_abstract_declarator(parser, base, delay_pointee_ptr);
-        scc_ast_type_array_init(ret, base, size);
+        // FIXME
+        scc_ast_type_array_init(ret, base, size, base->base.loc);
         return ret;
     } else {
         return base;
@@ -1157,7 +1181,7 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
                            : null;
 
     if (decl_type->base.type == SCC_AST_TYPE_FUNCTION) {
-        scc_ast_decl_func_init(decl, decl_type, name, null);
+        scc_ast_decl_func_init(decl, decl_type, name, null, decl_name_tok.loc);
         // TODO using sema to change it
         if (type->quals.is_inline) {
             decl_type->quals.is_inline = true;
@@ -1165,7 +1189,8 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
             type->quals.is_inline = false;
         }
     } else {
-        scc_ast_decl_unsafe_val_init(decl, decl_type, name, null);
+        scc_ast_decl_unsafe_val_init(decl, decl_type, name, null,
+                                     decl_name_tok.loc);
     }
 
     if (decl_name_tok.type != SCC_TOK_IDENT) {
@@ -1175,10 +1200,11 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
                 decl = scc_malloc(sizeof(scc_ast_decl_t));
                 Assert(decl != null);
                 if (decl_type->base.type == SCC_AST_TYPE_STRUCT) {
-                    scc_ast_decl_struct_init(decl, decl_type->record.name,
-                                             null);
+                    scc_ast_decl_struct_init(decl, decl_type->record.name, null,
+                                             decl_type->base.loc);
                 } else {
-                    scc_ast_decl_union_init(decl, decl_type->record.name, null);
+                    scc_ast_decl_union_init(decl, decl_type->record.name, null,
+                                            decl_type->base.loc);
                 }
             } else {
                 decl = decl_type->record.decl;
@@ -1188,14 +1214,16 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
             if (decl_type->enumeration.decl == null) {
                 decl = scc_malloc(sizeof(scc_ast_decl_t));
                 Assert(decl != null);
-                scc_ast_decl_enum_init(decl, type->enumeration.name, null);
+                scc_ast_decl_enum_init(decl, type->enumeration.name, null,
+                                       decl_type->base.loc);
             } else {
                 decl = type->enumeration.decl;
                 scc_free(decl_type); // FIXME
             }
         } else {
             decl = scc_malloc(sizeof(scc_ast_decl_t));
-            scc_ast_decl_unsafe_val_init(decl, type, null, null);
+            scc_ast_decl_unsafe_val_init(decl, type, null, null,
+                                         decl_type->base.loc);
         }
     }
     return decl;

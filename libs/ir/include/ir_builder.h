@@ -57,6 +57,15 @@ void scc_ir_builder_end_func(scc_ir_builder_t *builder);
 scc_ir_func_ref_t scc_ir_builder_current_func(scc_ir_builder_t *builder);
 
 /**
+ * @brief 创建一个新的基本块，并自动添加到当前函数中，但不改变当前块。
+ * @param builder IR构建器
+ * @param label   基本块标签（可为 NULL，自动生成）
+ * @return 新基本块的引用
+ */
+scc_ir_bblock_ref_t scc_ir_builder_bblock(scc_ir_builder_t *builder,
+                                          const char *label);
+
+/**
  * @brief 开始构建新的基本块
  * @param label 基本块标签（可为NULL，自动生成）
  * @return 基本块引用

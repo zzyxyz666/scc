@@ -13,9 +13,9 @@ image_import_descriptor_init(u32 import_lookup_table_rva, u32 name_rva,
     return iid;
 };
 
-static void scc_winpe_hnt_builder_push(scc_winpe_hnt_builder_t *builder,
+static void scc_winpe_hnt_builder_push(scc_pe_hnt_builder_t *builder,
                                        const char *name, u16 hint);
-static void scc_winpe_hnt_builder_init(scc_winpe_hnt_builder_t *builder) {
+static void scc_winpe_hnt_builder_init(scc_pe_hnt_builder_t *builder) {
     scc_vec_init(builder->data);
     builder->section_offset = 0;
     scc_hashtable_init(&builder->str_map,
@@ -23,7 +23,7 @@ static void scc_winpe_hnt_builder_init(scc_winpe_hnt_builder_t *builder) {
                        (scc_hashtable_equal_func_t)scc_strcmp);
 }
 
-static void scc_winpe_hnt_builder_push(scc_winpe_hnt_builder_t *builder,
+static void scc_winpe_hnt_builder_push(scc_pe_hnt_builder_t *builder,
                                        const char *name, u16 hint) {
     ///< 可选哈希表去重
     if (scc_hashtable_get(&builder->str_map, name)) {
@@ -49,13 +49,13 @@ static void scc_winpe_hnt_builder_push(scc_winpe_hnt_builder_t *builder,
     Assert(scc_vec_size(builder->data) % 2 == 0);
 }
 
-static u64 scc_winpe_hnt_get_offset(scc_winpe_hnt_builder_t *builder,
+static u64 scc_winpe_hnt_get_offset(scc_pe_hnt_builder_t *builder,
                                     const char *name) {
     return (u64)scc_hashtable_get(&builder->str_map, name);
 }
 
-void scc_pe_idata_builder_init(scc_winpe_idata_builder_t *builder,
-                               scc_winpe_idata_lib_vec_t *idata_libs) {
+void scc_pe_idata_builder_init(scc_pe_idata_builder_t *builder,
+                               scc_pe_idata_lib_vec_t *idata_libs) {
     scc_vec_init(builder->buffer);
     builder->idata_libs = *idata_libs;
 
@@ -66,7 +66,7 @@ void scc_pe_idata_builder_init(scc_winpe_idata_builder_t *builder,
                        (scc_hashtable_equal_func_t)scc_strcmp);
 }
 
-u32 scc_pe_reserve_idata(scc_winpe_idata_builder_t *builder) {
+u32 scc_pe_reserve_idata(scc_pe_idata_builder_t *builder) {
     u32 idata_size = (scc_vec_size(builder->idata_libs) + 1) *
                      sizeof(IMAGE_IMPORT_DESCRIPTOR);
 
@@ -89,7 +89,7 @@ u32 scc_pe_reserve_idata(scc_winpe_idata_builder_t *builder) {
     return idata_size;
 }
 
-scc_pe_buffer_t scc_pe_construct_idata(scc_winpe_idata_builder_t *builder,
+scc_pe_buffer_t scc_pe_construct_idata(scc_pe_idata_builder_t *builder,
                                        scc_pe_section_range *idata_range) {
     u32 idata_rva = idata_range->virual_address;
     u32 hnt_offset = builder->hnt_builder.section_offset;

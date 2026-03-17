@@ -87,6 +87,20 @@ static inline void scc_parse_decl_sema(scc_parser_t *parser,
                                    decl);
 }
 
+static inline void scc_parse_expr_sema(scc_parser_t *parser,
+                                       scc_ast_expr_t *expr) {
+    parser->sema_callbacks.on_expr(parser->sema_callbacks.context,
+                                   expr ? expr->base.type : SCC_AST_UNKNOWN,
+                                   expr);
+}
+
+static inline void scc_parse_stmt_sema(scc_parser_t *parser,
+                                       scc_ast_stmt_t *stmt) {
+    parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
+                                   stmt ? stmt->base.type : SCC_AST_UNKNOWN,
+                                   stmt);
+}
+
 static inline void scc_parse_type_sema(scc_parser_t *parser,
                                        scc_ast_type_t *type) {
     parser->sema_callbacks.on_type(parser->sema_callbacks.context,
