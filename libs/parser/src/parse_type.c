@@ -529,7 +529,7 @@ static scc_ast_type_t *build_type_from_info(type_spec_info_t *info,
     }
 
     scc_ast_type_t *type = ast_type_alloc();
-    _scc_ast_type_builtin_init(type, builtin, pos);
+    scc_ast_type_builtin_init(type, builtin, pos);
     // 注意：限定符（const, volatile）不应在此处处理，应由上层函数负责
     return type;
 }
@@ -930,8 +930,12 @@ static void parse_parameter_type_list(scc_parser_t *parser,
             param = scc_malloc(sizeof(scc_ast_decl_t));
             Assert(param != null);
             // FIXME
-            scc_ast_decl_param_init(param, &scc_ast_builtin_type_va_list, null,
-                                    tok_ptr->loc);
+            type = scc_malloc(sizeof(scc_ast_type_t));
+            Assert(type != null);
+            scc_ast_type_builtin_init(type, SCC_AST_BUILTIN_TYPE_VA_LIST,
+                                      tok_ptr->loc);
+            scc_ast_decl_param_init(param, type, null, tok_ptr->loc);
+            scc_parser_next_consume(parser, null);
             scc_vec_push(*params, param);
             break;
         }

@@ -1,7 +1,6 @@
 #ifndef __SCC_AST_H__
 #define __SCC_AST_H__
 
-#include "ast_builtin.h"
 #include "ast_def.h"
 #include "ast_dump.h"
 
@@ -508,9 +507,9 @@ static inline void scc_ast_expr_lvalue_init(scc_ast_expr_t *expr,
 }
 
 // have defined builtin type
-static inline void _scc_ast_type_builtin_init(scc_ast_type_t *type,
-                                              scc_ast_builtin_type_t builtin,
-                                              scc_pos_t loc) {
+static inline void scc_ast_type_builtin_init(scc_ast_type_t *type,
+                                             scc_ast_builtin_type_t builtin,
+                                             scc_pos_t loc) {
     Assert(type != null);
     type->base.loc = loc;
     type->base.type = SCC_AST_TYPE_BUILTIN;

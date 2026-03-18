@@ -21,7 +21,7 @@ static const char *get_node_type_str(scc_ir_node_tag_t tag) {
         [SCC_IR_NODE_RET] = "Return",
     };
 
-    if (tag >= 0 && tag < sizeof(node_types) / sizeof(node_types[0]) &&
+    if (tag >= 0 && (usize)tag < sizeof(node_types) / sizeof(node_types[0]) &&
         node_types[tag] != NULL) {
         return node_types[tag];
     }
@@ -39,11 +39,12 @@ static const char *get_op_str(scc_ir_op_type_t op) {
         [SCC_IR_OP_DIV] = "/",       [SCC_IR_OP_MOD] = "%",
         [SCC_IR_OP_AND] = "&",       [SCC_IR_OP_OR] = "|",
         [SCC_IR_OP_XOR] = "^",       [SCC_IR_OP_NOT] = "~",
-        [SCC_IR_OP_SHL] = "<<",          [SCC_IR_OP_SHR] = ">>",
+        [SCC_IR_OP_SHL] = "<<",      [SCC_IR_OP_SHR] = ">>",
         [SCC_IR_OP_SAR] = ">>a", // Arithmetic shift right
     };
 
-    if (op >= 0 && op < sizeof(ops) / sizeof(ops[0]) && ops[op] != NULL) {
+    if (op >= 0 && (usize)op < sizeof(ops) / sizeof(ops[0]) &&
+        ops[op] != NULL) {
         return ops[op];
     }
     return "<unknown_op>";
@@ -64,7 +65,7 @@ static const char *get_type_tag_str(scc_ir_type_tag_t tag) {
         [SCC_IR_TYPE_STRUCT] = "struct", [SCC_IR_TYPE_VECTOR] = "vector",
     };
 
-    if (tag >= 0 && tag < sizeof(type_tags) / sizeof(type_tags[0]) &&
+    if (tag >= 0 && (usize)tag < sizeof(type_tags) / sizeof(type_tags[0]) &&
         type_tags[tag] != NULL) {
         return type_tags[tag];
     }

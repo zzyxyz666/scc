@@ -117,12 +117,13 @@ void scc_sema_init(scc_sema_callbacks_t *callbacks) {
     callbacks->got_type = got_type_callback;
 
     scc_sema_symtab_init(sema_symtab);
+
+    // FIXME memory leak
+    scc_ast_type_t *type = scc_malloc(sizeof(scc_ast_type_t));
+    scc_ast_type_builtin_init(type, SCC_AST_BUILTIN_TYPE_VA_LIST,
+                              scc_pos_create());
     scc_sema_symtab_add_symbol(sema_symtab, "__scc_builtin_va_list",
-                               &scc_ast_builtin_type_va_list.base);
-    scc_sema_symtab_add_symbol(sema_symtab, "__scc_builtin_size_t",
-                               &scc_ast_builtin_type_long_long.base);
-    scc_sema_symtab_add_symbol(sema_symtab, "__scc_builtin_ptrdiff_t",
-                               &scc_ast_builtin_type_long_long.base);
+                               &type->base);
 }
 
 void scc_sema_drop(scc_sema_callbacks_t *callbacks) {}

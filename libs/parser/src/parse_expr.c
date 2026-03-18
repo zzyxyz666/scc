@@ -427,8 +427,8 @@ static scc_ast_expr_t *parse_conditional_expression(scc_parser_t *parser) {
         return null;
 
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
-    scc_pos_t pos = tok_ptr->loc;
     if (tok_ptr && tok_ptr->type == SCC_TOK_COND) {
+        scc_pos_t pos = tok_ptr->loc;
         // 消耗 '?'
         scc_lexer_tok_t q_tok;
         if (!scc_parser_next_consume(parser, &q_tok))
@@ -867,6 +867,9 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
         if (tok_ptr == null || tok_ptr->type != SCC_TOK_COMMA) {
             break;
         }
+        scc_pos_t pos = tok_ptr->loc;
+        scc_parser_next_consume(parser, null);
+
         scc_ast_expr_t *right = scc_parse_assignment_expression(parser);
         if (!right) {
             parser_sync(parser);
@@ -874,8 +877,7 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
         }
         scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_binary_init(expr, SCC_AST_OP_COMMA, left, right,
-                                 tok_ptr->loc);
+        scc_ast_expr_binary_init(expr, SCC_AST_OP_COMMA, left, right, pos);
         left = expr;
     }
     return left;
