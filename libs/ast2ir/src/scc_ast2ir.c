@@ -92,7 +92,8 @@ scc_ir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
  * @param expr
  * @return scc_ir_node_ref_t
  */
-scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
+scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
+                                  cbool is_lvalue) {
     if (ctx == null || expr == null) {
         LOG_ERROR("args is null");
         return 0;
@@ -101,8 +102,27 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
     switch (expr->base.type) {
     case SCC_AST_EXPR_BINARY: {
         scc_ir_node_ref_t lhs, rhs;
-        lhs = scc_ast2ir_expr(ctx, expr->binary.lhs);
-        rhs = scc_ast2ir_expr(ctx, expr->binary.rhs);
+        cbool is_assign = false;
+        switch (expr->binary.op) {
+        case SCC_AST_OP_ASSIGN:        // =
+        case SCC_AST_OP_ASSIGN_ADD:    // +=
+        case SCC_AST_OP_ASSIGN_SUB:    // -=
+        case SCC_AST_OP_ASSIGN_MUL:    // *=
+        case SCC_AST_OP_ASSIGN_DIV:    // /=
+        case SCC_AST_OP_ASSIGN_MOD:    // %=
+        case SCC_AST_OP_ASSIGN_AND:    // &=
+        case SCC_AST_OP_ASSIGN_XOR:    // ^=
+        case SCC_AST_OP_ASSIGN_OR:     // |=
+        case SCC_AST_OP_ASSIGN_LSHIFT: // <<=
+        case SCC_AST_OP_ASSIGN_RSHIFT: // >>=
+            is_assign = true;
+            break;
+        default:
+            is_assign = false;
+            break;
+        }
+        lhs = scc_ast2ir_expr(ctx, expr->binary.lhs, is_assign);
+        rhs = scc_ast2ir_expr(ctx, expr->binary.rhs, false);
 
         // 映射操作符
         scc_ir_op_type_t op;
@@ -124,17 +144,6 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
         case SCC_AST_OP_LESS_EQUAL:  op = SCC_IR_OP_LE;  break;
         case SCC_AST_OP_GREATER:     op = SCC_IR_OP_GT;  break;
         case SCC_AST_OP_GREATER_EQUAL: op = SCC_IR_OP_GE;  break;
-        // SCC_AST_OP_ASSIGN,        // =
-        // SCC_AST_OP_ASSIGN_ADD,    // +=
-        // SCC_AST_OP_ASSIGN_SUB,    // -=
-        // SCC_AST_OP_ASSIGN_MUL,    // *=
-        // SCC_AST_OP_ASSIGN_DIV,    // /=
-        // SCC_AST_OP_ASSIGN_MOD,    // %=
-        // SCC_AST_OP_ASSIGN_AND,    // &=
-        // SCC_AST_OP_ASSIGN_XOR,    // ^=
-        // SCC_AST_OP_ASSIGN_OR,     // |=
-        // SCC_AST_OP_ASSIGN_LSHIFT, // <<=
-        // SCC_AST_OP_ASSIGN_RSHIFT, // >>=
         case SCC_AST_OP_ASSIGN: {
             return scc_ir_builder_store(&ctx->builder, lhs, rhs);
         }
@@ -194,7 +203,8 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
     }
 
     case SCC_AST_EXPR_UNARY: {
-        scc_ir_node_ref_t operand = scc_ast2ir_expr(ctx, expr->unary.operand);
+        scc_ir_node_ref_t operand =
+            scc_ast2ir_expr(ctx, expr->unary.operand, is_lvalue);
 
         // 映射一元操作符
         switch (expr->unary.op) {
@@ -235,7 +245,7 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
             scc_vec_foreach(expr->call.args, i) {
                 scc_ast_expr_t *arg_expr = scc_vec_at(expr->call.args, i);
                 scc_ir_node_ref_t arg_node;
-                arg_node = scc_ast2ir_expr(ctx, arg_expr);
+                arg_node = scc_ast2ir_expr(ctx, arg_expr, false);
                 scc_vec_push(args, arg_node);
             }
         }
@@ -273,10 +283,17 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr) {
         // SCC_AST_EXPR_STRING_LITERAL, // 字符串字面量
 
     case SCC_AST_EXPR_IDENTIFIER: {
+        if (expr->identifier._target == null) {
+            LOG_ERROR("unknown identifier");
+        }
         // FIXME hack hashtable
         scc_ir_node_ref_t in = (scc_ir_node_ref_t)(usize)scc_hashtable_get(
             &ctx->node2ir, expr->identifier._target);
-        return scc_ir_builder_load(&ctx->builder, in);
+        if (is_lvalue) {
+            return in;
+        } else {
+            return scc_ir_builder_load(&ctx->builder, in);
+        }
     }
 
     default:
@@ -315,7 +332,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, scc_ast_stmt_t *stmt) {
     }
 
     case SCC_AST_STMT_EXPR: {
-        scc_ast2ir_expr(ctx, stmt->expr.expr);
+        scc_ast2ir_expr(ctx, stmt->expr.expr, false);
         break;
     }
 
@@ -336,7 +353,8 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, scc_ast_stmt_t *stmt) {
         scc_ir_bblock_ref_t merge_block =
             scc_ir_builder_bblock(&ctx->builder, "if_merge");
 
-        scc_ir_node_ref_t cond_node = scc_ast2ir_expr(ctx, stmt->if_stmt.cond);
+        scc_ir_node_ref_t cond_node =
+            scc_ast2ir_expr(ctx, stmt->if_stmt.cond, false);
         scc_ir_builder_branch(&ctx->builder, cond_node, true_block,
                               false_block);
 
@@ -368,7 +386,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, scc_ast_stmt_t *stmt) {
 
         scc_ir_builder_set_current_bblock(&ctx->builder, cond_block);
         scc_ir_node_ref_t cond_node =
-            scc_ast2ir_expr(ctx, stmt->while_stmt.cond);
+            scc_ast2ir_expr(ctx, stmt->while_stmt.cond, false);
         scc_ir_builder_branch(&ctx->builder, cond_node, body_block, exit_block);
 
         scc_ir_builder_set_current_bblock(&ctx->builder, body_block);
@@ -395,7 +413,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, scc_ast_stmt_t *stmt) {
 
         scc_ir_builder_set_current_bblock(&ctx->builder, cond_block);
         scc_ir_node_ref_t cond_node =
-            scc_ast2ir_expr(ctx, stmt->while_stmt.cond);
+            scc_ast2ir_expr(ctx, stmt->while_stmt.cond, false);
         scc_ir_builder_branch(&ctx->builder, cond_node, body_block, exit_block);
 
         scc_ir_builder_set_current_bblock(&ctx->builder, exit_block);
@@ -421,7 +439,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, scc_ast_stmt_t *stmt) {
     case SCC_AST_STMT_RETURN: {
         if (stmt->return_stmt.expr) {
             scc_ir_node_ref_t ret_val_node =
-                scc_ast2ir_expr(ctx, stmt->return_stmt.expr);
+                scc_ast2ir_expr(ctx, stmt->return_stmt.expr, false);
             scc_ir_builder_ret(&ctx->builder, ret_val_node);
         } else {
             scc_ir_builder_ret_void(&ctx->builder);
@@ -457,11 +475,14 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, scc_ast_decl_t *decl) {
         scc_ir_node_ref_t alloc_val_node =
             scc_ir_builder_alloca(&ctx->builder, ir_type, decl->name);
 
+        scc_hashtable_set(&ctx->node2ir, decl, (void *)(usize)alloc_val_node);
+
         // 如果有初始化表达式
         if (!decl->var.init) {
             break;
         }
-        scc_ir_node_ref_t init_val_node = scc_ast2ir_expr(ctx, decl->var.init);
+        scc_ir_node_ref_t init_val_node =
+            scc_ast2ir_expr(ctx, decl->var.init, false);
         scc_ir_builder_store(&ctx->builder, alloc_val_node, init_val_node);
         break;
     }
@@ -518,7 +539,7 @@ void scc_ast2ir_translation_unit(scc_ast2ir_ctx_t *ctx,
 
 static u32 scc_hash_node(const void *key) { return (u32)(usize)key; }
 static int scc_cmp_node(const void *key1, const void *key2) {
-    return key1 == key2;
+    return (u32)(usize)key1 - (u32)(usize)key2;
 }
 
 void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_type_abi_t *abi) {

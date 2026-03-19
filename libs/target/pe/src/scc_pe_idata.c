@@ -71,7 +71,7 @@ u32 scc_pe_reserve_idata(scc_pe_idata_builder_t *builder) {
                      sizeof(IMAGE_IMPORT_DESCRIPTOR);
 
     scc_vec_foreach(builder->idata_libs, i) {
-        scc_winpe_idata_lib_t *lib = &scc_vec_at(builder->idata_libs, i);
+        scc_pe_idata_lib_t *lib = &scc_vec_at(builder->idata_libs, i);
         idata_size += (scc_vec_size(lib->symbol_names) + 1) * 2 *
                       sizeof(IMAGE_THUNK_DATA64);
         scc_winpe_hnt_builder_push(&builder->hnt_builder, lib->name, 0);
@@ -98,7 +98,7 @@ scc_pe_buffer_t scc_pe_construct_idata(scc_pe_idata_builder_t *builder,
     usize current_offset =
         (import_file_count + 1) * sizeof(IMAGE_IMPORT_DESCRIPTOR);
     scc_vec_foreach(builder->idata_libs, i) {
-        scc_winpe_idata_lib_t *lib = &scc_vec_at(builder->idata_libs, i);
+        scc_pe_idata_lib_t *lib = &scc_vec_at(builder->idata_libs, i);
         scc_winpe_lookup_table_vec_t lookup_table;
         scc_vec_init(lookup_table);
 

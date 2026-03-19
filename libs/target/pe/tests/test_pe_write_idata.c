@@ -33,7 +33,7 @@ int main() {
     scc_pe_idata_builder_t idata_builder;
     scc_pe_idata_lib_vec_t idata_libs;
     scc_vec_init(idata_libs);
-    scc_winpe_idata_lib_t ucrtbase;
+    scc_pe_idata_lib_t ucrtbase;
     ucrtbase.name = "ucrtbase.dll";
     scc_vec_init(ucrtbase.symbol_names);
     scc_vec_push(ucrtbase.symbol_names, "puts");

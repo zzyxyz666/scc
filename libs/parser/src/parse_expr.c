@@ -321,7 +321,6 @@ static scc_ast_expr_op_t map_token_to_assign_op(scc_tok_type_t type) {
     }
 }
 
-/* ---------------------------- 错误恢复辅助 ---------------------------- */
 // 跳过直到遇到同步 token（分号、右括号、逗号、EOF）
 static void parser_sync(scc_parser_t *parser) {
     const scc_lexer_tok_t *tok_ptr;
@@ -340,7 +339,6 @@ static void parser_sync(scc_parser_t *parser) {
     }
 }
 
-/* ---------------------------- 通用二元解析器 ---------------------------- */
 static scc_ast_expr_t *parse_expression_with_precedence(scc_parser_t *parser,
                                                         int min_prec) {
     // 从最底层（cast-expression）开始
@@ -790,7 +788,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         Assert(expr != null);
         scc_ast_expr_identifier_init(expr, scc_cstring_as_cstr(&tok.lexeme),
                                      tok.loc);
-        return expr;
+        break;
     }
     case SCC_TOK_INT_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
@@ -799,7 +797,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         Assert(expr != null);
         scc_ast_expr_literal_int_init(expr, scc_cstring_as_cstr(&tok.lexeme),
                                       false, tok.loc);
-        return expr;
+        break;
     }
     case SCC_TOK_FLOAT_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
@@ -808,7 +806,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         Assert(expr != null);
         scc_ast_expr_literal_float_init(expr, scc_cstring_as_cstr(&tok.lexeme),
                                         false, tok.loc);
-        return expr;
+        break;
     }
     case SCC_TOK_CHAR_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
@@ -817,7 +815,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         Assert(expr != null);
         scc_ast_expr_literal_char_init(expr, scc_cstring_as_cstr(&tok.lexeme),
                                        false, tok.loc);
-        return expr;
+        break;
     }
     case SCC_TOK_STRING_LITERAL: {
         scc_cstring_t string = scc_cstring_create();
@@ -841,7 +839,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         // FIXME loc
         scc_ast_expr_literal_string_init(expr, scc_cstring_as_cstr(&string),
                                          true, tok.loc);
-        return expr;
+        break;
     }
     case SCC_TOK_L_PAREN:
         scc_parser_next_consume(parser, null);
@@ -850,10 +848,16 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             SCC_ERROR(scc_parser_got_current_pos(parser),
                       "Expected ')' after expression");
         }
-        return expr;
+        break;
     default:
+        break;
+    }
+
+    if (expr == null) {
         return null;
     }
+    scc_parse_expr_sema(parser, expr);
+    return expr;
 }
 
 scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {

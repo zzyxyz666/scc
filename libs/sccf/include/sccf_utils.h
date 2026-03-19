@@ -100,7 +100,7 @@ static inline usize sccf_find_sect_by_type(u8 *base, sccf_enum_t type) {
     const sccf_header_t *hdr = (const sccf_header_t *)base;
     for (usize i = 0; i < (usize)hdr->sect_header_num; ++i) {
         sccf_sect_header_t *sh = sccf_sect_header(base, i);
-        if (sh->scf_sect_type == type)
+        if (sh->sccf_sect_type == type)
             return i;
     }
     return (usize)hdr->sect_header_num;
@@ -167,6 +167,9 @@ typedef SCC_VEC(u8) sccf_buffer_t;
 typedef SCC_VEC(u8) sccf_sect_data_t;
 typedef SCC_VEC(sccf_sect_data_t) sccf_sect_data_vec_t;
 typedef SCC_VEC(sccf_sect_header_t) sccf_sect_header_vec_t;
+typedef SCC_VEC(sccf_sym_t) sccf_sym_vec_t;
+typedef SCC_VEC(sccf_reloc_t) sccf_reloc_vec_t;
+typedef SCC_VEC(char) sccf_strtab_t;
 
 typedef struct {
     sccf_header_t header;
@@ -241,7 +244,7 @@ static inline void sccf_parse(sccf_t *sccf, sccf_buffer_t *buffer, int copied) {
  * @param[in] sccf
  * @return usize
  */
-static inline usize sccf_size(sccf_t *sccf) {
+static inline usize sccf_size(const sccf_t *sccf) {
     if (scc_vec_size(sccf->sect_datas) != scc_vec_size(sccf->sect_headers) ||
         scc_vec_size(sccf->sect_headers) != sccf->header.sect_header_num) {
         Panic();
@@ -265,7 +268,7 @@ static inline usize sccf_size(sccf_t *sccf) {
  * @param[in] sccf
  * @param[out] buffer
  */
-static inline void sccf_write(sccf_t *sccf, sccf_buffer_t *buffer) {
+static inline void sccf_write(const sccf_t *sccf, sccf_buffer_t *buffer) {
     usize size = sccf_size(sccf);
     if (scc_vec_size(*buffer) < size) {
         scc_vec_realloc(*buffer, size);

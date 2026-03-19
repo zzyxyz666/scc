@@ -467,7 +467,7 @@ static void test_parser_unit(void) {
         scc_ast_translation_unit_init(&tu, &decls, scc_pos_create());
         SCC_CHECK_AST_WITH_SEMA(
             &tu.base,
-            "typedef long long size_t;"
+            "typedef int size_t;"
             "typedef void *(*func_t)(size_t a, int b, ...);",
             scc_parse_translation_unit);
     }

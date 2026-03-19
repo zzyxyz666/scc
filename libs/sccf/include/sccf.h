@@ -16,10 +16,6 @@
 #define sccf_size_t uint64_t
 #define sccf_isize_t int64_t
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /** SCCF魔数 */
 #define SCCF_MAGIC "SCCFmt\0\0"
 
@@ -47,7 +43,7 @@ typedef enum {
     SCCF_SYM_TYPE_UNDEF = 0,  ///< 未定义
     SCCF_SYM_TYPE_FUNC = 1,   ///< 函数
     SCCF_SYM_TYPE_DATA = 2,   ///< 数据
-    SCCF_SYM_TYPE_OBJECT = 3, ///< 对象
+    SCCF_SYM_TYPE_EXTERN = 3, ///< 外部符号
 } sccf_sym_type_t;
 
 /** 符号绑定类型 */
@@ -73,7 +69,7 @@ typedef enum {
     SCCF_SECT_UNINIT_DATA = 4, ///< BSS段(未初始化数据)
     SCCF_SECT_SYMTAB = 5,      ///< 符号表
     SCCF_SECT_STRTAB = 6,      ///< 字符串表
-    SCCF_SECT_RELOC = 7,       ///< 重定位表
+    SCCF_SECT_RELOCS = 7,      ///< 重定位表
 } sccf_sect_type_t;
 
 /** 重定位类型 */
@@ -99,37 +95,37 @@ typedef struct sccf_header {
  * @brief SCCF段
  */
 typedef struct {
-    sccf_byte_t name[8];       ///< 段名称 仅供展示 eg. emoji or ".text"
-    sccf_enum_t scf_sect_type; ///< 段类型 (内部实际区分的方式)
-    sccf_size_t size;          ///< 段数据实际的大小
-    sccf_size_t data_size;     ///< 段数据的有效数据大小
-    sccf_size_t addralign;     ///< 内存对齐要求 (字节对齐, 如 1,2,4,8,...)
-    sccf_size_t info;          ///< 段信息 (如条目数,链接索引等)
-    sccf_size_t reserved[2];   ///< 保留
+    sccf_byte_t name[8];        ///< 段名称 仅供展示 eg. emoji or ".text"
+    sccf_enum_t sccf_sect_type; ///< 段类型 (内部实际区分的方式)
+    sccf_size_t size;           ///< 段数据实际的大小
+    sccf_size_t data_size;      ///< 段数据的有效数据大小
+    sccf_size_t addralign;      ///< 内存对齐要求 (字节对齐, 如 1,2,4,8,...)
+    sccf_size_t info;           ///< 段信息 (如条目数,链接索引等)
+    sccf_size_t reserved[2];    ///< 保留
 } sccf_sect_header_t;
 
 /**
  * @brief SCCF符号表
  */
 typedef struct {
-    sccf_size_t name_offset;     ///< 符号名称在字符串表中的偏移量
-    sccf_enum_t scf_sym_type;    ///< 符号类型
-    sccf_enum_t scf_sym_bind;    ///< 符号绑定类型
-    sccf_enum_t scf_sym_vis;     ///< 符号可见性
-    sccf_enum_t scf_sect_type;   ///< 该符号的段类型
-    sccf_size_t scf_sect_offset; ///< 该符号在段中的偏移量
-    sccf_size_t scf_sym_size;    ///< 该符号符号选中的大小
+    sccf_size_t name_offset;      ///< 符号名称在字符串表中的偏移量
+    sccf_enum_t sccf_sym_type;    ///< 符号类型
+    sccf_enum_t sccf_sym_bind;    ///< 符号绑定类型
+    sccf_enum_t sccf_sym_vis;     ///< 符号可见性
+    sccf_enum_t sccf_sect_type;   ///< 该符号的段类型
+    sccf_size_t sccf_sect_offset; ///< 该符号在段中的偏移量
+    sccf_size_t sccf_sym_size;    ///< 该符号选中的大小
 } sccf_sym_t;
 
 /**
  * @brief SCCF重定向条目
  */
 typedef struct {
-    sccf_size_t offset;    ///< 在数据段中的偏移量
-    sccf_size_t sym_idx;   ///< 符号索引
     sccf_enum_t type;      ///< 重定位类型
-    sccf_enum_t sect_type; ///< 段类型(代码段/数据段)
-    sccf_isize_t addend;   ///< 加数
+    sccf_enum_t sect_type; ///< 需要重定位的段类型(代码段/数据段)
+    sccf_size_t sym_idx;   ///< 符号索引(重定向指向的符号)
+    sccf_size_t offset;    ///< 在段中的偏移量(用于重定向的地址)
+    sccf_isize_t addend;   ///< 加数(用于获取相对位置时PC的额外值)
 } sccf_reloc_t;
 
 /**
@@ -157,9 +153,5 @@ typedef struct {
  *     [5-...] = other_section_data,
  * };
  */
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* __SCC_FORMAT_H__ */

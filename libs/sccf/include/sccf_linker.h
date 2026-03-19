@@ -11,7 +11,7 @@ typedef struct {
     sccf_vec_t link_sccfs;
     scc_strpool_t strpool;
     scc_hashtable_t str2offset;
-    sccf_sym_vec_t syms;
+    sccf_sym_vec_t symtab;
     sccf_reloc_vec_t relocs;
 } sccf_linker_t;
 

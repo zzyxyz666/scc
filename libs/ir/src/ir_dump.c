@@ -610,14 +610,14 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
 
         remaining = sizeof(buff) - (p - buff);
 
-        if (node->type != 0) {
-            p += scc_snprintf(p, remaining, " `");
-            remaining = sizeof(buff) - (p - buff);
-            // p += dump_type_to_buf(ctx, p, remaining, node->type);
-            // remaining = sizeof(buff) - (p - buff);
-            p += scc_snprintf(p, remaining, "`");
-            remaining = sizeof(buff) - (p - buff);
-        }
+        // if (node->type != 0) {
+        //     p += scc_snprintf(p, remaining, " `");
+        //     remaining = sizeof(buff) - (p - buff);
+        //     // p += dump_type_to_buf(ctx, p, remaining, node->type);
+        //     // remaining = sizeof(buff) - (p - buff);
+        //     p += scc_snprintf(p, remaining, "`");
+        //     remaining = sizeof(buff) - (p - buff);
+        // }
 
         p += scc_snprintf(p, remaining, " = ");
         remaining = sizeof(buff) - (p - buff);

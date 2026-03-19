@@ -12,12 +12,12 @@ typedef struct {
     u32 section_offset;      ///< 在idata中的偏移
 } scc_pe_hnt_builder_t;
 
-typedef SCC_VEC(const char *) scc_winpe_name_vec_t;
+typedef SCC_VEC(const char *) scc_pe_name_vec_t;
 typedef struct {
     const char *name;
-    scc_winpe_name_vec_t symbol_names;
-} scc_winpe_idata_lib_t;
-typedef SCC_VEC(scc_winpe_idata_lib_t) scc_pe_idata_lib_vec_t;
+    scc_pe_name_vec_t symbol_names;
+} scc_pe_idata_lib_t;
+typedef SCC_VEC(scc_pe_idata_lib_t) scc_pe_idata_lib_vec_t;
 typedef struct {
     scc_pe_buffer_t buffer; ///< 导入表数据
 

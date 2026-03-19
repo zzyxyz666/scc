@@ -1,0 +1,12 @@
+[package]
+name = "sccf2target"
+version = "0.1.0"
+authors = []
+description = ""
+
+dependencies = [
+    { name = "sccf", path = "../../sccf" },
+    { name = "pe", path = "../pe" },
+]
+# features = {}
+# default_features = []
