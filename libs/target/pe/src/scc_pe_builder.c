@@ -1,5 +1,10 @@
 #include <scc_pe_builder.h>
 
+#ifdef LOG_INFO
+#undef LOG_INFO
+#endif
+#define LOG_INFO(...)
+
 #define reserve_align(offset, size) ((offset) + ((size) - 1)) & ~((size) - 1)
 
 void scc_pe_builder_init(scc_pe_builder_t *builder, bool is_64,
