@@ -75,7 +75,6 @@ const sccf_t *sccf_builder_to_sccf(sccf_builder_t *builder) {
             .size = scc_vec_size(builder->strtab),
             .sccf_sect_type = SCCF_SECT_STRTAB,
         };
-        // TODO 转换成 u8[]
         sccf_builder_add_section(builder, &sect_header,
                                  (void *)&builder->strtab);
     }
@@ -89,7 +88,6 @@ const sccf_t *sccf_builder_to_sccf(sccf_builder_t *builder) {
             .size = scc_vec_size(builder->symtab),
             .sccf_sect_type = SCCF_SECT_SYMTAB,
         };
-        // TODO 转换成 u8[]
         sccf_builder_add_section(builder, &sect_header,
                                  (void *)&builder->symtab);
     }
@@ -103,7 +101,6 @@ const sccf_t *sccf_builder_to_sccf(sccf_builder_t *builder) {
             .size = scc_vec_size(builder->relocs),
             .sccf_sect_type = SCCF_SECT_RELOCS,
         };
-        // TODO 转换成 u8[]
         sccf_builder_add_section(builder, &sect_header,
                                  (void *)&builder->relocs);
     }

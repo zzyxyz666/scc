@@ -4,6 +4,9 @@ version = "0.1.0"
 authors = []
 description = ""
 
-dependencies = [{ name = "tree_dump", path = "../tree_dump" }]
+dependencies = [
+    { name = "tree_dump", path = "../tree_dump" },
+    { name = "scc_pos", path = "../sstream" },
+]
 # features = {}
 # default_features = []

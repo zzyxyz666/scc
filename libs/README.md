@@ -22,3 +22,7 @@ mcode 机器码
 sccf 统一输出格式
 
 target 目标平台支持
+
+- pe
+[Windows Portable Executable Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#archive-library-file-format)
+[中文文档](https://learn.microsoft.com/zh-cn/windows/win32/debug/pe-format#archive-library-file-format)

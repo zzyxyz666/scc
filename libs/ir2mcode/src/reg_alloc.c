@@ -1,0 +1,59 @@
+#include "reg_alloc.h"
+
+u32 hash_func(const void *key) { return (usize)key; }
+int equal_func(const void *key1, const void *key2) {
+    return (usize)key1 - (usize)key2;
+}
+
+void scc_reg_alloc_init(scc_reg_alloc_t *ctx, scc_reg_alloc_func_t func,
+                        scc_ir_cprog_ctx_t *ir_ctx) {
+    ctx->gpr_caller_saved = 0;
+    ctx->gpr_callee_saved = 0;
+    ctx->ir_ctx = ir_ctx;
+    ctx->reg_alloc_func = func;
+
+    ctx->alloc_stack_size = 0;
+    scc_vec_init(ctx->reg_loc_vec);
+    scc_hashtable_init(&ctx->node_ref2reg_loc, hash_func, equal_func);
+}
+
+scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
+                                          scc_ir_func_t *func) {
+    ctx->alloc_stack_size = 0;
+    scc_hashtable_drop(&ctx->node_ref2reg_loc);
+    scc_vec_free(ctx->reg_loc_vec);
+    scc_vec_init(ctx->reg_loc_vec);
+
+    scc_vec_foreach(func->bblocks, i) {
+        scc_ir_bblock_ref_t bblock_ref = scc_vec_at(func->bblocks, i);
+        scc_ir_bblock_t *bblock =
+            scc_ir_ctx_get_bblock(ctx->ir_ctx, bblock_ref);
+        Assert(bblock != null);
+        scc_vec_foreach(bblock->instrs, j) {
+            scc_ir_node_ref_t node_ref = scc_vec_at(bblock->instrs, j);
+            scc_ir_node_t *node = scc_ir_ctx_get_node(ctx->ir_ctx, node_ref);
+            Assert(node != null);
+
+            scc_reg_loc_t loc;
+            loc.kind = SCC_REG_KIND_UNDEF;
+            switch (node->tag) {
+            case SCC_IR_NODE_LOAD:
+            case SCC_IR_NODE_OP:
+            case SCC_IR_NODE_ALLOC: {
+                loc.kind = SCC_REG_KIND_STACK;
+                loc.idx = ctx->alloc_stack_size;
+
+                ctx->alloc_stack_size += 8;
+                scc_vec_push(ctx->reg_loc_vec, loc);
+                scc_hashtable_set(&ctx->node_ref2reg_loc,
+                                  (void *)(usize)node_ref,
+                                  (void *)scc_vec_size(ctx->reg_loc_vec));
+                break;
+            }
+            default:
+                break;
+            }
+        }
+    }
+    return &ctx->node_ref2reg_loc;
+}
