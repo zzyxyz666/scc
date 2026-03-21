@@ -50,6 +50,20 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
                                   (void *)scc_vec_size(ctx->reg_loc_vec));
                 break;
             }
+            case SCC_IR_NODE_CALL: {
+                scc_ir_type_t *ret_type =
+                    scc_ir_ctx_get_type(ctx->ir_ctx, node->type);
+                if (ret_type && ret_type->tag != SCC_IR_TYPE_VOID) {
+                    loc.kind = SCC_REG_KIND_STACK;
+                    loc.idx = ctx->alloc_stack_size;
+                    ctx->alloc_stack_size += 8;
+                    scc_vec_push(ctx->reg_loc_vec, loc);
+                    scc_hashtable_set(&ctx->node_ref2reg_loc,
+                                      (void *)(usize)node_ref,
+                                      (void *)scc_vec_size(ctx->reg_loc_vec));
+                }
+                break;
+            }
             default:
                 break;
             }

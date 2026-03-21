@@ -6,7 +6,7 @@
 
 #include <stdio.h>
 
-void test_example(const char *input, cbool need_sema) {
+void test_example(const char *input, cbool need_sema, const char *name) {
     int res = 0;
     scc_sstream_t mem_stream;
     res = scc_sstream_init_by_buffer(&mem_stream, input, scc_strlen(input),
@@ -42,7 +42,10 @@ void test_example(const char *input, cbool need_sema) {
     const sccf_t *sccf = sccf_builder_to_sccf(&mcode_ctx.builder);
     scc_pe_builder_t pe_builder;
     sccf2pe(&pe_builder, sccf);
-    scc_pe_dump_to_file(&pe_builder, __FILE__ "/../../test.exe");
+
+    char fname[1024] = {0};
+    scc_snprintf(fname, sizeof(fname), "%s%s%s", __FILE__, "/../../", name);
+    scc_pe_dump_to_file(&pe_builder, fname);
 }
 
 int main() {
@@ -54,6 +57,31 @@ int main() {
                  "    a = a - b + 1;\n"
                  "    return a;\n"
                  "}\n",
-                 true);
+                 true, "02_decl_expr.exe");
+    test_example("int main(void) {\n"
+                 "    int a;\n"
+                 "    a = 1;\n"
+                 "    if (a) {\n"
+                 "        a = 1;\n"
+                 "    } else {\n"
+                 "        a = 2;\n"
+                 "    }\n"
+                 "    return a;\n"
+                 "}\n",
+                 true, "04_if.exe");
+    test_example("int main() {\n"
+                 "    int i = 0;\n"
+                 "    while (i < 10) i = i + 1;\n"
+                 "    return i;\n"
+                 "}\n",
+                 true, "07_while.exe");
+    test_example("int add(int a, int b) {\n"
+                 "    return a + b;\n"
+                 "}\n"
+                 "\n"
+                 "int main(void) {\n"
+                 "    return add(1, 2);\n"
+                 "}\n",
+                 true, "10_call.exe");
     return 0;
 }

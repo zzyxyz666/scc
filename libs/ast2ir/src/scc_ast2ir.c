@@ -234,7 +234,6 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
         // SCC_AST_OP_PREFIX_DECREMENT,  // -- (前缀)
         // SCC_AST_OP_POSTFIX_INCREMENT, // ++ (后缀)
         // SCC_AST_OP_POSTFIX_DECREMENT, // -- (后缀)
-        // 映射一元操作符
         switch (expr->unary.op) {
         case SCC_AST_OP_UNARY_MINUS:
             // 负号

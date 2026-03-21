@@ -1,6 +1,6 @@
-#include <stdio.h>
+#include "scc_stdio.h"
 
 int main(void) {
-    printf("hello world");
+    puts("hello world");
     return 0;
 }
