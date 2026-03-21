@@ -78,6 +78,7 @@ int main(int argc, const char **argv, const char **envp) {
         .output_file = null,
         .emit_ast = false,
         .emit_ir = false,
+        .target_description = "x86_64-pc-windows-msvc",
     };
     scc_vec_init(config.include_paths);
 

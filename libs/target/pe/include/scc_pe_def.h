@@ -538,19 +538,20 @@ typedef struct _IMAGE_RESOURCE_DIRECTORY {
 
 typedef struct _IMAGE_RESOURCE_DIRECTORY_ENTRY {
     union {
-        struct {
-            DWORD NameOffset : 31;
-            DWORD NameIsString : 1;
-        };
+        // FIXME scc not supported bit field
+        // struct {
+        //     DWORD NameOffset : 31;
+        //     DWORD NameIsString : 1;
+        // };
         DWORD Name;
         WORD Id;
     };
     union {
         DWORD OffsetToData;
-        struct {
-            DWORD OffsetToDirectory : 31;
-            DWORD DataIsDirectory : 1;
-        };
+        // struct {
+        //     DWORD OffsetToDirectory : 31;
+        //     DWORD DataIsDirectory : 1;
+        // };
     };
 } IMAGE_RESOURCE_DIRECTORY_ENTRY, *PIMAGE_RESOURCE_DIRECTORY_ENTRY;
 

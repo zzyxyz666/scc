@@ -173,6 +173,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         // 数字字面量（整数/浮点）
         token->type = SCC_TOK_INT_LITERAL; // 先假定整数
         cbool maybe_float = false;
+        cbool is_hex = false;
         while (1) {
             next_char(lexer, &lex, &cur); // 消费当前数字
             if (!peek_char(lexer, &cur))
@@ -185,12 +186,16 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             }
             if (ch == 'e' || ch == 'E' || ch == 'p' || ch == 'P') {
                 maybe_float = true;
-                // 后面可能跟符号或数字
+                continue;
+            }
+            if (is_hex &&
+                ((ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F'))) {
                 continue;
             }
             if (ch == 'x' || ch == 'X') {
-                // 十六进制前缀，需特殊处理
-                // 这里简化：将整个序列作为整数（保留前缀）
+                is_hex = true;
+                continue;
+            } else if (ch == 'b' || ch == 'B') {
                 continue;
             }
             break;

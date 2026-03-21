@@ -508,22 +508,25 @@ static scc_ast_type_t *build_type_from_info(type_spec_info_t *info,
             if (info->is_unsigned)
                 builtin = SCC_AST_BUILTIN_TYPE_UNSIGNED_CHAR;
             else if (!info->is_signed)
-                builtin = SCC_AST_BUILTIN_TYPE_CHAR; // plain char (可能区别于
-                                                     // signed char)
+                builtin = SCC_AST_BUILTIN_TYPE_CHAR;
             else
                 builtin = SCC_AST_BUILTIN_TYPE_SIGNED_CHAR;
         } else if (info->is_short) {
             builtin = info->is_unsigned ? SCC_AST_BUILTIN_TYPE_UNSIGNED_SHORT
+                      : info->is_signed ? SCC_AST_BUILTIN_TYPE_SIGNED_SHORT
                                         : SCC_AST_BUILTIN_TYPE_SHORT;
         } else if (info->is_long_long) {
             builtin = info->is_unsigned
                           ? SCC_AST_BUILTIN_TYPE_UNSIGNED_LONG_LONG
-                          : SCC_AST_BUILTIN_TYPE_LONG_LONG;
+                      : info->is_signed ? SCC_AST_BUILTIN_TYPE_SIGNED_LONG_LONG
+                                        : SCC_AST_BUILTIN_TYPE_LONG_LONG;
         } else if (info->is_long) {
             builtin = info->is_unsigned ? SCC_AST_BUILTIN_TYPE_UNSIGNED_LONG
+                      : info->is_signed ? SCC_AST_BUILTIN_TYPE_SIGNED_LONG
                                         : SCC_AST_BUILTIN_TYPE_LONG;
-        } else { // int
+        } else {
             builtin = info->is_unsigned ? SCC_AST_BUILTIN_TYPE_UNSIGNED_INT
+                      : info->is_signed ? SCC_AST_BUILTIN_TYPE_SIGNED_INT
                                         : SCC_AST_BUILTIN_TYPE_INT;
         }
     }
@@ -571,6 +574,10 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
     scc_lexer_tok_drop(&tok);
 
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr == null) {
+        SCC_ERROR(scc_parser_got_current_pos(parser), "Unexpected EOF");
+        return null;
+    }
     const char *name = null;
     scc_ast_decl_t *decl = null;
     scc_ast_decl_vec_t member;
@@ -609,7 +616,7 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
                 break;
             } else {
                 SCC_ERROR(scc_parser_got_current_pos(parser),
-                          "Unexpected token in enum specifier");
+                          "Unexpected token in struct/union specifier");
                 scc_parser_next_consume(parser, null);
                 break;
             }
@@ -663,9 +670,14 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
     scc_lexer_tok_drop(&tok);
 
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    if (tok_ptr == null) {
+        SCC_ERROR(scc_parser_got_current_pos(parser), "Unexpected EOF");
+        return null;
+    }
+    scc_ast_type_t *type = ast_type_alloc();
     const char *name = null;
     scc_ast_decl_t *decl = null;
-    scc_ast_expr_vec_t member;
+    scc_ast_decl_vec_t member;
     scc_vec_init(member);
 
     if (tok_ptr->type == SCC_TOK_IDENT) {
@@ -684,20 +696,42 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
                 break;
             }
 
-            scc_ast_expr_t *expr = scc_parse_assignment_expression(parser);
-            if (expr != null) {
-                scc_vec_push(member, expr);
-                continue;
+            scc_parser_next_consume(parser, &tok);
+            if (tok.type != SCC_TOK_IDENT) {
+                SCC_ERROR(scc_parser_got_current_pos(parser),
+                          "Expected identifier in enum specifier");
+                break;
             }
 
-            if (tok_ptr->type == SCC_TOK_COMMA) {
-                // FIXME check comma
+            scc_ast_expr_t *enum_item_init = null;
+            if (scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
+                enum_item_init = scc_parser_constant_expression(parser);
+            }
+
+            scc_ast_decl_t *enum_item_decl = scc_malloc(sizeof(scc_ast_decl_t));
+            Assert(enum_item_decl != null);
+            scc_ast_decl_val_init(enum_item_decl, type,
+                                  scc_cstring_as_cstr(&tok.lexeme),
+                                  enum_item_init, tok.loc);
+            scc_vec_push(member, enum_item_decl);
+
+            tok_ptr = scc_parser_peek(parser);
+
+            cbool got_comma = false;
+            if (tok_ptr && tok_ptr->type == SCC_TOK_COMMA) {
                 scc_parser_next_consume(parser, null);
-            } else if (tok_ptr->type == SCC_TOK_R_BRACE) {
+                tok_ptr = scc_parser_peek(parser);
+                got_comma = true;
+            }
+            if (tok_ptr && tok_ptr->type == SCC_TOK_R_BRACE) {
                 scc_parser_next_consume(parser, null);
                 break;
             } else {
-                SCC_ERROR(scc_parser_got_current_pos(parser),
+                if (got_comma) {
+                    continue;
+                }
+                SCC_ERROR(tok_ptr != null ? tok_ptr->loc
+                                          : scc_parser_got_current_pos(parser),
                           "Unexpected token in enum specifier");
                 scc_parser_next_consume(parser, null);
                 break;
@@ -716,7 +750,6 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
         }
     }
 
-    scc_ast_type_t *type = ast_type_alloc();
     scc_ast_type_enum_init(type, name, decl, pos);
     return type;
 }
@@ -1071,7 +1104,10 @@ parse_direct_declarator(scc_parser_t *parser, scc_ast_type_t *base,
                                            tok_ident);
         } else {
             ret = parse_declarator(parser, null, &delay_pointee, tok_ident);
-            Assert(ret != null);
+            if (ret == null) {
+                SCC_ERROR(tok_ident->loc, "parse_declarator failed");
+                Panic("parse_declarator failed ret == null");
+            }
             if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
                 SCC_ERROR(scc_parser_got_current_pos(parser), "expect ')'");
             }
@@ -1199,29 +1235,23 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
 
     if (decl_name_tok.type != SCC_TOK_IDENT) {
         if (decl_type->base.type == SCC_AST_TYPE_STRUCT ||
-            decl_type->base.type == SCC_AST_TYPE_UNION) {
+            decl_type->base.type == SCC_AST_TYPE_UNION ||
+            decl_type->base.type == SCC_AST_TYPE_ENUM) {
             if (decl_type->record.decl == null) {
                 decl = scc_malloc(sizeof(scc_ast_decl_t));
                 Assert(decl != null);
                 if (decl_type->base.type == SCC_AST_TYPE_STRUCT) {
                     scc_ast_decl_struct_init(decl, decl_type->record.name, null,
                                              decl_type->base.loc);
-                } else {
+                } else if (decl_type->base.type == SCC_AST_TYPE_UNION) {
                     scc_ast_decl_union_init(decl, decl_type->record.name, null,
                                             decl_type->base.loc);
+                } else {
+                    scc_ast_decl_enum_init(decl, type->record.name, null,
+                                           decl_type->base.loc);
                 }
             } else {
                 decl = decl_type->record.decl;
-                scc_free(decl_type); // FIXME
-            }
-        } else if (decl_type->base.type == SCC_AST_TYPE_ENUM) {
-            if (decl_type->enumeration.decl == null) {
-                decl = scc_malloc(sizeof(scc_ast_decl_t));
-                Assert(decl != null);
-                scc_ast_decl_enum_init(decl, type->enumeration.name, null,
-                                       decl_type->base.loc);
-            } else {
-                decl = type->enumeration.decl;
                 scc_free(decl_type); // FIXME
             }
         } else {

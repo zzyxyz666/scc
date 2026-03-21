@@ -10,6 +10,10 @@ typedef enum {
     SCC_PP_MACRO_NONE,     // 不是宏
     SCC_PP_MACRO_OBJECT,   // 对象宏
     SCC_PP_MACRO_FUNCTION, // 函数宏
+    SCC_PP_MACRO_BUILTIN__FILE__,
+    SCC_PP_MACRO_BUILTIN__LINE__,
+    SCC_PP_MACRO_BUILTIN__DATE__, // TODO
+    SCC_PP_MACRO_BUILTIN__TIME__, // TODO
 } scc_pproc_macro_type_t;
 
 typedef SCC_VEC(scc_lexer_tok_vec_t) scc_pproc_macro_extened_params_t;

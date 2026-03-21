@@ -679,11 +679,11 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
             char cond_buf[64];
             format_node_ref_or_value(ctx, cond_buf, sizeof(cond_buf),
                                      node->data.branch.cond);
-            p += scc_snprintf(p, remaining, "br %s, label %%%u, label %%%u",
+            p += scc_snprintf(p, remaining, "br %s, label %%L%u, label %%L%u",
                               cond_buf, node->data.branch.true_bblock,
                               node->data.branch.false_bblock);
         } else {
-            p += scc_snprintf(p, remaining, "br label %%%u",
+            p += scc_snprintf(p, remaining, "br label %%L%u",
                               node->data.branch.true_bblock);
         }
         break;
@@ -694,6 +694,7 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
 
     case SCC_IR_NODE_CALL: {
+        char node_name[256] = "";
         char args_buf[256] = "";
         char *args_p = args_buf;
         usize args_remaining = sizeof(args_buf);
@@ -712,8 +713,10 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
             args_remaining = sizeof(args_buf) - (args_p - args_buf);
         }
 
-        p += scc_snprintf(p, remaining, "call @%%%u(%s)",
-                          node->data.call.callee, args_buf);
+        format_node_ref_or_value(ctx, node_name, sizeof(node_name),
+                                 node->data.call.callee);
+
+        p += scc_snprintf(p, remaining, "call @%s(%s)", node_name, args_buf);
         break;
     }
 
@@ -751,9 +754,11 @@ void scc_ir_dump_bblock_linear(scc_ir_dump_ctx_t *ctx,
     // 打印基本块标签
     static char label_buff[128];
     if (bblock->label && bblock->label[0] != '\0') {
-        scc_snprintf(label_buff, sizeof(label_buff), "%%%s:", bblock->label);
+        scc_snprintf(label_buff, sizeof(label_buff), "%%L%d %s:", bblock_ref,
+                     bblock->label);
     } else {
-        scc_snprintf(label_buff, sizeof(label_buff), "<unnamed>:");
+        scc_snprintf(label_buff, sizeof(label_buff),
+                     "%%L%d <unnamed>:", bblock_ref);
     }
     PRINT_NODE(ctx->dump_ctx, label_buff);
 

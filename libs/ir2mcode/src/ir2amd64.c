@@ -63,6 +63,7 @@ static void store_value_from_reg(scc_mcode_t *mcode, scc_reg_loc_t *loc,
         if (loc->idx != reg) {
             scc_mcode_amd64_mov_r64_r64(mcode, loc->idx, reg);
         }
+        break;
     case SCC_REG_KIND_STACK:
         scc_mcode_amd64_mov_m64_disp32_r64(mcode, SCC_AMD64_RBP, -loc->idx,
                                            reg);
@@ -72,6 +73,7 @@ static void store_value_from_reg(scc_mcode_t *mcode, scc_reg_loc_t *loc,
         break;
     default:
         LOG_FATAL("unsupported location");
+        break;
     }
 }
 
@@ -87,7 +89,7 @@ static void parse_node(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
     case SCC_IR_NODE_CONV:          ///< 类型转换
     case SCC_IR_NODE_FUNC_ARG_REF:  ///< 函数参数引用
     case SCC_IR_NODE_BLOCK_ARG_REF: ///< 基本块参数引用
-        LOG_ERROR("Unsupported node type: %d", node->tag);
+        LOG_FATAL("Unsupported node type: %d", node->tag);
         break;
     case SCC_IR_NODE_ALLOC:        ///< 分配内存(stack)
     case SCC_IR_NODE_GLOBAL_ALLOC: ///< 全局分配(bss)
@@ -153,7 +155,7 @@ static void parse_node(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
     case SCC_IR_NODE_BRANCH: ///< 有条件分支
     case SCC_IR_NODE_JUMP:   ///< 无条件跳转
     case SCC_IR_NODE_CALL:   ///< 调用函数
-        LOG_ERROR("Unsupported node type: %d", node->tag);
+        LOG_FATAL("Unsupported node type: %d", node->tag);
         break;
     case SCC_IR_NODE_RET: ///< 函数返回
         if (node->data.ret.ret_val) {

@@ -658,10 +658,14 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
         expand_ctx->need_rescan = true;
 
         expand_ctx->call_pos = tok.loc;
-        if (macro->type == SCC_PP_MACRO_OBJECT) {
+
+        switch (macro->type) {
+        case SCC_PP_MACRO_OBJECT: {
             scc_lexer_tok_drop(&tok);
             expand_object_macro(expand_ctx, macro);
-        } else if (macro->type == SCC_PP_MACRO_FUNCTION) {
+            break;
+        }
+        case SCC_PP_MACRO_FUNCTION: {
             scc_lexer_tok_t expect_tok;
             scc_ring_peek(*expand_ctx->input, expect_tok, ok);
             if (ok == false || expect_tok.type != SCC_TOK_L_PAREN) {
@@ -671,8 +675,30 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
 
             scc_lexer_tok_drop(&tok);
             expand_function_macro(expand_ctx, macro);
-        } else {
+            break;
+        }
+        // FIXME 这可能不符合c语义
+        case SCC_PP_MACRO_BUILTIN__FILE__:
+            scc_cstring_free(&tok.lexeme);
+            scc_cstring_append_ch(&tok.lexeme, '"');
+            scc_cstring_append_cstr(&tok.lexeme, tok.loc.name,
+                                    scc_strlen(tok.loc.name));
+            scc_cstring_append_ch(&tok.lexeme, '"');
+            tok.type = SCC_TOK_STRING_LITERAL;
+            scc_vec_push(expand_ctx->output, tok);
+            break;
+        case SCC_PP_MACRO_BUILTIN__LINE__:
+            scc_cstring_free(&tok.lexeme);
+            char *buff = scc_malloc(32);
+            scc_snprintf(buff, 32, "%zu", tok.loc.line);
+            tok.lexeme = scc_cstring_from_cstr(buff);
+            scc_free(buff);
+            tok.type = SCC_TOK_INT_LITERAL;
+            scc_vec_push(expand_ctx->output, tok);
+            break;
+        default:
             UNREACHABLE();
+            break;
         }
     }
 }

@@ -35,7 +35,7 @@ static scc_ast_node_t *process_input(const char *input,
     scc_ring_not_eof(*parser.ring, not_eof);
     if (not_eof == true) {
         // FIXME MAYBE free
-        LOG_ERROR("Didn't consume all tokens");
+        LOG_FATAL("Didn't consume all tokens");
         return null;
     }
 

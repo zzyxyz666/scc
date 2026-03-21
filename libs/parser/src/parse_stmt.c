@@ -269,15 +269,15 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser,
                   "Expected '(' before like `( expression )` .");
     }
 
-    scc_ast_type_t *init = null;
+    scc_ast_node_t *init = null;
     scc_ast_expr_t *cond = null;
     scc_ast_expr_t *incr = null;
     scc_ast_stmt_t *body = null;
 
     // TODO use decl or expr
-    init = (scc_ast_type_t *)scc_parse_declaration(parser);
+    init = (scc_ast_node_t *)scc_parse_declaration(parser);
     if (init == null) {
-        init = (scc_ast_type_t *)scc_parse_expression(parser);
+        init = (scc_ast_node_t *)scc_parse_expression(parser);
         if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
             SCC_ERROR(scc_parser_got_current_pos(parser),
                       "Expected semicolon in for statement.");

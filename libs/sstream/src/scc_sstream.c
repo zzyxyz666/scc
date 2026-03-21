@@ -92,8 +92,8 @@ int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
         stream->fill_pos = scc_pos_create();
         stream->fill_pos.name = fname;
         SCC_WARN(stream->fill_pos, "file size is 0");
-        scc_fclose(file);
-        return 2;
+        scc_sstream_init_by_buffer(stream, "", 0, false, ring_size);
+        return 0;
     }
     char *buffer = (char *)scc_malloc(fsize);
     scc_memset(buffer, 0, fsize);
@@ -101,7 +101,7 @@ int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
     Assert(read_ret == fsize); /* read bytes assert it */
     scc_fclose(file);
 
-    scc_sstream_init_by_buffer(stream, buffer, read_ret, 1, ring_size);
+    scc_sstream_init_by_buffer(stream, buffer, read_ret, true, ring_size);
     stream->fname = fname;
     stream->fill_pos.name = stream->fname;
     return 0;

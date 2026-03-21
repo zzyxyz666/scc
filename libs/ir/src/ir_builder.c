@@ -83,23 +83,18 @@ scc_ir_func_ref_t scc_ir_builder_current_func(scc_ir_builder_t *builder) {
 scc_ir_bblock_ref_t scc_ir_builder_bblock(scc_ir_builder_t *builder,
                                           const char *label) {
     scc_ir_bblock_t bblock = {0};
-
     if (label) {
         bblock.label = label;
-    } else {
-        // TODO 自动生成标签
-        char *auto_label = scc_malloc(sizeof(char) * 64);
-        if (auto_label)
-            LOG_FATAL("allocate memory failed");
-        static int auto_counter = 0;
-        scc_snprintf(auto_label, sizeof(auto_label), ".BB%d", auto_counter++);
-        bblock.label = auto_label;
     }
-
     scc_vec_init(bblock.instrs);
-
     scc_ir_bblock_ref_t bblock_ref =
         scc_ir_ctx_new_bblock(&builder->ctx, &bblock);
+
+    scc_ir_func_t *current_func =
+        scc_ir_ctx_get_func(&builder->ctx, builder->current_func);
+    if (current_func) {
+        scc_vec_push(current_func->bblocks, bblock_ref);
+    }
     return bblock_ref;
 }
 
@@ -107,14 +102,6 @@ scc_ir_bblock_ref_t scc_ir_builder_begin_bblock(scc_ir_builder_t *builder,
                                                 const char *label) {
 
     builder->current_bblock = scc_ir_builder_bblock(builder, label);
-
-    // 将基本块添加到当前函数
-    scc_ir_func_t *current_func =
-        scc_ir_ctx_get_func(&builder->ctx, builder->current_func);
-    if (current_func) {
-        scc_vec_push(current_func->bblocks, builder->current_bblock);
-    }
-
     return builder->current_bblock;
 }
 

@@ -6,6 +6,7 @@
 typedef struct {
     const char *input_file;
     const char *output_file;
+    const char *target_description;
     int verbose;
     scc_argparse_list_t include_paths;
     scc_argparse_list_t define_macros;
@@ -24,6 +25,7 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         SCC_HINT_INPUT_FILE,
         SCC_HINT_INCLUDE_PATH,
         SCC_HINT_DEFINED_MACRO,
+        SCC_HINT_TARGET_DESC,
         SCC_HINT_VERBOSE,
 
         SCC_HINT_EMIT_LEX,
@@ -39,6 +41,8 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_INPUT_FILE] = "Input source file",
         [SCC_HINT_INCLUDE_PATH] = "Add directory to the include search paths",
         [SCC_HINT_DEFINED_MACRO] = "Define a macro",
+        [SCC_HINT_TARGET_DESC] =
+            "Target description(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "Increase verbosity (can be used multiple times)",
         [SCC_HINT_EMIT_LEX] = "Generate lexer sources tokens and exit",
         [SCC_HINT_EMIT_PP] = "Generate preprocessed tokens and exit",
@@ -52,6 +56,7 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_INPUT_FILE] = "输入源文件",
         [SCC_HINT_INCLUDE_PATH] = "添加系统头文件到搜索路径",
         [SCC_HINT_DEFINED_MACRO] = "定义宏",
+        [SCC_HINT_TARGET_DESC] = "目标机器描述(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "增加详细输出(可多次使用)",
         [SCC_HINT_EMIT_LEX] = "生成`源代码的词法单元`并退出",
         [SCC_HINT_EMIT_PP] = "生成`预处理后的词法单元`并退出",
@@ -104,6 +109,14 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
                           scc_hints[SCC_HINT_DEFINED_MACRO]);
     scc_argparse_spec_setup_list(&opt_define.spec, &(config->define_macros));
     scc_argparse_cmd_add_opt(root, &opt_define);
+
+    // --target
+    scc_argparse_opt_t opt_target;
+    scc_argparse_opt_init(&opt_target, 0, "target",
+                          scc_hints[SCC_HINT_TARGET_DESC]);
+    scc_argparse_spec_setup_string(&opt_target.spec,
+                                   &(config->target_description));
+    scc_argparse_cmd_add_opt(root, &opt_target);
 
     // -v, --verbose (计数)
     scc_argparse_opt_t opt_verbose;

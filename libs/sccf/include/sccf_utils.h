@@ -275,7 +275,6 @@ static inline void sccf_write(const sccf_t *sccf, sccf_buffer_t *buffer) {
         scc_vec_size(*buffer) = size;
     }
     u8 *data = scc_vec_unsafe_get_data(*buffer);
-    usize offset = 0;
     scc_memcpy(data, &sccf->header, sizeof(sccf_header_t));
     data += sizeof(sccf_header_t);
     scc_memcpy(data, scc_vec_unsafe_get_data(sccf->sect_headers),
@@ -287,7 +286,7 @@ static inline void sccf_write(const sccf_t *sccf, sccf_buffer_t *buffer) {
         scc_memcpy(data, scc_vec_unsafe_get_data(*sect_data), sect_data->size);
         data += sect_data->size;
     }
-    if (data - scc_vec_unsafe_get_data(*buffer) != size) {
+    if ((usize)(data - scc_vec_unsafe_get_data(*buffer)) != size) {
         Panic();
     }
 }

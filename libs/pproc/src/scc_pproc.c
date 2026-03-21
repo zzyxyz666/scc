@@ -101,6 +101,23 @@ CONTINUE:
     goto CONTINUE;
 }
 
+void scc_pproc_add_builtin_macros(scc_pproc_macro_table_t *macro_table) {
+    struct {
+        const char *name;
+        scc_pproc_macro_type_t type;
+    } builin_table[] = {
+        {"__FILE__", SCC_PP_MACRO_BUILTIN__FILE__},
+        {"__LINE__", SCC_PP_MACRO_BUILTIN__LINE__},
+    };
+    for (usize i = 0; i < SCC_ARRLEN(builin_table); i += 1) {
+        scc_cstring_t builtin_name =
+            scc_cstring_from_cstr(builin_table[i].name);
+        scc_pproc_macro_t *builtin =
+            scc_pproc_macro_new(&builtin_name, builin_table[i].type);
+        scc_pproc_macro_table_set(macro_table, builtin);
+    }
+}
+
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
     Assert(pp != null && input != null);
     pp->org_ring = input;
@@ -115,10 +132,7 @@ void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
 
     pp->config.max_include_depth = 32;
     pp->config.keep_original_pos = true;
-}
-
-void scc_pproc_add_builtin_macros() {
-    // TODO
+    scc_pproc_add_builtin_macros(&pp->macro_table);
 }
 
 static cbool fill_token(scc_lexer_tok_t *tok, void *userdata) {

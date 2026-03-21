@@ -17,10 +17,13 @@ static void free_token(scc_lexer_tok_t *tok) { scc_cstring_free(&tok->lexeme); }
         scc_lexer_init(&lexer, ref);                                           \
         scc_lexer_get_token(&lexer, &token);                                   \
                                                                                \
-        TEST_CHECK(token.type == expected_type);                               \
+        TEST_CHECK(token.type == expected_type &&                              \
+                   scc_strcmp(input, scc_cstring_as_cstr(&token.lexeme)) ==    \
+                       0);                                                     \
         TEST_MSG("Input: '%s'", input);                                        \
-        TEST_MSG("Expected: %s", scc_get_tok_name(expected_type));             \
-        TEST_MSG("Got: %s", scc_get_tok_name(token.type));                     \
+        TEST_MSG("Expected: %s `%s`", scc_get_tok_name(expected_type), input); \
+        TEST_MSG("Got: %s `%s`", scc_get_tok_name(token.type),                 \
+                 scc_cstring_as_cstr(&token.lexeme));                          \
                                                                                \
         free_token(&token);                                                    \
         scc_sstream_drop_ring(ref);                                            \
@@ -167,7 +170,7 @@ void test_literals() {
     TEST_TOKEN("0x1A3F", SCC_TOK_INT_LITERAL);
     TEST_TOKEN("0XABCDEF", SCC_TOK_INT_LITERAL);
     TEST_TOKEN("0x123abc", SCC_TOK_INT_LITERAL);
-    TEST_TOKEN("0XFF", SCC_TOK_INT_LITERAL);
+    TEST_TOKEN("0xFF", SCC_TOK_INT_LITERAL);
 
     TEST_CASE("Integer literals - octal");
     TEST_TOKEN("0123", SCC_TOK_INT_LITERAL);

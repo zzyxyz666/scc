@@ -188,10 +188,6 @@ struct scc_ast_type {
         } record;
         struct {
             const char *name;
-            scc_ast_decl_t *decl; // can be null
-        } enumeration;
-        struct {
-            const char *name;
             scc_ast_decl_t *decl;
         } typedef_type;
     };
@@ -255,9 +251,6 @@ typedef enum scc_ast_expr_op {
     SCC_AST_OP_PREFIX_DECREMENT,  // -- (前缀)
     SCC_AST_OP_POSTFIX_INCREMENT, // ++ (后缀)
     SCC_AST_OP_POSTFIX_DECREMENT, // -- (后缀)
-    /* 成员访问 */
-    SCC_AST_OP_MEMBER_ACCESS,     // .
-    SCC_AST_OP_PTR_MEMBER_ACCESS, // ->
 } scc_ast_expr_op_t;
 
 typedef enum {
@@ -371,7 +364,7 @@ struct scc_ast_stmt {
         } while_stmt;
         // for 语句
         struct {
-            scc_ast_type_t *init; // expr or decl or null
+            scc_ast_node_t *init; // expr or decl or null
             scc_ast_expr_t *cond; // 可为 null
             scc_ast_expr_t *incr; // 可为 null
             scc_ast_stmt_t *body;
@@ -435,14 +428,10 @@ struct scc_ast_decl {
         struct {
             scc_ast_type_t *type;
         } param;
-        // 结构体/联合声明
+        // 结构体/联合/枚举声明
         struct {
             scc_ast_decl_vec_t fields;
         } record;
-        // 枚举声明
-        struct {
-            scc_ast_expr_vec_t enumerators;
-        } enumeration;
         // typedef 声明
         struct {
             scc_ast_type_t *type;

@@ -288,8 +288,15 @@ CONTINUE:
         scc_ast_expr_lvalue_init(lvalue, decl->var.type, decl->base.loc);
         decl->var.init = scc_parse_initializer(parser, lvalue);
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
+        scc_parse_decl_sema(parser, decl);
         parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
                                        scc_ast_decl_t_BEGIN, null);
+        scc_vec_foreach(decl->func.type->function.params, i) {
+            scc_ast_decl_t *param =
+                scc_vec_at(decl->func.type->function.params, i);
+            // Add params to decl
+            scc_parse_decl_sema(parser, param);
+        }
         scc_ast_stmt_t *body = scc_parse_statement(parser);
         parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
                                        scc_ast_decl_t_END, null);

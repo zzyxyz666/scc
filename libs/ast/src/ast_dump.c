@@ -195,10 +195,6 @@ static const char *get_op_str(scc_ast_expr_op_t op) {
         return "++";
     case SCC_AST_OP_POSTFIX_DECREMENT:
         return "--";
-    case SCC_AST_OP_MEMBER_ACCESS:
-        return ".";
-    case SCC_AST_OP_PTR_MEMBER_ACCESS:
-        return "->";
     default:
         return "<op>";
     }
@@ -300,8 +296,8 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
         }
         break;
     case SCC_AST_TYPE_ENUM:
-        if (type->enumeration.name) {
-            BUILD_TYPE_NAME(ctx, "enum ", type->enumeration.name);
+        if (type->record.name) {
+            BUILD_TYPE_NAME(ctx, "enum ", type->record.name);
         } else {
             PRINT_QUOTED_VALUE(ctx, "anonymous enum");
         }
@@ -325,17 +321,6 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_ctx_t *ctx) {
                         type->array.size == NULL);
         if (type->array.size) {
             dump_child_node((scc_ast_node_t *)type->array.size, ctx, true);
-        }
-        break;
-    case SCC_AST_TYPE_STRUCT:
-        if (type->enumeration.decl) {
-            dump_child_node((scc_ast_node_t *)type->enumeration.decl, ctx,
-                            true);
-        }
-        break;
-    case SCC_AST_TYPE_ENUM:
-        if (type->record.decl) {
-            dump_child_node((scc_ast_node_t *)type->record.decl, ctx, true);
         }
         break;
     case SCC_AST_TYPE_FUNCTION:
@@ -585,6 +570,7 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_ctx_t *ctx) {
 
     case SCC_AST_STMT_BREAK:
     case SCC_AST_STMT_CONTINUE:
+        end_node_dump(ctx);
         break;
 
     case SCC_AST_STMT_DEFAULT:
@@ -645,18 +631,11 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_ctx_t *ctx) {
 
     case SCC_AST_DECL_STRUCT:
     case SCC_AST_DECL_UNION:
+    case SCC_AST_DECL_ENUM:
         scc_vec_foreach(decl->record.fields, i) {
             dump_child_node(
                 (scc_ast_node_t *)scc_vec_at(decl->record.fields, i), ctx,
                 i + 1 == scc_vec_size(decl->record.fields));
-        }
-        break;
-
-    case SCC_AST_DECL_ENUM:
-        scc_vec_foreach(decl->enumeration.enumerators, i) {
-            dump_child_node(
-                (scc_ast_node_t *)scc_vec_at(decl->enumeration.enumerators, i),
-                ctx, i + 1 == scc_vec_size(decl->enumeration.enumerators));
         }
         break;
 
