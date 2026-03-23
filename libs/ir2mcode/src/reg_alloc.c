@@ -23,7 +23,17 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
     scc_hashtable_drop(&ctx->node_ref2reg_loc);
     scc_vec_free(ctx->reg_loc_vec);
     scc_vec_init(ctx->reg_loc_vec);
+    scc_reg_loc_t loc;
 
+    scc_vec_foreach(func->params, i) {
+        scc_ir_node_ref_t node_ref = scc_vec_at(func->params, i);
+        loc.kind = SCC_REG_KIND_FUNC_ARG;
+        loc.idx = i;
+        ctx->alloc_stack_size += 8;
+        scc_hashtable_set(&ctx->node_ref2reg_loc, (void *)(usize)node_ref,
+                          (void *)scc_vec_size(ctx->reg_loc_vec));
+        break;
+    }
     scc_vec_foreach(func->bblocks, i) {
         scc_ir_bblock_ref_t bblock_ref = scc_vec_at(func->bblocks, i);
         scc_ir_bblock_t *bblock =
@@ -33,8 +43,6 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
             scc_ir_node_ref_t node_ref = scc_vec_at(bblock->instrs, j);
             scc_ir_node_t *node = scc_ir_ctx_get_node(ctx->ir_ctx, node_ref);
             Assert(node != null);
-
-            scc_reg_loc_t loc;
             loc.kind = SCC_REG_KIND_UNDEF;
             switch (node->tag) {
             case SCC_IR_NODE_LOAD:
@@ -51,8 +59,12 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
                 break;
             }
             case SCC_IR_NODE_CALL: {
-                scc_ir_type_t *ret_type =
-                    scc_ir_ctx_get_type(ctx->ir_ctx, node->type);
+                // 处理返回值
+                scc_ir_type_t *func_type =
+                    scc_ir_ctx_get_type(ctx->ir_ctx, func->type);
+                Assert(func_type);
+                scc_ir_type_t *ret_type = scc_ir_ctx_get_type(
+                    ctx->ir_ctx, func_type->data.function.ret_type);
                 if (ret_type && ret_type->tag != SCC_IR_TYPE_VOID) {
                     loc.kind = SCC_REG_KIND_STACK;
                     loc.idx = ctx->alloc_stack_size;

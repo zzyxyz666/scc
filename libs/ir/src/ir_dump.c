@@ -13,12 +13,25 @@
 // 获取IR节点类型的字符串表示
 static const char *get_node_type_str(scc_ir_node_tag_t tag) {
     static const char *node_types[] = {
-        [SCC_IR_NODE_NULL] = "Null",   [SCC_IR_NODE_CONST_INT] = "ConstInt",
-        [SCC_IR_NODE_ALLOC] = "Alloc", [SCC_IR_NODE_LOAD] = "Load",
-        [SCC_IR_NODE_STORE] = "Store", [SCC_IR_NODE_GET_PTR] = "GetElementPtr",
-        [SCC_IR_NODE_OP] = "Op",       [SCC_IR_NODE_BRANCH] = "Branch",
-        [SCC_IR_NODE_JUMP] = "Jump",   [SCC_IR_NODE_CALL] = "Call",
-        [SCC_IR_NODE_RET] = "Return",
+        [SCC_IR_NODE_NULL] = "Null",
+        [SCC_IR_NODE_CONST_INT] = "ConstInt",
+        [SCC_IR_NODE_CONST_UINT] = "ConstUint",
+        [SCC_IR_NODE_CONST_FLOAT] = "ConstFloat",
+        [SCC_IR_NODE_CONV] = "Convert",              ///< 类型转换
+        [SCC_IR_NODE_FUNC_ARG_REF] = "FuncArgRef",   ///< 函数参数引用
+        [SCC_IR_NODE_BLOCK_ARG_REF] = "BlockArgRef", ///< 基本块参数引用
+        [SCC_IR_NODE_ALLOC] = "Alloc",               ///< 分配内存(stack)
+        [SCC_IR_NODE_GLOBAL_ALLOC] = "GlobalAlloc",  ///< 全局分配(bss)
+        [SCC_IR_NODE_LOAD] = "Load",                 ///< 加载数据
+        [SCC_IR_NODE_STORE] = "Store",               ///< 存储数据
+        [SCC_IR_NODE_GET_PTR] = "GetPtr",            ///< 获取指针
+        [SCC_IR_NODE_GET_ELEM_PTR] =
+            "GetElemPtr",                ///< 获取元素指针(used by array)
+        [SCC_IR_NODE_OP] = "Op",         ///< 二元运算
+        [SCC_IR_NODE_BRANCH] = "Branch", ///< 有条件分支
+        [SCC_IR_NODE_JUMP] = "Jump",     ///< 无条件跳转
+        [SCC_IR_NODE_CALL] = "Call",     ///< 调用函数
+        [SCC_IR_NODE_RET] = "Ret",       ///< 函数返回
     };
 
     if (tag >= 0 && (usize)tag < sizeof(node_types) / sizeof(node_types[0]) &&
@@ -713,10 +726,10 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
             args_remaining = sizeof(args_buf) - (args_p - args_buf);
         }
 
-        format_node_ref_or_value(ctx, node_name, sizeof(node_name),
-                                 node->data.call.callee);
-
-        p += scc_snprintf(p, remaining, "call @%s(%s)", node_name, args_buf);
+        scc_ir_func_t *func =
+            scc_ir_ctx_get_func(ctx->ir_ctx, node->data.call.callee);
+        p += scc_snprintf(p, remaining, "call @%s(%s)",
+                          func ? func->name : null, args_buf);
         break;
     }
 
@@ -730,6 +743,11 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
             p += scc_snprintf(p, remaining, "ret void");
         }
         break;
+
+    case SCC_IR_NODE_FUNC_ARG_REF: {
+        p += scc_snprintf(p, remaining, "arg[%zu]", node->data.arg_ref.idx);
+        break;
+    }
 
     default:
         p += scc_snprintf(p, remaining, "<%s node %u>",
@@ -796,7 +814,7 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
             if (i > 0)
                 PRINT_NODE(ctx->dump_ctx, ", ");
             scc_ir_node_ref_t param_ref = scc_vec_at(func->params, i);
-            PRINT_NODE(ctx->dump_ctx, "%%");
+            PRINT_NODE(ctx->dump_ctx, "%");
             scc_ir_node_t *param_node =
                 scc_ir_ctx_get_node(ctx->ir_ctx, param_ref);
             if (param_node && param_node->name && param_node->name[0] != '\0') {
@@ -813,11 +831,8 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
         PRINT_NODE(ctx->dump_ctx, "()");
     }
 
-    // 如果有返回类型
-    if (func->type != 0) {
-        PRINT_NODE(ctx->dump_ctx, " -> ");
-        scc_ir_dump_type_linear(ctx, func->type);
-    }
+    PRINT_NODE(ctx->dump_ctx, ": ");
+    scc_ir_dump_type_linear(ctx, func->type);
 
     PRINT_NODE(ctx->dump_ctx, " {\n");
 
@@ -833,6 +848,13 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
 
 // 线性输出整个程序
 void scc_ir_dump_cprog_linear(scc_ir_dump_ctx_t *ctx) {
+    scc_vec_foreach(ctx->cprog->func_decls, i) {
+        scc_ir_func_ref_t func_decl = scc_vec_at(ctx->cprog->func_decls, i);
+        scc_ir_func_t *func = scc_ir_ctx_get_func(ctx->ir_ctx, func_decl);
+        Assert(func != null);
+        if (scc_vec_size(func->bblocks) == 0)
+            scc_ir_dump_func_linear(ctx, func_decl);
+    }
     scc_vec_foreach(ctx->cprog->func_defs, i) {
         scc_ir_dump_func_linear(ctx, scc_vec_at(ctx->cprog->func_defs, i));
     }

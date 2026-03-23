@@ -19,6 +19,7 @@ typedef struct scc_ir_builder scc_ir_builder_t;
 struct scc_ir_builder {
     scc_ir_cprog_ctx_t ctx; /**< 核心上下文 */
     scc_ir_cprog_t cprog;
+    scc_hashtable_t func_decl_set;
     // 当前构建位置
     scc_ir_func_ref_t current_func;     /**< 当前正在构建的函数 */
     scc_ir_bblock_ref_t current_bblock; /**< 当前基本块 */
@@ -34,17 +35,19 @@ void scc_ir_builder_init(scc_ir_builder_t *builder);
  */
 void scc_ir_builder_drop(scc_ir_builder_t *builder);
 
+scc_ir_func_ref_t scc_ir_builder_func(scc_ir_builder_t *builder,
+                                      scc_ir_type_ref_t type_ref,
+                                      const char *name);
+
 /**
  * @brief 开始构建函数
- * @param name 函数名
- * @param type 函数类型
+ * @param func_ref 函数引用
  * @param param_names 参数名列表（可为NULL）
- * @return 函数引用
+ * @return void
  */
-scc_ir_func_ref_t scc_ir_builder_begin_func(scc_ir_builder_t *builder,
-                                            const char *name,
-                                            scc_ir_type_ref_t type,
-                                            const char **param_names);
+void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
+                               scc_ir_func_ref_t func_ref,
+                               const char **param_names);
 
 /**
  * @brief 结束当前函数的构建
@@ -92,6 +95,10 @@ void scc_ir_builder_set_current_bblock(scc_ir_builder_t *builder,
 scc_ir_node_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
                                         scc_ir_type_ref_t type,
                                         const char *name);
+
+scc_ir_node_ref_t scc_ir_builder_func_arg_ref(scc_ir_builder_t *builder,
+                                              scc_ir_type_ref_t type,
+                                              const char *name, usize arg_idx);
 
 /**
  * @brief 创建load指令

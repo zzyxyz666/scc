@@ -12,6 +12,8 @@ typedef struct {
     scc_mcode_t mcode;
     sccf_builder_t builder;
 
+    // FIXME
+    usize stack_size;
     scc_reg_alloc_t reg_alloc;
     scc_hashtable_t *noderef2regloc;
 } scc_ir2mcode_ctx_t;

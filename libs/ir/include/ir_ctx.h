@@ -29,12 +29,6 @@ typedef struct {
 
     // 常量池（常量键 -> 节点引用）
     scc_hashtable_t const_pool;
-
-    // 内置类型缓存
-    scc_ir_type_ref_t builtin_i32;
-    scc_ir_type_ref_t builtin_i1;
-    scc_ir_type_ref_t builtin_void;
-    scc_ir_node_ref_t builtin_zero_i32;
 } scc_ir_cprog_ctx_t;
 
 /**

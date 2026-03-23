@@ -7,6 +7,7 @@
 typedef struct {
     sccf_t sccf;
     int aligned;
+    const char *entry_symbol_name;
     sccf_strtab_t strtab;
     sccf_reloc_vec_t relocs;
     sccf_sym_vec_t symtab;
@@ -19,10 +20,16 @@ void sccf_builder_init(sccf_builder_t *builder);
 usize sccf_builder_add_symbol(sccf_builder_t *builder, const char *name,
                               sccf_sym_t *sym);
 usize sccf_builder_get_symbol_idx(sccf_builder_t *builder, const char *name);
+
 static inline sccf_sym_t *
-sccf_builder_get_symbol_unsafe(sccf_builder_t *builder, usize idx) {
+sccf_builder_get_symbol_unsafe(sccf_builder_t *builder, const char *name) {
+    usize idx = sccf_builder_get_symbol_idx(builder, name);
+    if (idx == 0) {
+        return null;
+    }
     return &scc_vec_at(builder->symtab, idx);
 }
+
 void sccf_builder_add_reloc(sccf_builder_t *builder, sccf_reloc_t reloc);
 
 /**

@@ -13,6 +13,8 @@ void sccf_builder_init(sccf_builder_t *builder) {
     scc_vec_init(builder->relocs);
     scc_vec_init(builder->symtab);
 
+    builder->entry_symbol_name = null;
+
     ///< Push null
     scc_vec_push(builder->strtab, (char)'\0');
     ///< Push null
@@ -23,21 +25,26 @@ usize sccf_builder_add_symbol(sccf_builder_t *builder, const char *name,
                               sccf_sym_t *sym) {
     usize offset = 0;
     offset = (usize)scc_hashtable_get(&builder->str2offset, name);
+    const char *key = &scc_vec_at(builder->strtab, offset);
     if (offset == 0) {
         offset = scc_vec_size(builder->strtab);
-        scc_hashtable_set(&builder->str2offset, name, (void *)offset);
         while (*name) {
             scc_vec_push(builder->strtab, *name);
             name++;
         }
         scc_vec_push(builder->strtab, '\0');
+
+        key = &scc_vec_at(builder->strtab, offset);
+        scc_hashtable_set(&builder->str2offset, key, (void *)offset);
     }
     sym->name_offset = offset;
 
     usize sym_idx = scc_vec_size(builder->symtab);
-    offset = (usize)scc_hashtable_get(&builder->str2sym, name);
+    offset = (usize)scc_hashtable_get(&builder->str2sym, key);
     if (offset == 0) {
-        scc_hashtable_set(&builder->str2sym, name, (void *)sym_idx);
+        scc_hashtable_set(&builder->str2sym, key, (void *)sym_idx);
+    } else {
+        LOG_ERROR("symbol %s already exists", key);
     }
     scc_vec_push(builder->symtab, *sym);
     return sym_idx;
@@ -62,9 +69,19 @@ void sccf_builder_add_section(sccf_builder_t *builder,
 }
 
 const sccf_t *sccf_builder_to_sccf(sccf_builder_t *builder) {
-    // TODO symtab strtab reloc
-    // sccf_sect_header_t symtab_header;
-    // sccf_sect_data_t symtab_data;
+    if (builder->entry_symbol_name == null) {
+        builder->sccf.header.entry_point = 0;
+    } else {
+        sccf_sym_t *sym =
+            sccf_builder_get_symbol_unsafe(builder, builder->entry_symbol_name);
+        if (sym == null || sym->sccf_sect_type != SCCF_SECT_CODE) {
+            LOG_ERROR("entry symbol %s not found");
+            builder->sccf.header.entry_point = 0;
+        } else {
+            builder->sccf.header.entry_point = sym->sccf_sect_offset;
+        }
+    }
+
     sccf_sect_header_t sect_header;
     if (scc_vec_size(builder->strtab)) {
         sect_header = (sccf_sect_header_t){

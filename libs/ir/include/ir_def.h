@@ -207,7 +207,7 @@ struct scc_ir_node {
             scc_ir_bblock_ref_t target_bblock;
         } jump;
         struct {
-            scc_ir_func_ref_t callee;
+            scc_ir_func_ref_t callee; // TODO function pointer call
             scc_ir_node_ref_vec_t args;
         } call;
         struct {
@@ -217,9 +217,9 @@ struct scc_ir_node {
 };
 
 typedef struct scc_ir_cprog {
-    scc_ir_node_ref_vec_t global_vals;
-    scc_ir_func_ref_vec_t func_defs;
-    scc_ir_node_ref_vec_t func_decls;
+    scc_ir_node_ref_vec_t global_vals; /* 全局变量 */
+    scc_ir_func_ref_vec_t func_defs;   /* 所有函数定义 */
+    scc_ir_func_ref_vec_t func_decls;  /* 所有函数包括定义的声明 */
 } scc_ir_cprog_t;
 
 #endif /* __SCC_IR_DEF_H__ */

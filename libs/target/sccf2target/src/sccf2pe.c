@@ -167,7 +167,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
     scc_pe_buffer_t idata_buffer =
         scc_pe_construct_idata(&idata_builder, &idata_range);
 
-    u32 entry_point_offset = 0;
+    u32 entry_point_offset = sccf->header.entry_point;
     u64 base_address = 0x140000000;
     u32 entry_point = code_range.virual_address + entry_point_offset;
     scc_pe_config_t config = (scc_pe_config_t){
@@ -197,6 +197,9 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
 
     scc_vec_foreach(relocs, i) {
         sccf_reloc_t *reloc = &scc_vec_at(relocs, i);
+        if (reloc->reloc_type == SCCF_RELOC_TYPE_EMPTY) {
+            continue;
+        }
         sccf_sym_t *sym = &scc_vec_at(symtab, reloc->sym_idx);
         const char *name = &scc_vec_at(strtab, sym->name_offset);
 
@@ -212,7 +215,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         }
 
         Assert(rva != 0);
-        if (reloc->type == SCCF_RELOC_ABS) {
+        if (reloc->reloc_type == SCCF_RELOC_TYPE_ABS) {
             TODO();
         }
         Assert(reloc->sect_type == SCCF_SECT_CODE);

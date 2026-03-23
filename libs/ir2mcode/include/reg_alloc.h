@@ -7,6 +7,7 @@
 
 typedef enum {
     SCC_REG_KIND_UNDEF,
+    SCC_REG_KIND_FUNC_ARG,
     SCC_REG_KIND_GPR,    ///< 通用寄存器(整数)
     SCC_REG_KIND_FPR,    ///< 浮点数寄存器
     SCC_REG_KIND_STACK,  ///< 栈

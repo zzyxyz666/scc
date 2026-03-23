@@ -74,8 +74,9 @@ typedef enum {
 
 /** 重定位类型 */
 typedef enum {
-    SCCF_RELOC_ABS = 1, ///< 绝对地址
-    SCCF_RELOC_REL = 2, ///< 相对地址
+    SCCF_RELOC_TYPE_EMPTY = 0, ///< 空展位符
+    SCCF_RELOC_TYPE_ABS = 1,   ///< 绝对地址
+    SCCF_RELOC_TYPE_REL = 2,   ///< 相对地址
 } sccf_reloc_type_t;
 
 /**
@@ -121,11 +122,11 @@ typedef struct {
  * @brief SCCF重定向条目
  */
 typedef struct {
-    sccf_enum_t type;      ///< 重定位类型
-    sccf_enum_t sect_type; ///< 需要重定位的段类型(代码段/数据段)
-    sccf_size_t sym_idx;   ///< 符号索引(重定向指向的符号)
-    sccf_size_t offset;    ///< 在段中的偏移量(用于重定向的地址)
-    sccf_isize_t addend;   ///< 加数(用于获取相对位置时PC的额外值)
+    sccf_enum_t reloc_type; ///< 重定位类型
+    sccf_enum_t sect_type;  ///< 需要重定位的段类型(代码段/数据段)
+    sccf_size_t sym_idx;    ///< 符号索引(重定向指向的符号)
+    sccf_size_t offset;     ///< 在段中的偏移量(用于重定向的地址)
+    sccf_isize_t addend;    ///< 加数(用于获取相对位置时PC的额外值)
 } sccf_reloc_t;
 
 /**

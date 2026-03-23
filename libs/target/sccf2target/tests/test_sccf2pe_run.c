@@ -51,16 +51,18 @@ int main() {
                                     .sccf_sym_type = SCCF_SYM_TYPE_EXTERN,
                                     .sccf_sym_vis = SCCF_SYM_VIS_DEFAULT,
                                 });
-    sccf_builder_add_reloc(&builder, (sccf_reloc_t){.addend = 4,
-                                                    .offset = 7,
-                                                    .sect_type = SCCF_SECT_CODE,
-                                                    .sym_idx = str_idx,
-                                                    .type = SCCF_RELOC_REL});
-    sccf_builder_add_reloc(&builder, (sccf_reloc_t){.addend = 4,
-                                                    .offset = 13,
-                                                    .sect_type = SCCF_SECT_CODE,
-                                                    .sym_idx = puts_idx,
-                                                    .type = SCCF_RELOC_REL});
+    sccf_builder_add_reloc(&builder,
+                           (sccf_reloc_t){.addend = 4,
+                                          .offset = 7,
+                                          .sect_type = SCCF_SECT_CODE,
+                                          .sym_idx = str_idx,
+                                          .reloc_type = SCCF_RELOC_TYPE_REL});
+    sccf_builder_add_reloc(&builder,
+                           (sccf_reloc_t){.addend = 4,
+                                          .offset = 13,
+                                          .sect_type = SCCF_SECT_CODE,
+                                          .sym_idx = puts_idx,
+                                          .reloc_type = SCCF_RELOC_TYPE_REL});
     const sccf_t *sccf = sccf_builder_to_sccf(&builder);
 
     scc_pe_builder_t pe_builder;

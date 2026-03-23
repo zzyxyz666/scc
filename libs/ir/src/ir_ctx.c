@@ -213,20 +213,7 @@ scc_ir_type_ref_t scc_ir_ctx_new_type(scc_ir_cprog_ctx_t *ctx,
         return (scc_ir_type_ref_t)(uintptr_t)existing;
     }
 
-    // 创建新类型
-    unsigned new_uid = ctx->type_uid++;
-    scc_vec_push(ctx->types, *type);
-
-    // 添加到UID映射
-    usize idx = ctx->types.size - 1;
-    scc_hashtable_set(&ctx->uid2types, &new_uid, (void *)idx);
-
-    // 添加到去重表
-    scc_hashtable_set(&ctx->type_uniquing,
-                      &ctx->types.data[idx], // 使用向量中的地址作为键
-                      (void *)(uintptr_t)new_uid);
-
-    return new_uid;
+    CREATE_ENTITY(ctx, ctx->types, type_uid, type, uid2types);
 }
 
 scc_ir_node_ref_t scc_ir_ctx_new_node(scc_ir_cprog_ctx_t *ctx,
@@ -292,11 +279,12 @@ scc_ir_func_t *scc_ir_ctx_get_func(scc_ir_cprog_ctx_t *ctx,
 
 #undef GET_ENTITY_INDEX
 
-// 内置类型和常量缓存
-static scc_ir_type_ref_t cached_i32_type = 0;
-static scc_ir_node_ref_t cached_zero_const = 0;
+// // 内置类型和常量缓存
+// static scc_ir_type_ref_t cached_i32_type = 0;
+// static scc_ir_node_ref_t cached_zero_const = 0;
 
 scc_ir_type_ref_t scc_ir_ctx_get_builtin_i32(scc_ir_cprog_ctx_t *ctx) {
+    scc_ir_type_ref_t cached_i32_type = 0;
     if (cached_i32_type == 0) {
         scc_ir_type_t i32_type = {.tag = SCC_IR_TYPE_I32};
         cached_i32_type = scc_ir_ctx_new_type(ctx, &i32_type);
@@ -305,6 +293,7 @@ scc_ir_type_ref_t scc_ir_ctx_get_builtin_i32(scc_ir_cprog_ctx_t *ctx) {
 }
 
 scc_ir_node_ref_t scc_ir_ctx_get_builtin_zero(scc_ir_cprog_ctx_t *ctx) {
+    scc_ir_node_ref_t cached_zero_const = 0;
     if (cached_zero_const == 0) {
         scc_ir_node_t zero_node = {.tag = SCC_IR_NODE_CONST_INT,
                                    .type = scc_ir_ctx_get_builtin_i32(ctx),
@@ -333,7 +322,7 @@ scc_ir_node_ref_t scc_ir_ctx_get_i32_const(scc_ir_cprog_ctx_t *ctx, i32 value) {
                                 .type = scc_ir_ctx_get_builtin_i32(ctx),
                                 .data.const_int.int32 = value};
 
-    const_node.name = "";
+    const_node.name = null;
 
     return scc_ir_ctx_new_node(ctx, &const_node);
 }
