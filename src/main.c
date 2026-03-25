@@ -208,8 +208,11 @@ sstream_drop:
 
     scc_ast2ir_ctx_t ast2ir_ctx;
 #include <abi/win_x64_type_abi.h>
-    scc_ast2ir_ctx_init(&ast2ir_ctx, scc_win_x64_type_abi);
+    scc_ir_cprog_t cprog;
+    scc_ir_cprog_init(&cprog);
+    scc_ast2ir_ctx_init(&ast2ir_ctx, scc_win_x64_type_abi, &cprog);
     scc_ast2ir_translation_unit(&ast2ir_ctx, translation_unit);
+    scc_ast2ir_ctx_drop(&ast2ir_ctx);
 
     if (config.emit_ir) {
         scc_ir_dump_ctx_t ir_dump_ctx;
@@ -221,21 +224,21 @@ sstream_drop:
             scc_tree_dump_ctx_init(&tree_dump, false, (void *)scc_fprintf,
                                    (void *)fp);
         }
-        scc_ir_dump_ctx_init(&ir_dump_ctx, &tree_dump,
-                             &ast2ir_ctx.builder.cprog,
-                             &ast2ir_ctx.builder.ctx);
+        scc_ir_dump_ctx_init(&ir_dump_ctx, &tree_dump, &cprog);
         // scc_ir_dump_cprog(&ir_dump_ctx);
         scc_ir_dump_cprog_linear(&ir_dump_ctx);
         scc_tree_dump_ctx_drop(&tree_dump);
         return 0;
     }
 
-    scc_ir2mcode_ctx_t mcode_ctx;
-    scc_ir2mcode_init(&mcode_ctx, &ast2ir_ctx.builder.cprog,
-                      &ast2ir_ctx.builder.ctx, SCC_MCODE_ARCH_AMD64);
-    scc_ir2mcode(&mcode_ctx);
+    scc_ir2mcode_ctx_t ir2mcode_ctx;
+    sccf_builder_t sccf_builder;
+    scc_ir2mcode_init(&ir2mcode_ctx, &cprog, &sccf_builder,
+                      SCC_MCODE_ARCH_AMD64);
+    scc_ir2mcode(&ir2mcode_ctx);
+    scc_ir2mcode_drop(&ir2mcode_ctx);
 
-    const sccf_t *sccf = sccf_builder_to_sccf(&mcode_ctx.builder);
+    const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
     scc_pe_builder_t pe_builder;
     sccf2pe(&pe_builder, sccf);
 

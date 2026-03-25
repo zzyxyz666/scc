@@ -6,10 +6,10 @@ int equal_func(const void *key1, const void *key2) {
 }
 
 void scc_reg_alloc_init(scc_reg_alloc_t *ctx, scc_reg_alloc_func_t func,
-                        scc_ir_cprog_ctx_t *ir_ctx) {
+                        scc_ir_module_t *ir_module) {
     ctx->gpr_caller_saved = 0;
     ctx->gpr_callee_saved = 0;
-    ctx->ir_ctx = ir_ctx;
+    ctx->ir_module = ir_module;
     ctx->reg_alloc_func = func;
 
     ctx->alloc_stack_size = 0;
@@ -37,16 +37,18 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
     scc_vec_foreach(func->bblocks, i) {
         scc_ir_bblock_ref_t bblock_ref = scc_vec_at(func->bblocks, i);
         scc_ir_bblock_t *bblock =
-            scc_ir_ctx_get_bblock(ctx->ir_ctx, bblock_ref);
+            scc_ir_module_get_bblock(ctx->ir_module, bblock_ref);
         Assert(bblock != null);
         scc_vec_foreach(bblock->instrs, j) {
             scc_ir_node_ref_t node_ref = scc_vec_at(bblock->instrs, j);
-            scc_ir_node_t *node = scc_ir_ctx_get_node(ctx->ir_ctx, node_ref);
+            scc_ir_node_t *node =
+                scc_ir_module_get_node(ctx->ir_module, node_ref);
             Assert(node != null);
             loc.kind = SCC_REG_KIND_UNDEF;
             switch (node->tag) {
             case SCC_IR_NODE_LOAD:
             case SCC_IR_NODE_OP:
+
             case SCC_IR_NODE_ALLOC: {
                 loc.kind = SCC_REG_KIND_STACK;
                 loc.idx = ctx->alloc_stack_size;
@@ -61,11 +63,11 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
             case SCC_IR_NODE_CALL: {
                 // 处理返回值
                 scc_ir_type_t *func_type =
-                    scc_ir_ctx_get_type(ctx->ir_ctx, func->type);
+                    scc_ir_module_get_type(ctx->ir_module, func->type);
                 Assert(func_type);
-                scc_ir_type_t *ret_type = scc_ir_ctx_get_type(
-                    ctx->ir_ctx, func_type->data.function.ret_type);
-                if (ret_type && ret_type->tag != SCC_IR_TYPE_VOID) {
+                scc_ir_type_t *ret_type = scc_ir_module_get_type(
+                    ctx->ir_module, func_type->data.function.ret_type);
+                if (ret_type && ret_type->tag != SCC_IR_TYPE_void) {
                     loc.kind = SCC_REG_KIND_STACK;
                     loc.idx = ctx->alloc_stack_size;
                     ctx->alloc_stack_size += 8;

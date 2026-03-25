@@ -6,11 +6,12 @@
 #include <scc_ir.h>
 #include <scc_mcode.h>
 #include <sccf_builder.h>
+
 typedef struct {
     scc_ir_cprog_t *cprog;
-    scc_ir_cprog_ctx_t *ir_ctx;
-    scc_mcode_t mcode;
-    sccf_builder_t builder;
+    sccf_builder_t *builder;
+    scc_mcode_t sect_mcode;
+    sccf_sect_data_t sect_data;
 
     // FIXME
     usize stack_size;
@@ -21,7 +22,9 @@ typedef struct {
 // amd64
 
 void scc_ir2mcode_init(scc_ir2mcode_ctx_t *ctx, scc_ir_cprog_t *cprog,
-                       scc_ir_cprog_ctx_t *ir_ctx, scc_mcode_arch_t arch);
+                       sccf_builder_t *builder, scc_mcode_arch_t arch);
+void scc_ir2mcode_drop(scc_ir2mcode_ctx_t *ctx);
+
 void scc_ir2mcode(scc_ir2mcode_ctx_t *ctx);
 
 #endif /* __SCC_IR2MCODE_H__ */

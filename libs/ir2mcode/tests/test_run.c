@@ -31,15 +31,20 @@ void test_example(const char *input, cbool need_sema, const char *name) {
 
     scc_ast2ir_ctx_t ast2ir_ctx;
 #include <abi/win_x64_type_abi.h>
-    scc_ast2ir_ctx_init(&ast2ir_ctx, scc_win_x64_type_abi);
+    scc_ir_cprog_t cprog;
+    scc_ir_cprog_init(&cprog);
+    scc_ast2ir_ctx_init(&ast2ir_ctx, scc_win_x64_type_abi, &cprog);
     scc_ast2ir_translation_unit(&ast2ir_ctx, tu);
+    scc_ast2ir_ctx_drop(&ast2ir_ctx);
 
-    scc_ir2mcode_ctx_t mcode_ctx;
-    scc_ir2mcode_init(&mcode_ctx, &ast2ir_ctx.builder.cprog,
-                      &ast2ir_ctx.builder.ctx, SCC_MCODE_ARCH_AMD64);
-    scc_ir2mcode(&mcode_ctx);
+    scc_ir2mcode_ctx_t ir2mcode_ctx;
+    sccf_builder_t sccf_builder;
+    scc_ir2mcode_init(&ir2mcode_ctx, &cprog, &sccf_builder,
+                      SCC_MCODE_ARCH_AMD64);
+    scc_ir2mcode(&ir2mcode_ctx);
+    scc_ir2mcode_drop(&ir2mcode_ctx);
 
-    const sccf_t *sccf = sccf_builder_to_sccf(&mcode_ctx.builder);
+    const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
     scc_pe_builder_t pe_builder;
     sccf2pe(&pe_builder, sccf);
 
@@ -82,6 +87,24 @@ int main() {
                  "int main(void) {\n"
                  "    return add(1, 2);\n"
                  "}\n",
-                 true, "10_call.exe");
+                 true, "10_main.exe");
+    test_example("int factorial(int);\n"
+                 "\n"
+                 "int main() {\n"
+                 "    int num = 5;\n"
+                 "    int result = factorial(num);\n"
+                 "    // printf(\"%d\", result);\n"
+                 "    return result;\n"
+                 "}\n"
+                 "\n"
+                 "int factorial(int num) {\n"
+                 "    if (num == 0) {\n"
+                 "        return 1;\n"
+                 "    } else {\n"
+                 "        return num * factorial(num - 1);\n"
+                 "    }\n"
+                 "}\n",
+                 true, "11_recursion.exe");
+
     return 0;
 }

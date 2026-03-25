@@ -1,4 +1,3 @@
-#include <ir_builtin.h>
 #include <scc_ast2ir.h>
 
 scc_ir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
@@ -12,7 +11,7 @@ scc_ir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
     switch (ast_type->base.type) {
     case SCC_AST_TYPE_BUILTIN: {
         // 映射内置类型
-        scc_ir_type_init(&ir_type, SCC_IR_TYPE_I32);
+        scc_ir_type_init(&ir_type, SCC_IR_TYPE_i32);
         // TODO: 根据具体内置类型设置
         break;
     }
@@ -64,20 +63,17 @@ scc_ir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
         break;
     }
 
-        // SCC_AST_TYPE_BUILTIN,  // 内置类型
-        // SCC_AST_TYPE_POINTER,  // 指针类型
-        // SCC_AST_TYPE_ARRAY,    // 数组类型
-        // SCC_AST_TYPE_FUNCTION, // 函数类型
         // SCC_AST_TYPE_STRUCT,   // 结构体类型
         // SCC_AST_TYPE_UNION,    // 联合类型
         // SCC_AST_TYPE_ENUM,     // 枚举类型
-        // SCC_AST_TYPE_TYPEDEF,  // typedef 类型
+    case SCC_AST_TYPE_TYPEDEF:
+        break;
 
     default:
         LOG_FATAL("Unsupported AST type: %d", ast_type->base.type);
         return 0;
     }
-    return scc_ir_ctx_new_type(&ctx->builder.ctx, &ir_type);
+    return scc_ir_builder_type(&ctx->builder, &ir_type);
 }
 
 /**
@@ -230,22 +226,32 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
         // SCC_AST_OP_POSTFIX_INCREMENT, // ++ (后缀)
         // SCC_AST_OP_POSTFIX_DECREMENT, // -- (后缀)
         switch (expr->unary.op) {
-        case SCC_AST_OP_UNARY_MINUS:
+        case SCC_AST_OP_UNARY_MINUS: {
             // 负号
             // 实现为0 - operand
-            return scc_ir_builder_binop(
-                &ctx->builder, SCC_IR_OP_SUB,
-                scc_ir_ctx_get_builtin_zero(&ctx->builder.ctx), operand);
+            scc_ir_const_int_t value;
+            scc_ir_type_ref_t type_ref = scc_ir_builder_type_i32(&ctx->builder);
+            value.int32 = 0;
+            scc_ir_node_ref_t zero_ref =
+                scc_ir_builder_const_int(&ctx->builder, type_ref, value);
+            return scc_ir_builder_binop(&ctx->builder, SCC_IR_OP_SUB, zero_ref,
+                                        operand);
+        }
         case SCC_AST_OP_BITWISE_NOT:
             // 按位取反
             return scc_ir_builder_binop(&ctx->builder, SCC_IR_OP_NOT, operand,
                                         0);
-        case SCC_AST_OP_LOGICAL_NOT:
+        case SCC_AST_OP_LOGICAL_NOT: {
             // 逻辑非
             // 实现为与0比较
-            return scc_ir_builder_binop(
-                &ctx->builder, SCC_IR_OP_EQ,
-                scc_ir_ctx_get_builtin_zero(&ctx->builder.ctx), operand);
+            scc_ir_const_int_t value;
+            scc_ir_type_ref_t type_ref = scc_ir_builder_type_i32(&ctx->builder);
+            value.int32 = 0;
+            scc_ir_node_ref_t zero_ref =
+                scc_ir_builder_const_int(&ctx->builder, type_ref, value);
+            return scc_ir_builder_binop(&ctx->builder, SCC_IR_OP_EQ, zero_ref,
+                                        operand);
+        }
         default:
             LOG_FATAL("Unsupported unary operator: %d", expr->unary.op);
             return 0;
@@ -272,6 +278,10 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
         // 创建调用节点（需要查找函数定义）
         scc_ir_func_ref_t func = (scc_ir_node_ref_t)(usize)scc_hashtable_get(
             &ctx->symtab, expr->call.callee->identifier._target->name);
+        if (!func) {
+            LOG_ERROR("Function %s not found",
+                      expr->call.callee->identifier._target->name);
+        }
         scc_ir_node_ref_t node =
             scc_ir_builder_call(&ctx->builder, func, args.data, args.size);
         scc_vec_free(args);
@@ -294,13 +304,18 @@ scc_ir_node_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
         for (usize i = 0; i < scc_strlen(expr->literal.lexme); i++) {
             int_lit = int_lit * 10 + (expr->literal.lexme[i] - '0');
         }
-        return scc_ir_ctx_get_i32_const(&ctx->builder.ctx, int_lit);
+        scc_ir_type_ref_t type_ref = scc_ir_builder_type_i32(&ctx->builder);
+        scc_ir_const_int_t value;
+        value.int32 = int_lit;
+        return scc_ir_builder_const_int(&ctx->builder, type_ref, value);
     }
 
         // SCC_AST_EXPR_INT_LITERAL,    // 整数字面量
         // SCC_AST_EXPR_FLOAT_LITERAL,  // 浮点字面量
         // SCC_AST_EXPR_CHAR_LITERAL,   // 字符字面量
-        // SCC_AST_EXPR_STRING_LITERAL, // 字符串字面量
+        // case SCC_AST_EXPR_STRING_LITERAL: {
+        //     return scc_ir_builder_store();
+        // }
 
     case SCC_AST_EXPR_IDENTIFIER: {
         if (expr->identifier._target == null) {
@@ -550,7 +565,6 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, scc_ast_decl_t *decl) {
                 scc_ir_builder_func(&ctx->builder, func_type_ref, decl->name);
             scc_hashtable_set(&ctx->symtab, decl->name,
                               (void *)(usize)func_ref);
-            scc_vec_push(ctx->builder.cprog.func_decls, func_ref);
         }
 
         if (decl->func.body == null) {
@@ -559,7 +573,8 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, scc_ast_decl_t *decl) {
         }
 
         scc_ir_builder_begin_func(&ctx->builder, func_ref, null);
-        scc_ir_func_t *func = scc_ir_ctx_get_func(&ctx->builder.ctx, func_ref);
+        scc_ir_func_t *func =
+            scc_ir_module_get_func(ctx->builder.ctx.module, func_ref);
         Assert(func != null);
         scc_ir_builder_begin_bblock(&ctx->builder, "entry");
         scc_vec_foreach(decl->func.type->function.params, i) {
@@ -568,7 +583,7 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, scc_ast_decl_t *decl) {
 
             scc_ir_node_ref_t param_node_ref = scc_vec_at(func->params, i);
             scc_ir_node_t *param_node =
-                scc_ir_ctx_get_node(&ctx->builder.ctx, param_node_ref);
+                scc_ir_module_get_node(ctx->builder.ctx.module, param_node_ref);
             Assert(param_node != null);
             param_node->name = param->name;
             scc_hashtable_set(&ctx->node2ir, param,
@@ -620,11 +635,18 @@ static int scc_cmp_node(const void *key1, const void *key2) {
     return (u32)(usize)key1 - (u32)(usize)key2;
 }
 
-void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_type_abi_t *abi) {
+void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_type_abi_t *abi,
+                         scc_ir_cprog_t *cprog) {
     Assert(ctx != null);
     ctx->abi = abi;
-    scc_ir_builder_init(&ctx->builder);
+    scc_ir_builder_init(&ctx->builder, cprog);
     scc_hashtable_init(&ctx->node2ir, scc_hash_node, scc_cmp_node);
     scc_hashtable_init(&ctx->symtab, (scc_hashtable_hash_func_t)scc_strhash32,
                        (scc_hashtable_equal_func_t)scc_strcmp);
+}
+
+void scc_ast2ir_ctx_drop(scc_ast2ir_ctx_t *ctx) {
+    scc_ir_builder_drop(&ctx->builder);
+    scc_hashtable_drop(&ctx->node2ir);
+    scc_hashtable_drop(&ctx->symtab);
 }

@@ -1,5 +1,4 @@
-#include "ir_ctx.h"
-#include "ir_builtin.h"
+#include <ir_ctx.h>
 
 /**
  * @brief 哈希混合函数（类似Rust的hash combine）
@@ -12,30 +11,27 @@ static inline u32 scc_hash_mix(u32 seed, u32 value) {
     return (seed ^ value) * 16777619u;
 }
 
-static u32 hash_key(const void *key) { return (u32)(usize)key; }
-static int cmp_key(const void *key1, const void *key2) {
-    return (u32)(usize)key1 != (u32)(usize)key2;
-}
-static u32 hash_type(const scc_ir_type_t *key) {
+static u32 hash_type(const void *_key) {
+    const scc_ir_type_t *key = _key;
     // 初始哈希：tag
     u32 hash = (u32)key->tag;
 
     switch (key->tag) {
-    case SCC_IR_TYPE_VOID:
-    case SCC_IR_TYPE_U8:
-    case SCC_IR_TYPE_U16:
-    case SCC_IR_TYPE_U32:
-    case SCC_IR_TYPE_U64:
-    case SCC_IR_TYPE_U128:
-    case SCC_IR_TYPE_I8:
-    case SCC_IR_TYPE_I16:
-    case SCC_IR_TYPE_I32:
-    case SCC_IR_TYPE_I64:
-    case SCC_IR_TYPE_I128:
-    case SCC_IR_TYPE_F16:
-    case SCC_IR_TYPE_F32:
-    case SCC_IR_TYPE_F64:
-    case SCC_IR_TYPE_F128:
+    case SCC_IR_TYPE_void:
+    case SCC_IR_TYPE_u8:
+    case SCC_IR_TYPE_u16:
+    case SCC_IR_TYPE_u32:
+    case SCC_IR_TYPE_u64:
+    case SCC_IR_TYPE_u128:
+    case SCC_IR_TYPE_i8:
+    case SCC_IR_TYPE_i16:
+    case SCC_IR_TYPE_i32:
+    case SCC_IR_TYPE_i64:
+    case SCC_IR_TYPE_i128:
+    case SCC_IR_TYPE_f16:
+    case SCC_IR_TYPE_f32:
+    case SCC_IR_TYPE_f64:
+    case SCC_IR_TYPE_f128:
         // 基本类型，只有tag
         break;
 
@@ -66,28 +62,29 @@ static u32 hash_type(const scc_ir_type_t *key) {
 
     return hash;
 }
-static int cmp_type(const scc_ir_type_t *key1, const scc_ir_type_t *key2) {
+static int cmp_type(const void *_key1, const void *_key2) {
+    const scc_ir_type_t *key1 = _key1, *key2 = _key2;
     // tag不同
     if (key1->tag != key2->tag) {
         return 1;
     }
 
     switch (key1->tag) {
-    case SCC_IR_TYPE_VOID:
-    case SCC_IR_TYPE_U8:
-    case SCC_IR_TYPE_U16:
-    case SCC_IR_TYPE_U32:
-    case SCC_IR_TYPE_U64:
-    case SCC_IR_TYPE_U128:
-    case SCC_IR_TYPE_I8:
-    case SCC_IR_TYPE_I16:
-    case SCC_IR_TYPE_I32:
-    case SCC_IR_TYPE_I64:
-    case SCC_IR_TYPE_I128:
-    case SCC_IR_TYPE_F16:
-    case SCC_IR_TYPE_F32:
-    case SCC_IR_TYPE_F64:
-    case SCC_IR_TYPE_F128:
+    case SCC_IR_TYPE_void:
+    case SCC_IR_TYPE_u8:
+    case SCC_IR_TYPE_u16:
+    case SCC_IR_TYPE_u32:
+    case SCC_IR_TYPE_u64:
+    case SCC_IR_TYPE_u128:
+    case SCC_IR_TYPE_i8:
+    case SCC_IR_TYPE_i16:
+    case SCC_IR_TYPE_i32:
+    case SCC_IR_TYPE_i64:
+    case SCC_IR_TYPE_i128:
+    case SCC_IR_TYPE_f16:
+    case SCC_IR_TYPE_f32:
+    case SCC_IR_TYPE_f64:
+    case SCC_IR_TYPE_f128:
         return 0; // 基本类型，tag相同即可
     case SCC_IR_TYPE_PTR:
         return key1->data.pointer.base != key2->data.pointer.base;
@@ -121,213 +118,61 @@ static int cmp_type(const scc_ir_type_t *key1, const scc_ir_type_t *key2) {
     return 1;
 }
 
-void scc_ir_ctx_init(scc_ir_cprog_ctx_t *ctx) {
-    // 初始化向量
-    scc_vec_init(ctx->nodes);
-    scc_vec_init(ctx->types);
-    scc_vec_init(ctx->bblocks);
-    scc_vec_init(ctx->funcs);
-
-    // 初始化哈希表
-    scc_hashtable_init(&ctx->uid2nodes, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2types, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2bblocks, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2funcs, hash_key, cmp_key);
-
-    scc_hashtable_init(&ctx->type_uniquing,
-                       (scc_hashtable_hash_func_t)hash_type,
-                       (scc_hashtable_equal_func_t)cmp_type);
-
-    // 预留UID 0 作为无效引用
-    ctx->node_uid = 1;
-    ctx->type_uid = 1;
-    ctx->bblock_uid = 1;
-    ctx->func_uid = 1;
+void scc_ir_ctx_init(scc_ir_ctx_t *ctx, scc_ir_module_t *module) {
+    ctx->module = module;
+    scc_hashtable_init(&ctx->type_uniquing, hash_type, cmp_type);
+    // scc_hashtable_init(&ctx->const_pool, /* 常量哈希函数 */,
+    //                    /* 常量比较函数 */);
+    scc_hashtable_init(&ctx->func_decl_set,
+                       (scc_hashtable_hash_func_t)scc_strhash32,
+                       (scc_hashtable_equal_func_t)scc_strcmp);
 }
 
-void scc_ir_ctx_drop(scc_ir_cprog_ctx_t *ctx) {
-    // 释放所有实体的内部内存
-    for (usize i = 0; i < ctx->nodes.size; i++) {
-        scc_ir_node_t *node = &ctx->nodes.data[i];
-        scc_vec_free(node->used_by);
-        if (node->tag == SCC_IR_NODE_CALL) {
-            scc_vec_free(node->data.call.args);
-        }
+void scc_ir_ctx_drop(scc_ir_ctx_t *ctx) {
+    scc_hashtable_drop(&ctx->type_uniquing);
+    // scc_hashtable_drop(&ctx->const_pool);
+    scc_hashtable_drop(&ctx->func_decl_set);
+}
+
+scc_ir_type_ref_t scc_ir_ctx_get_type(scc_ir_ctx_t *ctx,
+                                      const scc_ir_type_t *type_desc) {
+    // 先查哈希表
+    void *found = scc_hashtable_get(&ctx->type_uniquing, (void *)type_desc);
+    if (found) {
+        return (scc_ir_type_ref_t)(usize)found;
     }
 
-    for (usize i = 0; i < ctx->types.size; i++) {
-        scc_ir_type_t *type = &ctx->types.data[i];
-        if (type->tag == SCC_IR_TYPE_FUNC) {
-            scc_vec_free(type->data.function.params);
-        }
+    // 不存在，添加新类型
+    scc_ir_type_ref_t new_ref = scc_ir_module_add_type(ctx->module, type_desc);
+    scc_hashtable_set(&ctx->type_uniquing, (void *)type_desc,
+                      (void *)(usize)new_ref);
+    return new_ref;
+}
+
+// scc_ir_node_ref_t scc_ir_ctx_get_const_int(scc_ir_ctx_t *ctx,
+//                                            scc_ir_type_ref_t type, i64 value)
+//                                            {
+//     return scc_ir_node_ref_t();
+// }
+
+scc_ir_func_ref_t scc_ir_ctx_declare_func(scc_ir_ctx_t *ctx,
+                                          scc_ir_type_ref_t type,
+                                          const char *name) {
+    // 检查是否已声明
+    void *found = scc_hashtable_get(&ctx->func_decl_set, (void *)name);
+    if (found) {
+        return (scc_ir_func_ref_t)(usize)found;
     }
 
-    for (usize i = 0; i < ctx->bblocks.size; i++) {
-        scc_ir_bblock_t *bblock = &ctx->bblocks.data[i];
-        scc_vec_free(bblock->instrs);
-    }
-
-    for (usize i = 0; i < ctx->funcs.size; i++) {
-        scc_ir_func_t *func = &ctx->funcs.data[i];
-        scc_vec_free(func->params);
-        scc_vec_free(func->bblocks);
-    }
-
-    // 释放向量
-    scc_vec_free(ctx->nodes);
-    scc_vec_free(ctx->types);
-    scc_vec_free(ctx->bblocks);
-    scc_vec_free(ctx->funcs);
-
-    // 释放哈希表
-    scc_hashtable_drop(&ctx->uid2nodes);
-    scc_hashtable_drop(&ctx->uid2types);
-    scc_hashtable_drop(&ctx->uid2bblocks);
-    scc_hashtable_drop(&ctx->uid2funcs);
-}
-
-void scc_ir_ctx_reset(scc_ir_cprog_ctx_t *ctx) {
-    // 先销毁再重新初始化
-    scc_ir_ctx_drop(ctx);
-    scc_ir_ctx_init(ctx);
-}
-
-// 辅助宏：创建实体并添加到哈希表
-#define CREATE_ENTITY(ctx, vec, uid, data, hashtable)                          \
-    do {                                                                       \
-        /* 分配新UID */                                                        \
-        unsigned new_uid = (ctx)->uid++;                                       \
-        /* 添加到向量 */                                                       \
-        scc_vec_push((vec), *(data));                                          \
-        /* 添加到哈希表 */                                                     \
-        scc_hashtable_set(&(ctx)->hashtable, (const void *)(usize)new_uid,     \
-                          (void *)(usize)(scc_vec_size(vec) - 1));             \
-        return new_uid;                                                        \
-    } while (0)
-
-scc_ir_type_ref_t scc_ir_ctx_new_type(scc_ir_cprog_ctx_t *ctx,
-                                      const scc_ir_type_t *type) {
-    // 首先检查去重表
-    void *existing = scc_hashtable_get(&ctx->type_uniquing, type);
-    if (existing) {
-        return (scc_ir_type_ref_t)(uintptr_t)existing;
-    }
-
-    CREATE_ENTITY(ctx, ctx->types, type_uid, type, uid2types);
-}
-
-scc_ir_node_ref_t scc_ir_ctx_new_node(scc_ir_cprog_ctx_t *ctx,
-                                      const scc_ir_node_t *node) {
-    CREATE_ENTITY(ctx, ctx->nodes, node_uid, node, uid2nodes);
-}
-
-scc_ir_bblock_ref_t scc_ir_ctx_new_bblock(scc_ir_cprog_ctx_t *ctx,
-                                          const scc_ir_bblock_t *bblock) {
-    CREATE_ENTITY(ctx, ctx->bblocks, bblock_uid, bblock, uid2bblocks);
-}
-
-scc_ir_func_ref_t scc_ir_ctx_new_func(scc_ir_cprog_ctx_t *ctx,
-                                      const scc_ir_func_t *func) {
-    CREATE_ENTITY(ctx, ctx->funcs, func_uid, func, uid2funcs);
-}
-
-#undef CREATE_ENTITY
-
-// 辅助宏：从哈希表获取索引
-#define GET_ENTITY_INDEX(ctx, ref, hashtable)                                  \
-    ((usize)scc_hashtable_get(&(ctx)->hashtable, (void *)(usize)ref))
-
-scc_ir_type_t *scc_ir_ctx_get_type(scc_ir_cprog_ctx_t *ctx,
-                                   scc_ir_type_ref_t ref) {
-    if (ref == 0)
-        return null;
-    usize idx = GET_ENTITY_INDEX(ctx, ref, uid2types);
-    if (idx >= ctx->types.size)
-        return null;
-    return &ctx->types.data[idx];
-}
-
-scc_ir_node_t *scc_ir_ctx_get_node(scc_ir_cprog_ctx_t *ctx,
-                                   scc_ir_node_ref_t ref) {
-    if (ref == 0)
-        return null;
-    usize idx = GET_ENTITY_INDEX(ctx, ref, uid2nodes);
-    if (idx >= ctx->nodes.size)
-        return null;
-    return &ctx->nodes.data[idx];
-}
-
-scc_ir_bblock_t *scc_ir_ctx_get_bblock(scc_ir_cprog_ctx_t *ctx,
-                                       scc_ir_bblock_ref_t ref) {
-    if (ref == 0)
-        return null;
-    usize idx = GET_ENTITY_INDEX(ctx, ref, uid2bblocks);
-    if (idx >= ctx->bblocks.size)
-        return null;
-    return &ctx->bblocks.data[idx];
-}
-
-scc_ir_func_t *scc_ir_ctx_get_func(scc_ir_cprog_ctx_t *ctx,
-                                   scc_ir_func_ref_t ref) {
-    if (ref == 0)
-        return null;
-    usize idx = GET_ENTITY_INDEX(ctx, ref, uid2funcs);
-    if (idx >= ctx->funcs.size)
-        return null;
-    return &ctx->funcs.data[idx];
-}
-
-#undef GET_ENTITY_INDEX
-
-// // 内置类型和常量缓存
-// static scc_ir_type_ref_t cached_i32_type = 0;
-// static scc_ir_node_ref_t cached_zero_const = 0;
-
-scc_ir_type_ref_t scc_ir_ctx_get_builtin_i32(scc_ir_cprog_ctx_t *ctx) {
-    scc_ir_type_ref_t cached_i32_type = 0;
-    if (cached_i32_type == 0) {
-        scc_ir_type_t i32_type = {.tag = SCC_IR_TYPE_I32};
-        cached_i32_type = scc_ir_ctx_new_type(ctx, &i32_type);
-    }
-    return cached_i32_type;
-}
-
-scc_ir_node_ref_t scc_ir_ctx_get_builtin_zero(scc_ir_cprog_ctx_t *ctx) {
-    scc_ir_node_ref_t cached_zero_const = 0;
-    if (cached_zero_const == 0) {
-        scc_ir_node_t zero_node = {.tag = SCC_IR_NODE_CONST_INT,
-                                   .type = scc_ir_ctx_get_builtin_i32(ctx),
-                                   .name = "zero",
-                                   .data.const_int.int32 = 0};
-        cached_zero_const = scc_ir_ctx_new_node(ctx, &zero_node);
-    }
-    return cached_zero_const;
-}
-
-// 常量池（简化版）
-typedef struct {
-    i32 value;
-    scc_ir_node_ref_t ref;
-} i32_const_entry_t;
-
-scc_ir_node_ref_t scc_ir_ctx_get_i32_const(scc_ir_cprog_ctx_t *ctx, i32 value) {
-    // 如果是0，使用内置zero
-    if (value == 0) {
-        return scc_ir_ctx_get_builtin_zero(ctx);
-    }
-
-    // TODO: 实现常量池哈希表
-    // 这里简化实现，每次都创建新常量
-    scc_ir_node_t const_node = {.tag = SCC_IR_NODE_CONST_INT,
-                                .type = scc_ir_ctx_get_builtin_i32(ctx),
-                                .data.const_int.int32 = value};
-
-    const_node.name = null;
-
-    return scc_ir_ctx_new_node(ctx, &const_node);
-}
-
-scc_ir_node_ref_t scc_ir_ctx_get_null_const(scc_ir_cprog_ctx_t *ctx,
-                                            scc_ir_type_ref_t ptr_type) {
-    return 1;
+    // 创建新函数
+    scc_ir_func_t func = {
+        .name = name,
+        .type = type,
+    };
+    scc_vec_init(func.params);
+    scc_vec_init(func.bblocks);
+    scc_ir_func_ref_t new_ref = scc_ir_module_add_func(ctx->module, &func);
+    scc_hashtable_set(&ctx->func_decl_set, (void *)name,
+                      (void *)(usize)new_ref);
+    return new_ref;
 }

@@ -29,7 +29,7 @@ typedef scc_hashtable_t *(*scc_reg_alloc_func_t)(
 );
 
 typedef struct scc_reg_alloc {
-    scc_ir_cprog_ctx_t *ir_ctx;       ///< IR上下文
+    scc_ir_module_t *ir_module;       ///< IR存储节点
     scc_hashtable_t node_ref2reg_loc; ///< 输出结果哈希表
     scc_reg_loc_vec_t reg_loc_vec;
     int gpr_caller_saved; ///< 函数可以随意修改,调用者如果在意需自行保护.
@@ -41,7 +41,7 @@ typedef struct scc_reg_alloc {
 #define scc_reg_alloc(ctx, func) ((ctx)->reg_alloc_func(ctx, func))
 
 void scc_reg_alloc_init(scc_reg_alloc_t *ctx, scc_reg_alloc_func_t func,
-                        scc_ir_cprog_ctx_t *ir_ctx);
+                        scc_ir_module_t *ir_module);
 scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
                                           scc_ir_func_t *func);
 

@@ -2,6 +2,7 @@
 #define __SCC_AST2IR_H__
 
 #include "scc_type_abi.h"
+#include <ir_builder.h>
 #include <scc_ast.h>
 #include <scc_ir.h>
 
@@ -13,7 +14,9 @@ typedef struct {
     const scc_type_abi_t *abi;
 } scc_ast2ir_ctx_t;
 
-void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_type_abi_t *abi);
+void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_type_abi_t *abi,
+                         scc_ir_cprog_t *cprog);
+void scc_ast2ir_ctx_drop(scc_ast2ir_ctx_t *ctx);
 
 void scc_ast2ir_translation_unit(scc_ast2ir_ctx_t *ctx,
                                  scc_ast_translation_unit_t *tu);

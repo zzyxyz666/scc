@@ -1,31 +1,32 @@
 #include <ir_builder.h>
-#include <ir_builtin.h>
+#include <ir_prog.h>
 
-void scc_ir_builder_init(scc_ir_builder_t *builder) {
+#define GET_MODULE(builder) (&(builder->cprog->module))
+
+void scc_ir_builder_init(scc_ir_builder_t *builder, scc_ir_cprog_t *cprog) {
     builder->current_bblock = SCC_IR_REF_NULL;
     builder->current_func = SCC_IR_REF_NULL;
+    builder->cprog = cprog;
 
-    scc_ir_cprog_init(&builder->cprog);
-    scc_ir_ctx_init(&builder->ctx);
+    scc_ir_ctx_init(&builder->ctx, GET_MODULE(builder));
 }
 
 void scc_ir_builder_drop(scc_ir_builder_t *builder) {
-    scc_ir_cprog_drop(&builder->cprog);
     scc_ir_ctx_drop(&builder->ctx);
 }
 
 scc_ir_func_ref_t scc_ir_builder_func(scc_ir_builder_t *builder,
                                       scc_ir_type_ref_t type_ref,
                                       const char *name) {
-    scc_ir_func_t func = {
-        .name = name,
-        .type = type_ref,
-    };
-    scc_vec_init(func.params);
-    scc_vec_init(func.bblocks);
-
-    scc_ir_func_ref_t func_ref = scc_ir_ctx_new_func(&builder->ctx, &func);
+    scc_ir_func_ref_t func_ref =
+        scc_ir_ctx_declare_func(&builder->ctx, type_ref, name);
+    scc_vec_push(builder->cprog->func_decls, func_ref);
     return func_ref;
+}
+
+scc_ir_type_ref_t scc_ir_builder_type(scc_ir_builder_t *builder,
+                                      const scc_ir_type_t *type_desc) {
+    return scc_ir_ctx_get_type(&builder->ctx, type_desc);
 }
 
 void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
@@ -34,9 +35,10 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
     // 创建函数并设置为当前函数
     builder->current_func = func_ref;
 
-    scc_ir_func_t *func_ptr = scc_ir_ctx_get_func(&builder->ctx, func_ref);
+    scc_ir_func_t *func_ptr =
+        scc_ir_module_get_func(GET_MODULE(builder), func_ref);
     scc_ir_type_t *func_type =
-        scc_ir_ctx_get_type(&builder->ctx, func_ptr->type);
+        scc_ir_module_get_type(GET_MODULE(builder), func_ptr->type);
 
     if (func_type == null || func_type->tag != SCC_IR_TYPE_FUNC) {
         LOG_ERROR("Invalid function type");
@@ -66,7 +68,7 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
         scc_vec_init(param_node.used_by);
 
         scc_ir_node_ref_t param_ref =
-            scc_ir_ctx_new_node(&builder->ctx, &param_node);
+            scc_ir_module_add_node(GET_MODULE(builder), &param_node);
         scc_vec_push(func_ptr->params, param_ref);
     }
 
@@ -75,15 +77,16 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
 
 void scc_ir_builder_end_func(scc_ir_builder_t *builder) {
     scc_ir_func_t *func_ptr =
-        scc_ir_ctx_get_func(&builder->ctx, builder->current_func);
+        scc_ir_module_get_func(GET_MODULE(builder), builder->current_func);
     if (func_ptr == null) {
         LOG_FATAL("Invalid function reference");
         return;
     }
     if (scc_vec_size(func_ptr->bblocks) == 0) {
-        scc_vec_push(builder->cprog.func_decls, builder->current_func);
+        // FIXME
+        scc_vec_push(builder->cprog->func_decls, builder->current_func);
     } else {
-        scc_vec_push(builder->cprog.func_defs, builder->current_func);
+        scc_vec_push(builder->cprog->func_defs, builder->current_func);
     }
     builder->current_func = 0;
 }
@@ -100,10 +103,10 @@ scc_ir_bblock_ref_t scc_ir_builder_bblock(scc_ir_builder_t *builder,
     }
     scc_vec_init(bblock.instrs);
     scc_ir_bblock_ref_t bblock_ref =
-        scc_ir_ctx_new_bblock(&builder->ctx, &bblock);
+        scc_ir_module_add_bblock(GET_MODULE(builder), &bblock);
 
     scc_ir_func_t *current_func =
-        scc_ir_ctx_get_func(&builder->ctx, builder->current_func);
+        scc_ir_module_get_func(GET_MODULE(builder), builder->current_func);
     if (current_func) {
         scc_vec_push(current_func->bblocks, bblock_ref);
     }
@@ -129,7 +132,7 @@ void scc_ir_builder_set_current_bblock(scc_ir_builder_t *builder,
 static void scc_ir_builder_add_instr(scc_ir_builder_t *builder,
                                      scc_ir_node_ref_t node) {
     scc_ir_bblock_t *current_bblock =
-        scc_ir_ctx_get_bblock(&builder->ctx, builder->current_bblock);
+        scc_ir_module_get_bblock(GET_MODULE(builder), builder->current_bblock);
     if (current_bblock) {
         scc_vec_push(current_bblock->instrs, node);
     } else {
@@ -142,13 +145,13 @@ scc_ir_node_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
                                         const char *name) {
     scc_ir_node_t alloc_node = {0};
     alloc_node.tag = SCC_IR_NODE_ALLOC;
-    alloc_node.type = scc_ir_ctx_new_type(
-        &builder->ctx,
+    alloc_node.type = scc_ir_module_add_type(
+        GET_MODULE(builder),
         &(scc_ir_type_t){.tag = SCC_IR_TYPE_PTR, .data.pointer.base = type});
     alloc_node.name = name;
 
     scc_ir_node_ref_t node_ref =
-        scc_ir_ctx_new_node(&builder->ctx, &alloc_node);
+        scc_ir_module_add_node(GET_MODULE(builder), &alloc_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -165,7 +168,8 @@ scc_ir_node_ref_t scc_ir_builder_func_arg_ref(scc_ir_builder_t *builder,
     node.name = name;
     node.data.arg_ref.idx = arg_idx;
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &node);
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
     return node_ref;
@@ -178,16 +182,18 @@ scc_ir_node_ref_t scc_ir_builder_load(scc_ir_builder_t *builder,
     load_node.data.load.target = target;
 
     // 设置类型为指针指向的类型
-    scc_ir_node_t *ptr_node = scc_ir_ctx_get_node(&builder->ctx, target);
+    scc_ir_node_t *ptr_node =
+        scc_ir_module_get_node(GET_MODULE(builder), target);
     if (ptr_node) {
         scc_ir_type_t *ptr_type =
-            scc_ir_ctx_get_type(&builder->ctx, ptr_node->type);
+            scc_ir_module_get_type(GET_MODULE(builder), ptr_node->type);
         if (ptr_type && ptr_type->tag == SCC_IR_TYPE_PTR) {
             load_node.type = ptr_type->data.pointer.base;
         }
     }
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &load_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &load_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -204,7 +210,7 @@ scc_ir_node_ref_t scc_ir_builder_store(scc_ir_builder_t *builder,
     store_node.data.store.value = value;
 
     scc_ir_node_ref_t node_ref =
-        scc_ir_ctx_new_node(&builder->ctx, &store_node);
+        scc_ir_module_add_node(GET_MODULE(builder), &store_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -221,13 +227,14 @@ scc_ir_node_ref_t scc_ir_builder_get_ptr(scc_ir_builder_t *builder,
     get_ptr_node.data.get_ptr.index = index;
 
     // 类型应与源地址相同（都是指针）
-    scc_ir_node_t *src_node = scc_ir_ctx_get_node(&builder->ctx, target);
+    scc_ir_node_t *src_node =
+        scc_ir_module_get_node(GET_MODULE(builder), target);
     if (src_node) {
         get_ptr_node.type = src_node->type;
     }
 
     scc_ir_node_ref_t node_ref =
-        scc_ir_ctx_new_node(&builder->ctx, &get_ptr_node);
+        scc_ir_module_add_node(GET_MODULE(builder), &get_ptr_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -246,13 +253,13 @@ scc_ir_node_ref_t scc_ir_builder_binop(scc_ir_builder_t *builder,
     binop_node.data.op.rhs = rhs;
 
     // 类型通常与操作数相同（对于算术运算）
-    scc_ir_node_t *lhs_node = scc_ir_ctx_get_node(&builder->ctx, lhs);
+    scc_ir_node_t *lhs_node = scc_ir_module_get_node(GET_MODULE(builder), lhs);
     if (lhs_node) {
         binop_node.type = lhs_node->type;
     }
 
     scc_ir_node_ref_t node_ref =
-        scc_ir_ctx_new_node(&builder->ctx, &binop_node);
+        scc_ir_module_add_node(GET_MODULE(builder), &binop_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -270,9 +277,11 @@ scc_ir_node_ref_t scc_ir_builder_cmp(scc_ir_builder_t *builder,
     cmp_node.data.op.rhs = rhs;
 
     // 比较操作的结果通常是布尔值
-    cmp_node.type = scc_ir_ctx_get_builtin_i32(&builder->ctx);
+    cmp_node.type =
+        0; // FIXME scc_ir_module_get_builtin_i32(GET_MODULE(builder));
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &cmp_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &cmp_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -286,7 +295,8 @@ scc_ir_node_ref_t scc_ir_builder_jump(scc_ir_builder_t *builder,
     jump_node.tag = SCC_IR_NODE_JUMP;
     jump_node.data.jump.target_bblock = target;
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &jump_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &jump_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -305,7 +315,7 @@ scc_ir_node_ref_t scc_ir_builder_branch(scc_ir_builder_t *builder,
     branch_node.data.branch.false_bblock = false_target;
 
     scc_ir_node_ref_t node_ref =
-        scc_ir_ctx_new_node(&builder->ctx, &branch_node);
+        scc_ir_module_add_node(GET_MODULE(builder), &branch_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -327,16 +337,18 @@ scc_ir_node_ref_t scc_ir_builder_call(scc_ir_builder_t *builder,
     }
 
     // 设置返回类型为被调用函数的返回类型
-    scc_ir_func_t *callee_func = scc_ir_ctx_get_func(&builder->ctx, callee);
+    scc_ir_func_t *callee_func =
+        scc_ir_module_get_func(GET_MODULE(builder), callee);
     if (callee_func) {
         scc_ir_type_t *func_type =
-            scc_ir_ctx_get_type(&builder->ctx, callee_func->type);
+            scc_ir_module_get_type(GET_MODULE(builder), callee_func->type);
         if (func_type && func_type->tag == SCC_IR_TYPE_FUNC) {
             call_node.type = func_type->data.function.ret_type;
         }
     }
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &call_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &call_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -350,7 +362,8 @@ scc_ir_node_ref_t scc_ir_builder_ret(scc_ir_builder_t *builder,
     ret_node.tag = SCC_IR_NODE_RET;
     ret_node.data.ret.ret_val = value;
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &ret_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &ret_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);
@@ -363,7 +376,8 @@ scc_ir_node_ref_t scc_ir_builder_ret_void(scc_ir_builder_t *builder) {
     ret_node.tag = SCC_IR_NODE_RET;
     ret_node.data.ret.ret_val = 0; // 无返回值
 
-    scc_ir_node_ref_t node_ref = scc_ir_ctx_new_node(&builder->ctx, &ret_node);
+    scc_ir_node_ref_t node_ref =
+        scc_ir_module_add_node(GET_MODULE(builder), &ret_node);
 
     // 添加到当前基本块
     scc_ir_builder_add_instr(builder, node_ref);

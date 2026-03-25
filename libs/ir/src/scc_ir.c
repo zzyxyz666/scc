@@ -1,9 +1,27 @@
-#include <ir_base.h>
+#include <scc_ir.h>
 
 void scc_ir_type_init(scc_ir_type_t *in, scc_ir_type_tag_t tag) {
     Assert(in != null);
     in->tag = tag;
+    in->name = null;
     switch (tag) {
+    case SCC_IR_TYPE_unknown:
+    case SCC_IR_TYPE_void:
+    case SCC_IR_TYPE_i8:
+    case SCC_IR_TYPE_i16:
+    case SCC_IR_TYPE_i32:
+    case SCC_IR_TYPE_i64:
+    case SCC_IR_TYPE_i128:
+    case SCC_IR_TYPE_u8:
+    case SCC_IR_TYPE_u16:
+    case SCC_IR_TYPE_u32:
+    case SCC_IR_TYPE_u64:
+    case SCC_IR_TYPE_u128:
+    case SCC_IR_TYPE_f16:
+    case SCC_IR_TYPE_f32:
+    case SCC_IR_TYPE_f64:
+    case SCC_IR_TYPE_f128:
+        break;
     case SCC_IR_TYPE_ARRAY:
         in->data.array.base = 0;
         in->data.array.len = 0;
@@ -14,9 +32,6 @@ void scc_ir_type_init(scc_ir_type_t *in, scc_ir_type_tag_t tag) {
     case SCC_IR_TYPE_FUNC:
         scc_vec_init(in->data.function.params);
         in->data.function.ret_type = 0;
-        break;
-    case SCC_IR_TYPE_VOID:
-    case SCC_IR_TYPE_I32:
         break;
     default:
         UNREACHABLE();
@@ -53,7 +68,7 @@ void scc_ir_node_init(scc_ir_node_t *in, const char *name,
         break;
     case SCC_IR_NODE_CONST_INT:
         // TODO
-        in->data.const_int.int32 = 0;
+        in->data.const_int.int64 = 0;
         break;
     case SCC_IR_NODE_ALLOC:
         // TODO();
@@ -93,16 +108,4 @@ void scc_ir_node_init(scc_ir_node_t *in, const char *name,
         UNREACHABLE();
         break;
     }
-}
-
-void scc_ir_cprog_init(scc_ir_cprog_t *in) {
-    scc_vec_init(in->func_decls);
-    scc_vec_init(in->func_defs);
-    scc_vec_init(in->global_vals);
-}
-
-void scc_ir_cprog_drop(scc_ir_cprog_t *in) {
-    scc_vec_free(in->func_decls);
-    scc_vec_free(in->func_defs);
-    scc_vec_free(in->global_vals);
 }
