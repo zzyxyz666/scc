@@ -13,27 +13,29 @@
     SCC_TREE_DUMP_PRINT_AROUND(ctx, ctx->value_color, "'", "%s", str)
 
 // 获取IR节点类型的字符串表示
-static const char *get_node_type_str(scc_ir_node_tag_t tag) {
+static const char *get_node_type_str(scc_ir_value_tag_t tag) {
     static const char *node_types[] = {
-        [SCC_IR_NODE_NULL] = "Null",
-        [SCC_IR_NODE_CONST_INT] = "ConstInt",
-        [SCC_IR_NODE_CONST_UINT] = "ConstUint",
-        [SCC_IR_NODE_CONST_FLOAT] = "ConstFloat",
-        [SCC_IR_NODE_CONV] = "Convert",              ///< 类型转换
-        [SCC_IR_NODE_FUNC_ARG_REF] = "FuncArgRef",   ///< 函数参数引用
-        [SCC_IR_NODE_BLOCK_ARG_REF] = "BlockArgRef", ///< 基本块参数引用
-        [SCC_IR_NODE_ALLOC] = "Alloc",               ///< 分配内存(stack)
-        [SCC_IR_NODE_GLOBAL_ALLOC] = "GlobalAlloc",  ///< 全局分配(bss)
-        [SCC_IR_NODE_LOAD] = "Load",                 ///< 加载数据
-        [SCC_IR_NODE_STORE] = "Store",               ///< 存储数据
-        [SCC_IR_NODE_GET_PTR] = "GetPtr",            ///< 获取指针
-        [SCC_IR_NODE_GET_ELEM_PTR] =
-            "GetElemPtr",                ///< 获取元素指针(used by array)
-        [SCC_IR_NODE_OP] = "Op",         ///< 二元运算
-        [SCC_IR_NODE_BRANCH] = "Branch", ///< 有条件分支
-        [SCC_IR_NODE_JUMP] = "Jump",     ///< 无条件跳转
-        [SCC_IR_NODE_CALL] = "Call",     ///< 调用函数
-        [SCC_IR_NODE_RET] = "Ret",       ///< 函数返回
+        [SCC_IR_VALUE_TAG_NULL] = "Null",
+        [SCC_IR_VALUE_TAG_CONST_INT] = "ConstInt",
+        [SCC_IR_VALUE_TAG_CONST_UINT] = "ConstUint",
+        [SCC_IR_VALUE_TAG_CONST_FLOAT] = "ConstFloat",
+        [SCC_IR_VALUE_TAG_CONST_ARRAY] = "ConstArray",
+        [SCC_IR_VALUE_TAG_AGGREGATE] = "Aggregate",
+        [SCC_IR_VALUE_TAG_CONV] = "Convert",              ///< 类型转换
+        [SCC_IR_VALUE_TAG_FUNC_ARG_REF] = "FuncArgRef",   ///< 函数参数引用
+        [SCC_IR_VALUE_TAG_BLOCK_ARG_REF] = "BlockArgRef", ///< 基本块参数引用
+        [SCC_IR_VALUE_TAG_ALLOC] = "Alloc",               ///< 分配内存(stack)
+        [SCC_IR_VALUE_TAG_GLOBAL_ALLOC] = "GlobalAlloc",  ///< 全局分配(bss)
+        [SCC_IR_VALUE_TAG_LOAD] = "Load",                 ///< 加载数据
+        [SCC_IR_VALUE_TAG_STORE] = "Store",               ///< 存储数据
+        [SCC_IR_VALUE_TAG_GET_PTR] = "GetPtr",            ///< 获取指针
+        [SCC_IR_VALUE_TAG_GET_ELEM_PTR] =
+            "GetElemPtr",                     ///< 获取元素指针(used by array)
+        [SCC_IR_VALUE_TAG_OP] = "Op",         ///< 二元运算
+        [SCC_IR_VALUE_TAG_BRANCH] = "Branch", ///< 有条件分支
+        [SCC_IR_VALUE_TAG_JUMP] = "Jump",     ///< 无条件跳转
+        [SCC_IR_VALUE_TAG_CALL] = "Call",     ///< 调用函数
+        [SCC_IR_VALUE_TAG_RET] = "Ret",       ///< 函数返回
     };
 
     if (tag >= 0 && (usize)tag < sizeof(node_types) / sizeof(node_types[0]) &&
@@ -89,18 +91,18 @@ static const char *get_type_tag_str(scc_ir_type_tag_t tag) {
 
 // 递归转储辅助函数（使用引用）
 static inline void dump_child_node_ref(scc_ir_dump_ctx_t *ctx,
-                                       scc_ir_node_ref_t child_ref,
+                                       scc_ir_value_ref_t child_ref,
                                        cbool is_last) {
     if (!child_ref)
         return;
     scc_tree_dump_push_level(ctx->dump_ctx, is_last);
-    scc_ir_dump_node(ctx, child_ref);
+    scc_ir_dump_value(ctx, child_ref);
     scc_tree_dump_pop_level(ctx->dump_ctx);
 }
 
 // 转储常量整数节点
 static void dump_const_int_node(scc_ir_dump_ctx_t *ctx,
-                                const scc_ir_node_t *node) {
+                                const scc_ir_value_t *node) {
     scc_tree_dump_push_level(ctx->dump_ctx, true);
     scc_tree_print_indent(ctx->dump_ctx);
     scc_tree_dump_printf(ctx->dump_ctx, "%d\n", node->data.const_int.int32);
@@ -108,7 +110,7 @@ static void dump_const_int_node(scc_ir_dump_ctx_t *ctx,
 }
 
 // 转储操作节点
-static void dump_op_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_op_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
     // 打印操作符
     scc_tree_dump_push_level(ctx->dump_ctx, false);
     scc_tree_print_indent(ctx->dump_ctx);
@@ -129,7 +131,7 @@ static void dump_op_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
 }
 
 // 转储加载节点
-static void dump_load_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_load_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "load");
     if (node->data.load.target) {
         dump_child_node_ref(ctx, node->data.load.target, true);
@@ -137,7 +139,8 @@ static void dump_load_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
 }
 
 // 转储存储节点
-static void dump_store_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_store_node(scc_ir_dump_ctx_t *ctx,
+                            const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "store");
 
     // 输出存储位置
@@ -153,7 +156,7 @@ static void dump_store_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
 
 // 转储获取指针节点
 static void dump_get_ptr_node(scc_ir_dump_ctx_t *ctx,
-                              const scc_ir_node_t *node) {
+                              const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "get_ptr");
     // 输出源地址
     if (node->data.get_ptr.src_addr) {
@@ -168,7 +171,7 @@ static void dump_get_ptr_node(scc_ir_dump_ctx_t *ctx,
 
 // 转储分支节点
 static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
-                             const scc_ir_node_t *node) {
+                             const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "branch");
 
     // 输出条件
@@ -204,7 +207,7 @@ static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
 }
 
 // 转储跳转节点
-static void dump_jump_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_jump_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "jump");
     if (node->data.jump.target_bblock) {
         scc_ir_bblock_t *target_bblock = scc_ir_module_get_bblock(
@@ -222,7 +225,7 @@ static void dump_jump_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
 }
 
 // 转储调用节点
-static void dump_call_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_call_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "call");
     if (node->data.call.callee) {
         scc_ir_func_t *callee =
@@ -246,7 +249,7 @@ static void dump_call_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
         cbool is_last = (i + 1 == scc_vec_size(node->data.call.args));
         scc_tree_dump_push_level(ctx->dump_ctx, is_last);
 
-        scc_ir_node_ref_t arg_ref = scc_vec_at(node->data.call.args, i);
+        scc_ir_value_ref_t arg_ref = scc_vec_at(node->data.call.args, i);
         dump_child_node_ref(ctx, arg_ref, is_last);
 
         scc_tree_dump_pop_level(ctx->dump_ctx);
@@ -254,7 +257,7 @@ static void dump_call_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
 }
 
 // 转储返回节点
-static void dump_ret_node(scc_ir_dump_ctx_t *ctx, const scc_ir_node_t *node) {
+static void dump_ret_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
     // PRINT_NODE(ctx->dump_ctx, "ret");
     if (node->data.ret.ret_val) {
         dump_child_node_ref(ctx, node->data.ret.ret_val, true);
@@ -268,8 +271,8 @@ void scc_ir_dump_ctx_init(scc_ir_dump_ctx_t *ctx,
     ctx->dump_ctx = tree_dump;
 }
 
-void scc_ir_dump_node(scc_ir_dump_ctx_t *ctx, scc_ir_node_ref_t node_ref) {
-    scc_ir_node_t *node = scc_ir_module_get_node(GET_MODULE(ctx), node_ref);
+void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t node_ref) {
+    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
     if (!node) {
         LOG_ERROR("Invalid node ref");
         return;
@@ -295,35 +298,35 @@ void scc_ir_dump_node(scc_ir_dump_ctx_t *ctx, scc_ir_node_ref_t node_ref) {
 
     // 根据节点类型输出特定信息
     switch (node->tag) {
-    case SCC_IR_NODE_NULL:
+    case SCC_IR_VALUE_TAG_NULL:
         break;
-    case SCC_IR_NODE_CONST_INT:
+    case SCC_IR_VALUE_TAG_CONST_INT:
         dump_const_int_node(ctx, node);
         break;
-    case SCC_IR_NODE_ALLOC:
+    case SCC_IR_VALUE_TAG_ALLOC:
         break;
-    case SCC_IR_NODE_LOAD:
+    case SCC_IR_VALUE_TAG_LOAD:
         dump_load_node(ctx, node);
         break;
-    case SCC_IR_NODE_STORE:
+    case SCC_IR_VALUE_TAG_STORE:
         dump_store_node(ctx, node);
         break;
-    case SCC_IR_NODE_GET_PTR:
+    case SCC_IR_VALUE_TAG_GET_PTR:
         dump_get_ptr_node(ctx, node);
         break;
-    case SCC_IR_NODE_OP:
+    case SCC_IR_VALUE_TAG_OP:
         dump_op_node(ctx, node);
         break;
-    case SCC_IR_NODE_BRANCH:
+    case SCC_IR_VALUE_TAG_BRANCH:
         dump_branch_node(ctx, node);
         break;
-    case SCC_IR_NODE_JUMP:
+    case SCC_IR_VALUE_TAG_JUMP:
         dump_jump_node(ctx, node);
         break;
-    case SCC_IR_NODE_CALL:
+    case SCC_IR_VALUE_TAG_CALL:
         dump_call_node(ctx, node);
         break;
-    case SCC_IR_NODE_RET:
+    case SCC_IR_VALUE_TAG_RET:
         dump_ret_node(ctx, node);
         break;
     default:
@@ -429,8 +432,8 @@ void scc_ir_dump_bblock(scc_ir_dump_ctx_t *ctx,
         cbool is_last = (i + 1 == scc_vec_size(bblock->instrs));
         scc_tree_dump_push_level(ctx->dump_ctx, is_last);
 
-        scc_ir_node_ref_t instr_ref = scc_vec_at(bblock->instrs, i);
-        scc_ir_dump_node(ctx, instr_ref);
+        scc_ir_value_ref_t instr_ref = scc_vec_at(bblock->instrs, i);
+        scc_ir_dump_value(ctx, instr_ref);
         scc_tree_dump_pop_level(ctx->dump_ctx);
     }
 }
@@ -460,8 +463,8 @@ void scc_ir_dump_func(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref) {
         cbool is_last = (i + 1 == scc_vec_size(func->params));
         scc_tree_dump_push_level(ctx->dump_ctx, is_last);
 
-        scc_ir_node_ref_t param_ref = scc_vec_at(func->params, i);
-        scc_ir_dump_node(ctx, param_ref);
+        scc_ir_value_ref_t param_ref = scc_vec_at(func->params, i);
+        scc_ir_dump_value(ctx, param_ref);
         scc_tree_dump_pop_level(ctx->dump_ctx);
     }
 
@@ -489,10 +492,10 @@ void scc_ir_dump_cprog(scc_ir_dump_ctx_t *ctx) {
     //         scc_vec_size(program->global_vals));
     //         scc_tree_dump_push_level(ctx->dump_ctx, is_last);
 
-    //         scc_ir_node_ref_t global_ref =
-    //         scc_vec_at(program->global_vals, i); scc_ir_node_t
+    //         scc_ir_value_ref_t global_ref =
+    //         scc_vec_at(program->global_vals, i); scc_ir_value_t
     //         *global_node =
-    //             scc_ir_module_get_node(ir_ctx, global_ref);
+    //             scc_ir_module_get_value(ir_ctx, global_ref);
     //         if (global_node) {
     //             scc_ir_dump_node(ctx, ir_ctx, global_node);
     //         }
@@ -536,11 +539,23 @@ void scc_ir_dump_type_linear(scc_ir_dump_ctx_t *ctx,
     }
 #define PRINT_TYPE(ctx, name) PRINT_VALUE(ctx, "%s", name)
     switch (type->tag) {
-    case SCC_IR_TYPE_i32:
-        PRINT_TYPE(ctx->dump_ctx, "i32");
-        break;
+    case SCC_IR_TYPE_unknown:
     case SCC_IR_TYPE_void:
-        PRINT_TYPE(ctx->dump_ctx, "void");
+    case SCC_IR_TYPE_i8:
+    case SCC_IR_TYPE_i16:
+    case SCC_IR_TYPE_i32:
+    case SCC_IR_TYPE_i64:
+    case SCC_IR_TYPE_i128:
+    case SCC_IR_TYPE_u8:
+    case SCC_IR_TYPE_u16:
+    case SCC_IR_TYPE_u32:
+    case SCC_IR_TYPE_u64:
+    case SCC_IR_TYPE_u128:
+    case SCC_IR_TYPE_f16:
+    case SCC_IR_TYPE_f32:
+    case SCC_IR_TYPE_f64:
+    case SCC_IR_TYPE_f128:
+        PRINT_TYPE(ctx->dump_ctx, get_type_tag_str(type->tag));
         break;
     case SCC_IR_TYPE_ARRAY:
         PRINT_TYPE(ctx->dump_ctx, "[");
@@ -579,14 +594,14 @@ void scc_ir_dump_type_linear(scc_ir_dump_ctx_t *ctx,
 
 // 辅助函数：输出节点引用或值到缓冲区
 static usize format_node_ref_or_value(scc_ir_dump_ctx_t *ctx, char *buf,
-                                      usize size, scc_ir_node_ref_t node_ref) {
-    scc_ir_node_t *node = scc_ir_module_get_node(GET_MODULE(ctx), node_ref);
+                                      usize size, scc_ir_value_ref_t node_ref) {
+    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
     if (!node) {
         return scc_snprintf(buf, size, "%%%u", node_ref);
     }
 
     // 如果是常量整数，直接输出值
-    if (node->tag == SCC_IR_NODE_CONST_INT) {
+    if (node->tag == SCC_IR_VALUE_TAG_CONST_INT) {
         return scc_snprintf(buf, size, "%d", node->data.const_int.int32);
     }
 
@@ -600,8 +615,8 @@ static usize format_node_ref_or_value(scc_ir_dump_ctx_t *ctx, char *buf,
 
 // 线性输出节点信息（SSA IR风格）
 void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
-                             scc_ir_node_ref_t node_ref) {
-    scc_ir_node_t *node = scc_ir_module_get_node(GET_MODULE(ctx), node_ref);
+                             scc_ir_value_ref_t node_ref) {
+    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
     if (node == null) {
         LOG_ERROR("invalid node ref");
         return;
@@ -612,9 +627,10 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
     usize remaining = sizeof(buff);
 
     // 判断是否需要输出等号
-    cbool needs_equals =
-        (node->tag != SCC_IR_NODE_BRANCH && node->tag != SCC_IR_NODE_JUMP &&
-         node->tag != SCC_IR_NODE_RET && node->tag != SCC_IR_NODE_STORE);
+    cbool needs_equals = (node->tag != SCC_IR_VALUE_TAG_BRANCH &&
+                          node->tag != SCC_IR_VALUE_TAG_JUMP &&
+                          node->tag != SCC_IR_VALUE_TAG_RET &&
+                          node->tag != SCC_IR_VALUE_TAG_STORE);
 
     if (needs_equals) {
         // 输出左值和类型
@@ -641,16 +657,38 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
 
     // 构建操作部分
     switch (node->tag) {
-    case SCC_IR_NODE_CONST_INT:
+    case SCC_IR_VALUE_TAG_CONST_INT:
         // 常量节点定义，直接输出值
         p += scc_snprintf(p, remaining, "%d", node->data.const_int.int32);
         break;
+    case SCC_IR_VALUE_TAG_CONST_UINT:
+        scc_ir_type_t *type =
+            scc_ir_module_get_type(GET_MODULE(ctx), node->type);
+        Assert(type != null);
+        if (type->tag == SCC_IR_TYPE_u8) {
+            p += scc_snprintf(p, remaining, "%c", node->data.const_uint.uint8);
+        } else {
+            p += scc_snprintf(p, remaining, "%u", node->data.const_uint.uint32);
+        }
+        break;
+    case SCC_IR_VALUE_TAG_CONST_FLOAT:
+        p += scc_snprintf(p, remaining, "%f", node->data.const_float.float32);
+        break;
 
-    case SCC_IR_NODE_ALLOC:
+    case SCC_IR_VALUE_TAG_AGGREGATE:
+        scc_vec_foreach(node->data.aggregate.elements, i) {
+            scc_ir_value_ref_t elem_node =
+                scc_vec_at(node->data.aggregate.elements, i);
+            scc_ir_dump_node_linear(ctx, elem_node);
+            PRINT_NODE(ctx->dump_ctx, "\n");
+        }
+        return;
+
+    case SCC_IR_VALUE_TAG_ALLOC:
         p += scc_snprintf(p, remaining, "alloc");
         break;
 
-    case SCC_IR_NODE_LOAD: {
+    case SCC_IR_VALUE_TAG_LOAD: {
         char operand_buf[64];
         format_node_ref_or_value(ctx, operand_buf, sizeof(operand_buf),
                                  node->data.load.target);
@@ -658,7 +696,7 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
     }
 
-    case SCC_IR_NODE_STORE: {
+    case SCC_IR_VALUE_TAG_STORE: {
         char value_buf[64], target_buf[64];
         format_node_ref_or_value(ctx, value_buf, sizeof(value_buf),
                                  node->data.store.value);
@@ -669,17 +707,21 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
     }
 
-    case SCC_IR_NODE_GET_PTR: {
+    case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
+    case SCC_IR_VALUE_TAG_GET_PTR: {
         char src_buf[64], idx_buf[64];
         format_node_ref_or_value(ctx, src_buf, sizeof(src_buf),
                                  node->data.get_ptr.src_addr);
         format_node_ref_or_value(ctx, idx_buf, sizeof(idx_buf),
                                  node->data.get_ptr.index);
-        p += scc_snprintf(p, remaining, "getelemptr %s, %s", src_buf, idx_buf);
+        p += scc_snprintf(p, remaining, "%s %s, %s",
+                          node->tag == SCC_IR_VALUE_TAG_GET_PTR ? "getptr"
+                                                                : "getelemptr",
+                          src_buf, idx_buf);
         break;
     }
 
-    case SCC_IR_NODE_OP: {
+    case SCC_IR_VALUE_TAG_OP: {
         char lhs_buf[64], rhs_buf[64];
         format_node_ref_or_value(ctx, lhs_buf, sizeof(lhs_buf),
                                  node->data.op.lhs);
@@ -690,7 +732,7 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
     }
 
-    case SCC_IR_NODE_BRANCH:
+    case SCC_IR_VALUE_TAG_BRANCH:
         if (node->data.branch.cond) {
             char cond_buf[64];
             format_node_ref_or_value(ctx, cond_buf, sizeof(cond_buf),
@@ -704,12 +746,12 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         }
         break;
 
-    case SCC_IR_NODE_JUMP:
+    case SCC_IR_VALUE_TAG_JUMP:
         p += scc_snprintf(p, remaining, "jmp label %%%u",
                           node->data.jump.target_bblock);
         break;
 
-    case SCC_IR_NODE_CALL: {
+    case SCC_IR_VALUE_TAG_CALL: {
         char node_name[256] = {0};
         char args_buf[256] = {0};
         char *args_p = args_buf;
@@ -736,7 +778,7 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
     }
 
-    case SCC_IR_NODE_RET:
+    case SCC_IR_VALUE_TAG_RET:
         if (node->data.ret.ret_val != 0) {
             char ret_buf[64];
             format_node_ref_or_value(ctx, ret_buf, sizeof(ret_buf),
@@ -747,13 +789,33 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         }
         break;
 
-    case SCC_IR_NODE_FUNC_ARG_REF: {
+    case SCC_IR_VALUE_TAG_FUNC_ARG_REF: {
         p += scc_snprintf(p, remaining, "arg[%zu]", node->data.arg_ref.idx);
         break;
     }
 
+    case SCC_IR_VALUE_TAG_GLOBAL_ALLOC: {
+        scc_snprintf(p, remaining, "global %s\n", node->name);
+        PRINT_NODE(ctx->dump_ctx, buff);
+        scc_ir_dump_node_linear(ctx, node->data.global_alloc.value);
+        return;
+    }
+
+    case SCC_IR_VALUE_TAG_CONST_ARRAY: {
+        PRINT_NODE(ctx->dump_ctx, "const_array ");
+        scc_ir_dump_type_linear(ctx, node->data.const_array.base_type);
+        PRINT_NODE(ctx->dump_ctx, " [");
+        scc_vec_foreach(node->data.const_array.elements, i) {
+            u8 ch = scc_vec_at(node->data.const_array.elements, i);
+            p += scc_snprintf(p, remaining, " `%c`, ", ch ? ch : ' ');
+            remaining = sizeof(buff) - (p - buff);
+        }
+        p += scc_snprintf(p, remaining, " ]\n");
+        break;
+    }
+
     default:
-        p += scc_snprintf(p, remaining, "<%s node %u>",
+        p += scc_snprintf(p, remaining, "<%s node %u>\n",
                           get_node_type_str(node->tag), node_ref);
         break;
     }
@@ -786,15 +848,15 @@ void scc_ir_dump_bblock_linear(scc_ir_dump_ctx_t *ctx,
 
     // 打印基本块中的每条指令
     for (usize i = 0; i < scc_vec_size(bblock->instrs); i++) {
-        scc_ir_node_ref_t node_ref = scc_vec_at(bblock->instrs, i);
+        scc_ir_value_ref_t node_ref = scc_vec_at(bblock->instrs, i);
         PRINT_NODE(ctx->dump_ctx, "\n  ");
         scc_ir_dump_node_linear(ctx, node_ref);
     }
 }
 
 // 线性输出函数信息
-void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
-                             scc_ir_func_ref_t func_ref) {
+void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref,
+                             int is_decl) {
     scc_ir_func_t *func = scc_ir_module_get_func(GET_MODULE(ctx), func_ref);
     if (!func) {
         LOG_ERROR("invalid function reference");
@@ -817,10 +879,10 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
         for (usize i = 0; i < scc_vec_size(func->params); i++) {
             if (i > 0)
                 PRINT_NODE(ctx->dump_ctx, ", ");
-            scc_ir_node_ref_t param_ref = scc_vec_at(func->params, i);
+            scc_ir_value_ref_t param_ref = scc_vec_at(func->params, i);
             PRINT_NODE(ctx->dump_ctx, "%");
-            scc_ir_node_t *param_node =
-                scc_ir_module_get_node(GET_MODULE(ctx), param_ref);
+            scc_ir_value_t *param_node =
+                scc_ir_module_get_value(GET_MODULE(ctx), param_ref);
             if (param_node && param_node->name && param_node->name[0] != '\0') {
                 scc_snprintf(buff, sizeof(buff), "%u[%s]", param_ref,
                              param_node->name);
@@ -838,6 +900,11 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
     PRINT_NODE(ctx->dump_ctx, ": ");
     scc_ir_dump_type_linear(ctx, func->type);
 
+    if (is_decl) {
+        PRINT_NODE(ctx->dump_ctx, ";\n");
+        return;
+    }
+
     PRINT_NODE(ctx->dump_ctx, " {\n");
 
     // 打印基本块
@@ -852,15 +919,20 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx,
 
 // 线性输出整个程序
 void scc_ir_dump_cprog_linear(scc_ir_dump_ctx_t *ctx) {
+    scc_vec_foreach(ctx->cprog->global_vals, i) {
+        scc_ir_value_ref_t node_ref = scc_vec_at(ctx->cprog->global_vals, i);
+        scc_ir_dump_node_linear(ctx, node_ref);
+    }
     scc_vec_foreach(ctx->cprog->func_decls, i) {
         scc_ir_func_ref_t func_decl = scc_vec_at(ctx->cprog->func_decls, i);
         scc_ir_func_t *func =
             scc_ir_module_get_func(GET_MODULE(ctx), func_decl);
         Assert(func != null);
         if (scc_vec_size(func->bblocks) == 0)
-            scc_ir_dump_func_linear(ctx, func_decl);
+            scc_ir_dump_func_linear(ctx, func_decl, true);
     }
     scc_vec_foreach(ctx->cprog->func_defs, i) {
-        scc_ir_dump_func_linear(ctx, scc_vec_at(ctx->cprog->func_defs, i));
+        scc_ir_dump_func_linear(ctx, scc_vec_at(ctx->cprog->func_defs, i),
+                                false);
     }
 }

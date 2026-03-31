@@ -26,7 +26,7 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
     scc_reg_loc_t loc;
 
     scc_vec_foreach(func->params, i) {
-        scc_ir_node_ref_t node_ref = scc_vec_at(func->params, i);
+        scc_ir_value_ref_t node_ref = scc_vec_at(func->params, i);
         loc.kind = SCC_REG_KIND_FUNC_ARG;
         loc.idx = i;
         ctx->alloc_stack_size += 8;
@@ -40,16 +40,17 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
             scc_ir_module_get_bblock(ctx->ir_module, bblock_ref);
         Assert(bblock != null);
         scc_vec_foreach(bblock->instrs, j) {
-            scc_ir_node_ref_t node_ref = scc_vec_at(bblock->instrs, j);
-            scc_ir_node_t *node =
-                scc_ir_module_get_node(ctx->ir_module, node_ref);
+            scc_ir_value_ref_t node_ref = scc_vec_at(bblock->instrs, j);
+            scc_ir_value_t *node =
+                scc_ir_module_get_value(ctx->ir_module, node_ref);
             Assert(node != null);
             loc.kind = SCC_REG_KIND_UNDEF;
             switch (node->tag) {
-            case SCC_IR_NODE_LOAD:
-            case SCC_IR_NODE_OP:
-
-            case SCC_IR_NODE_ALLOC: {
+            case SCC_IR_VALUE_TAG_LOAD:
+            case SCC_IR_VALUE_TAG_OP:
+            case SCC_IR_VALUE_TAG_GET_PTR:
+            case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
+            case SCC_IR_VALUE_TAG_ALLOC: {
                 loc.kind = SCC_REG_KIND_STACK;
                 loc.idx = ctx->alloc_stack_size;
 
@@ -60,7 +61,7 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
                                   (void *)scc_vec_size(ctx->reg_loc_vec));
                 break;
             }
-            case SCC_IR_NODE_CALL: {
+            case SCC_IR_VALUE_TAG_CALL: {
                 // 处理返回值
                 scc_ir_type_t *func_type =
                     scc_ir_module_get_type(ctx->ir_module, func->type);

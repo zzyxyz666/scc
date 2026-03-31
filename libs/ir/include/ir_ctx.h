@@ -19,11 +19,6 @@ void scc_ir_ctx_drop(scc_ir_ctx_t *ctx);
 scc_ir_type_ref_t scc_ir_ctx_get_type(scc_ir_ctx_t *ctx,
                                       const scc_ir_type_t *type_desc);
 
-// 获取唯一常量（例如整数常量）
-// scc_ir_node_ref_t scc_ir_ctx_get_const_int(scc_ir_ctx_t *ctx,
-//                                            scc_ir_type_ref_t type, i64
-//                                            value);
-
 // 注册函数声明，若已存在则返回已有引用
 scc_ir_func_ref_t scc_ir_ctx_declare_func(scc_ir_ctx_t *ctx,
                                           scc_ir_type_ref_t type,

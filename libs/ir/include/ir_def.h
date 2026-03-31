@@ -8,9 +8,11 @@
 typedef unsigned int ir_handle_t;
 typedef const char *scc_ir_label_t;
 
-typedef struct scc_ir_node scc_ir_node_t;
-typedef ir_handle_t scc_ir_node_ref_t;
-typedef SCC_VEC(scc_ir_node_ref_t) scc_ir_node_ref_vec_t;
+typedef SCC_VEC(u8) scc_ir_buffer_t;
+
+typedef struct scc_ir_value scc_ir_value_t;
+typedef ir_handle_t scc_ir_value_ref_t;
+typedef SCC_VEC(scc_ir_value_ref_t) scc_ir_node_ref_vec_t;
 
 typedef struct scc_ir_type scc_ir_type_t;
 typedef ir_handle_t scc_ir_type_ref_t;
@@ -41,7 +43,6 @@ typedef enum scc_ir_type_tag {
     SCC_IR_TYPE_f32,
     SCC_IR_TYPE_f64,
     SCC_IR_TYPE_f128,
-
     SCC_IR_TYPE_PTR,
     SCC_IR_TYPE_ARRAY,
     SCC_IR_TYPE_FUNC,
@@ -84,26 +85,28 @@ struct scc_ir_func {
     scc_ir_bblock_ref_vec_t bblocks;
 };
 
-typedef enum scc_ir_node_tag {
-    SCC_IR_NODE_NULL,
-    SCC_IR_NODE_CONST_INT,
-    SCC_IR_NODE_CONST_UINT,
-    SCC_IR_NODE_CONST_FLOAT,
-    SCC_IR_NODE_CONV,          ///< 类型转换
-    SCC_IR_NODE_FUNC_ARG_REF,  ///< 函数参数引用
-    SCC_IR_NODE_BLOCK_ARG_REF, ///< 基本块参数引用
-    SCC_IR_NODE_ALLOC,         ///< 分配内存(stack)
-    SCC_IR_NODE_GLOBAL_ALLOC,  ///< 全局分配(bss)
-    SCC_IR_NODE_LOAD,          ///< 加载数据
-    SCC_IR_NODE_STORE,         ///< 存储数据
-    SCC_IR_NODE_GET_PTR,       ///< 获取指针
-    SCC_IR_NODE_GET_ELEM_PTR,  ///< 获取元素指针(used by array)
-    SCC_IR_NODE_OP,            ///< 二元运算
-    SCC_IR_NODE_BRANCH,        ///< 有条件分支
-    SCC_IR_NODE_JUMP,          ///< 无条件跳转
-    SCC_IR_NODE_CALL,          ///< 调用函数
-    SCC_IR_NODE_RET,           ///< 函数返回
-} scc_ir_node_tag_t;
+typedef enum scc_ir_value_tag {
+    SCC_IR_VALUE_TAG_NULL,
+    SCC_IR_VALUE_TAG_CONST_INT,
+    SCC_IR_VALUE_TAG_CONST_UINT,
+    SCC_IR_VALUE_TAG_CONST_FLOAT,
+    SCC_IR_VALUE_TAG_CONST_ARRAY,
+    SCC_IR_VALUE_TAG_AGGREGATE,     ///< 聚合值
+    SCC_IR_VALUE_TAG_CONV,          ///< 类型转换
+    SCC_IR_VALUE_TAG_FUNC_ARG_REF,  ///< 函数参数引用
+    SCC_IR_VALUE_TAG_BLOCK_ARG_REF, ///< 基本块参数引用
+    SCC_IR_VALUE_TAG_ALLOC,         ///< 分配内存
+    SCC_IR_VALUE_TAG_GLOBAL_ALLOC,  ///< 全局分配
+    SCC_IR_VALUE_TAG_LOAD,          ///< 加载数据
+    SCC_IR_VALUE_TAG_STORE,         ///< 存储数据
+    SCC_IR_VALUE_TAG_GET_PTR,       ///< 获取指针
+    SCC_IR_VALUE_TAG_GET_ELEM_PTR,  ///< 获取元素指针
+    SCC_IR_VALUE_TAG_OP,            ///< 二元运算
+    SCC_IR_VALUE_TAG_BRANCH,        ///< 有条件分支
+    SCC_IR_VALUE_TAG_JUMP,          ///< 无条件跳转
+    SCC_IR_VALUE_TAG_CALL,          ///< 调用函数
+    SCC_IR_VALUE_TAG_RET,           ///< 函数返回
+} scc_ir_value_tag_t;
 
 typedef enum {
     /// Empty op for init or nop
@@ -172,49 +175,55 @@ typedef union {
     u8 float_any[16];
 } scc_ir_const_float_t;
 
-struct scc_ir_node {
+struct scc_ir_value {
     scc_ir_type_ref_t type;
     scc_ir_label_t name;
     scc_ir_node_ref_vec_t used_by;
-    scc_ir_node_tag_t tag;
+    scc_ir_value_tag_t tag;
     union {
         scc_ir_const_int_t const_int;
         scc_ir_const_uint_t const_uint;
         scc_ir_const_float_t const_float;
-        // aggregate;
+        struct {
+            scc_ir_value_ref_t base_type;
+            scc_ir_buffer_t elements;
+        } const_array;
+        struct {
+            scc_ir_node_ref_vec_t elements;
+        } aggregate;
         struct {
             usize idx;
         } arg_ref;
         struct {
-            scc_ir_node_ref_vec_t elements;
+            scc_ir_value_ref_t value;
         } global_alloc;
         struct {
-            scc_ir_node_ref_t operand;
+            scc_ir_value_ref_t operand;
             scc_ir_type_ref_t target_type; // 目标类型
             enum { CONV_SEXT, CONV_ZEXT, CONV_TRUNC } conv_type;
         } conv;
         struct {
-            scc_ir_node_ref_t target;
+            scc_ir_value_ref_t target;
         } load;
         struct {
-            scc_ir_node_ref_t target;
-            scc_ir_node_ref_t value;
+            scc_ir_value_ref_t target;
+            scc_ir_value_ref_t value;
         } store;
         struct {
-            scc_ir_node_ref_t src_addr;
-            scc_ir_node_ref_t index;
+            scc_ir_value_ref_t src_addr;
+            scc_ir_value_ref_t index;
         } get_ptr;
         struct {
-            scc_ir_node_ref_t src_addr;
-            scc_ir_node_ref_t index;
+            scc_ir_value_ref_t src_addr;
+            scc_ir_value_ref_t index;
         } get_elem_ptr;
         struct {
             scc_ir_op_type_t op;
-            scc_ir_node_ref_t lhs;
-            scc_ir_node_ref_t rhs;
+            scc_ir_value_ref_t lhs;
+            scc_ir_value_ref_t rhs;
         } op;
         struct {
-            scc_ir_node_ref_t cond;
+            scc_ir_value_ref_t cond;
             scc_ir_bblock_ref_t true_bblock;
             scc_ir_bblock_ref_t false_bblock;
         } branch;
@@ -226,7 +235,7 @@ struct scc_ir_node {
             scc_ir_node_ref_vec_t args;
         } call;
         struct {
-            scc_ir_node_ref_t ret_val;
+            scc_ir_value_ref_t ret_val;
         } ret;
     } data;
 };

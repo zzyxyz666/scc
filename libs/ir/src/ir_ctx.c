@@ -149,10 +149,10 @@ scc_ir_type_ref_t scc_ir_ctx_get_type(scc_ir_ctx_t *ctx,
     return new_ref;
 }
 
-// scc_ir_node_ref_t scc_ir_ctx_get_const_int(scc_ir_ctx_t *ctx,
+// scc_ir_value_ref_t scc_ir_ctx_get_const_int(scc_ir_ctx_t *ctx,
 //                                            scc_ir_type_ref_t type, i64 value)
 //                                            {
-//     return scc_ir_node_ref_t();
+//     return scc_ir_value_ref_t();
 // }
 
 scc_ir_func_ref_t scc_ir_ctx_declare_func(scc_ir_ctx_t *ctx,

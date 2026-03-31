@@ -8,7 +8,7 @@
 #define UNALIGNED_ACCESS_ALLOWED 0
 #endif
 
-void *scc_memcpy(void *dest, const void *restrict src, usize n) {
+void *scc_memcpy(void *dest, const void *src, usize n) {
     char *d = (char *)dest;
     const char *s = (const char *)src;
 
