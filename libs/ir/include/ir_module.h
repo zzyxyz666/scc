@@ -39,4 +39,11 @@ scc_ir_bblock_t *scc_ir_module_get_bblock(scc_ir_module_t *ctx,
 scc_ir_func_t *scc_ir_module_get_func(scc_ir_module_t *ctx,
                                       scc_ir_func_ref_t ref);
 
+static inline scc_ir_type_t *
+scc_ir_module_get_type_by_value(scc_ir_module_t *ctx, scc_ir_value_ref_t ref) {
+    scc_ir_value_t *value = scc_ir_module_get_value(ctx, ref);
+    Assert(value != null);
+    return scc_ir_module_get_type(ctx, value->type);
+}
+
 #endif /* __SCC_IR_MODULE_H__ */

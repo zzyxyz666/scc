@@ -133,8 +133,8 @@ void scc_pproc_parse_function_macro(scc_pproc_t *pp,
             if (idx++ % 2 != 0) {
                 LOG_FATAL("ERROR");
             }
-            scc_cstring_t va_args = scc_cstring_from_cstr("__VA_ARGS__");
-            scc_cstring_free(&arg->lexeme);
+            scc_str_t va_args = scc_str_from_cstr("__VA_ARGS__");
+            scc_str_drop(&arg->lexeme);
             arg->lexeme = va_args;
             scc_vec_push(macro->params, *arg);
         } else if (scc_get_tok_subtype(arg->type) ==
@@ -249,12 +249,12 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         SCC_ERROR(tok.loc, "invalid preprocessing directive");
         goto ERROR;
     }
-    int ret = keyword_cmp(scc_cstring_as_cstr(&tok.lexeme),
-                          scc_cstring_len(&tok.lexeme));
+    int ret =
+        keyword_cmp(scc_str_as_cstr(&tok.lexeme), scc_str_len(&tok.lexeme));
     if (ret == -1) {
         scc_lexer_tok_drop(&tok);
         SCC_ERROR(tok.loc, "expected preprocessor directive name, got '%s'",
-                  scc_cstring_as_cstr(&tok.lexeme));
+                  scc_str_as_cstr(&tok.lexeme));
         goto ERROR;
     }
     scc_tok_type_t type = keywords[ret].tok_type;
@@ -362,7 +362,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
                 return;                                                        \
             }                                                                  \
             if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {    \
-                func_name(tok.loc, "%s", scc_cstring_as_cstr(&tok.lexeme));    \
+                func_name(tok.loc, "%s", scc_str_as_cstr(&tok.lexeme));        \
             }                                                                  \
             scc_lexer_tok_drop(&tok);                                          \
         }                                                                      \
@@ -382,6 +382,6 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         break;
     }
 ERROR:
-    LOG_WARN("Unhandled directive: %s", scc_cstring_as_cstr(&tok.lexeme));
+    LOG_WARN("Unhandled directive: %s", scc_str_as_cstr(&tok.lexeme));
     scc_lexer_skip_until_newline(pp->cur_ring);
 }

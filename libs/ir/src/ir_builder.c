@@ -129,6 +129,10 @@ void scc_ir_builder_set_current_bblock(scc_ir_builder_t *builder,
     builder->current_bblock = bblock;
 }
 
+scc_ir_func_ref_t scc_ir_builder_current_bblock(scc_ir_builder_t *builder) {
+    return builder->current_bblock;
+}
+
 void scc_ir_builder_add_instr(scc_ir_builder_t *builder,
                               scc_ir_value_ref_t instr) {
     scc_ir_bblock_t *current_bblock =
@@ -205,6 +209,7 @@ scc_ir_value_ref_t scc_ir_builder_load(scc_ir_builder_t *builder,
 scc_ir_value_ref_t scc_ir_builder_store(scc_ir_builder_t *builder,
                                         scc_ir_value_ref_t target,
                                         scc_ir_value_ref_t value) {
+    Assert(target != SCC_IR_REF_NULL && value != SCC_IR_REF_NULL);
     scc_ir_value_t store_node = {0};
     store_node.tag = SCC_IR_VALUE_TAG_STORE;
     store_node.data.store.target = target;

@@ -110,8 +110,7 @@ void scc_pproc_add_builtin_macros(scc_pproc_macro_table_t *macro_table) {
         {"__LINE__", SCC_PP_MACRO_BUILTIN__LINE__},
     };
     for (usize i = 0; i < SCC_ARRLEN(builin_table); i += 1) {
-        scc_cstring_t builtin_name =
-            scc_cstring_from_cstr(builin_table[i].name);
+        scc_str_t builtin_name = scc_str_from_cstr(builin_table[i].name);
         scc_pproc_macro_t *builtin =
             scc_pproc_macro_new(&builtin_name, builin_table[i].type);
         scc_pproc_macro_table_set(macro_table, builtin);
@@ -146,7 +145,7 @@ CONTINUE:
     }
 
     if (ret && scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_INVALID) {
-        PanicFmt("Invalid token: %s", scc_cstring_as_cstr(&tok->lexeme));
+        PanicFmt("Invalid token: %s", scc_str_as_cstr(&tok->lexeme));
     }
     if (ret && !pp->ring_need_comment &&
         scc_get_tok_subtype(tok->type) == SCC_TOK_SUBTYPE_COMMENT) {
@@ -180,7 +179,7 @@ void scc_pproc_drop(scc_pproc_t *pp) {
     scc_ring_free(pp->expanded_ring);
 
     scc_vec_foreach(pp->include_paths, i) {
-        scc_cstring_free(&scc_vec_at(pp->include_paths, i));
+        scc_str_drop(&scc_vec_at(pp->include_paths, i));
     }
     scc_vec_free(pp->include_paths);
 

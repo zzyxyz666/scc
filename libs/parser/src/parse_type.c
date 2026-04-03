@@ -229,8 +229,8 @@ cbool scc_parse_is_decl_specifier_start(scc_parser_t *parser) {
         return true;
     // typedef 名称(标识符也可能是类型说明符)
     case SCC_TOK_IDENT:
-        return scc_parse_got_type(
-                   parser, scc_cstring_as_cstr(&tok_ptr->lexeme)) != null;
+        return scc_parse_got_type(parser, scc_str_as_cstr(&tok_ptr->lexeme)) !=
+               null;
     default:
         return false;
     }
@@ -260,8 +260,8 @@ cbool scc_parse_is_type_specifier_start(scc_parser_t *parser) {
     // typedef 名称
     case SCC_TOK_IDENT:
         // 需要检查标识符是否在符号表中定义为 typedef
-        return scc_parse_got_type(
-                   parser, scc_cstring_as_cstr(&tok_ptr->lexeme)) != null;
+        return scc_parse_got_type(parser, scc_str_as_cstr(&tok_ptr->lexeme)) !=
+               null;
     default:
         return false;
     }
@@ -585,7 +585,7 @@ static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
 
     if (tok_ptr->type == SCC_TOK_IDENT) {
         scc_parser_next_consume(parser, &tok);
-        name = scc_cstring_as_cstr(&tok.lexeme);
+        name = scc_str_as_cstr(&tok.lexeme);
         tok_ptr = scc_parser_peek(parser);
     }
 
@@ -683,7 +683,7 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
     if (tok_ptr->type == SCC_TOK_IDENT) {
         scc_parser_next_consume(parser, &tok);
         tok_ptr = scc_parser_peek(parser);
-        name = scc_cstring_as_cstr(&tok.lexeme);
+        name = scc_str_as_cstr(&tok.lexeme);
     }
 
     if (tok_ptr && tok_ptr->type == SCC_TOK_L_BRACE) {
@@ -711,8 +711,8 @@ static scc_ast_type_t *parse_enum_type(scc_parser_t *parser) {
             scc_ast_decl_t *enum_item_decl = scc_malloc(sizeof(scc_ast_decl_t));
             Assert(enum_item_decl != null);
             scc_ast_decl_val_init(enum_item_decl, type,
-                                  scc_cstring_as_cstr(&tok.lexeme),
-                                  enum_item_init, tok.loc);
+                                  scc_str_as_cstr(&tok.lexeme), enum_item_init,
+                                  tok.loc);
             scc_vec_push(member, enum_item_decl);
 
             tok_ptr = scc_parser_peek(parser);
@@ -777,11 +777,11 @@ static scc_ast_type_t *parse_type_specifier(scc_parser_t *parser) {
         goto done;
     case SCC_TOK_IDENT:
         info.user_type =
-            scc_parse_got_type(parser, scc_cstring_as_cstr(&tok_ptr->lexeme));
+            scc_parse_got_type(parser, scc_str_as_cstr(&tok_ptr->lexeme));
         if (info.user_type == null) {
             SCC_ERROR(scc_parser_got_current_pos(parser),
                       "Expected type specifier %s",
-                      scc_cstring_as_cstr(&tok_ptr->lexeme));
+                      scc_str_as_cstr(&tok_ptr->lexeme));
         }
         scc_parser_next_consume(parser, null);
         Assert(info.user_type != null);
@@ -1217,7 +1217,7 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
 
     // FIXME memory leak
     const char *name = decl_name_tok.type == SCC_TOK_IDENT
-                           ? scc_cstring_as_cstr(&decl_name_tok.lexeme)
+                           ? scc_str_as_cstr(&decl_name_tok.lexeme)
                            : null;
 
     if (decl_type->base.type == SCC_AST_TYPE_FUNCTION) {

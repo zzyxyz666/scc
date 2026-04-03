@@ -204,8 +204,8 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
                 scc_parser_next_consume(parser, &tok);
                 lhs = scc_malloc(sizeof(scc_ast_expr_t));
                 Assert(lhs != null);
-                scc_ast_expr_member_init(
-                    lhs, ptr, scc_cstring_as_cstr(&tok.lexeme), tok.loc);
+                scc_ast_expr_member_init(lhs, ptr, scc_str_as_cstr(&tok.lexeme),
+                                         tok.loc);
                 if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
                     ptr = lhs;
                     continue;

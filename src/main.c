@@ -24,7 +24,7 @@ static void print_ring(scc_lexer_tok_ring_t *ring, int verbose) {
         } else if (verbose >= 1) {
             scc_printf(
                 "token [%-8s] `%s` at %s:%d:%d\n", scc_get_tok_name(tok.type),
-                tok.type != SCC_TOK_ENDLINE ? scc_cstring_as_cstr(&tok.lexeme)
+                tok.type != SCC_TOK_ENDLINE ? scc_str_as_cstr(&tok.lexeme)
                                             : "\\n",
                 tok.loc.name, tok.loc.line, tok.loc.col);
         }
@@ -42,17 +42,21 @@ static void print_file(scc_lexer_tok_ring_t *ring, scc_file_t fp) {
             break;
         }
         if (fp == scc_stdout) {
-            scc_printf("%s", scc_cstring_as_cstr(&tok.lexeme));
+            scc_printf("%s", scc_str_as_cstr(&tok.lexeme));
         } else {
-            usize ret = scc_fwrite(fp, scc_cstring_as_cstr(&tok.lexeme),
-                                   scc_cstring_len(&tok.lexeme));
-            if (ret != scc_cstring_len(&tok.lexeme)) {
+            usize ret = scc_fwrite(fp, scc_str_as_cstr(&tok.lexeme),
+                                   scc_str_len(&tok.lexeme));
+            if (ret != scc_str_len(&tok.lexeme)) {
                 LOG_FATAL("Failed to write to file");
             }
         }
         scc_lexer_tok_drop(&tok);
     }
     scc_fclose(fp);
+}
+
+static void tree_dump_output(const char *str, usize len, void *user) {
+    scc_fprintf(user, "%.*s", (int)len, str);
 }
 
 void init_platform(void);
@@ -139,7 +143,7 @@ int main(int argc, const char **argv, const char **envp) {
     scc_lexer_tok_vec_t pproc_tok_vec;
     scc_vec_init(pproc_tok_vec);
     scc_lexer_tok_t tok = {
-        .lexeme = scc_cstring_from_cstr("1"),
+        .lexeme = scc_str_from_cstr("1"),
         .type = SCC_TOK_INT_LITERAL,
         .loc.name = "<internal>",
         .loc.line = 0,
@@ -147,10 +151,10 @@ int main(int argc, const char **argv, const char **envp) {
         .loc.offset = 0,
     };
     scc_vec_push(pproc_tok_vec, tok);
-    scc_cstring_t pproc_predefined_macros[] = {
-        scc_cstring_from_cstr("__SCC__"),
-        scc_cstring_from_cstr("_WIN64"),
-        scc_cstring_from_cstr("__x86_64__"),
+    scc_str_t pproc_predefined_macros[] = {
+        scc_str_from_cstr("__SCC__"),
+        scc_str_from_cstr("_WIN64"),
+        scc_str_from_cstr("__x86_64__"),
     };
     for (usize i = 0; i < SCC_ARRLEN(pproc_predefined_macros); i += 1) {
         scc_vec_init(pproc_tok_vec);
@@ -193,16 +197,16 @@ sstream_drop:
     }
 
     if (config.emit_ast) {
-        scc_tree_dump_ctx_t tree_dump;
+        scc_tree_dump_t tree_dump;
         if (fp == null) {
-            scc_tree_dump_ctx_init(&tree_dump, true, (void *)scc_fprintf,
-                                   (void *)scc_stdout);
+            scc_tree_dump_init(&tree_dump, true);
         } else {
-            scc_tree_dump_ctx_init(&tree_dump, false, (void *)scc_fprintf,
-                                   (void *)fp);
+            scc_tree_dump_init(&tree_dump, false);
         }
         scc_ast_dump_node(&tree_dump, (scc_ast_node_t *)translation_unit);
-        scc_tree_dump_ctx_drop(&tree_dump);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output,
+                            fp == null ? scc_stdout : fp);
+        scc_tree_dump_drop(&tree_dump);
         return 0;
     }
 
@@ -216,18 +220,19 @@ sstream_drop:
 
     if (config.emit_ir) {
         scc_ir_dump_ctx_t ir_dump_ctx;
-        scc_tree_dump_ctx_t tree_dump;
+        scc_tree_dump_t tree_dump;
         if (fp == null) {
-            scc_tree_dump_ctx_init(&tree_dump, true, (void *)scc_fprintf,
-                                   (void *)scc_stdout);
+            scc_tree_dump_init(&tree_dump, true);
         } else {
-            scc_tree_dump_ctx_init(&tree_dump, false, (void *)scc_fprintf,
-                                   (void *)fp);
+            scc_tree_dump_init(&tree_dump, false);
         }
         scc_ir_dump_ctx_init(&ir_dump_ctx, &tree_dump, &cprog);
         // scc_ir_dump_cprog(&ir_dump_ctx);
         scc_ir_dump_cprog_linear(&ir_dump_ctx);
-        scc_tree_dump_ctx_drop(&tree_dump);
+
+        scc_tree_dump_flush(&tree_dump, tree_dump_output,
+                            fp == null ? scc_stdout : fp);
+        scc_tree_dump_drop(&tree_dump);
         return 0;
     }
 

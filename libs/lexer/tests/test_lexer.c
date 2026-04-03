@@ -4,7 +4,7 @@
 #include <utest/acutest.h>
 
 // 辅助函数：释放 token 的 lexeme
-static void free_token(scc_lexer_tok_t *tok) { scc_cstring_free(&tok->lexeme); }
+static void free_token(scc_lexer_tok_t *tok) { scc_str_drop(&tok->lexeme); }
 
 // 单 token 测试宏（检查类型）
 #define TEST_TOKEN(input, expected_type)                                       \
@@ -18,12 +18,11 @@ static void free_token(scc_lexer_tok_t *tok) { scc_cstring_free(&tok->lexeme); }
         scc_lexer_get_token(&lexer, &token);                                   \
                                                                                \
         TEST_CHECK(token.type == expected_type &&                              \
-                   scc_strcmp(input, scc_cstring_as_cstr(&token.lexeme)) ==    \
-                       0);                                                     \
+                   scc_strcmp(input, scc_str_as_cstr(&token.lexeme)) == 0);    \
         TEST_MSG("Input: '%s'", input);                                        \
         TEST_MSG("Expected: %s `%s`", scc_get_tok_name(expected_type), input); \
         TEST_MSG("Got: %s `%s`", scc_get_tok_name(token.type),                 \
-                 scc_cstring_as_cstr(&token.lexeme));                          \
+                 scc_str_as_cstr(&token.lexeme));                              \
                                                                                \
         free_token(&token);                                                    \
         scc_sstream_drop_ring(ref);                                            \

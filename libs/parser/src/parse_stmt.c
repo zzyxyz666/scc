@@ -92,8 +92,7 @@ static scc_ast_stmt_t *parse_label_statement(scc_parser_t *parser,
 
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
     Assert(stmt != null);
-    scc_ast_stmt_label_init(stmt, scc_cstring_as_cstr(&tok.lexeme), statement,
-                            pos);
+    scc_ast_stmt_label_init(stmt, scc_str_as_cstr(&tok.lexeme), statement, pos);
     return stmt;
 }
 
@@ -312,7 +311,7 @@ static scc_ast_stmt_t *parse_jump_statement(scc_parser_t *parser,
     if (scc_parser_consume_if(parser, SCC_TOK_GOTO)) {
         scc_lexer_tok_t tok = {0};
         if (scc_parser_next_consume(parser, &tok)) {
-            scc_ast_stmt_goto_init(stmt, scc_cstring_as_cstr(&tok.lexeme), pos);
+            scc_ast_stmt_goto_init(stmt, scc_str_as_cstr(&tok.lexeme), pos);
         } else {
             SCC_ERROR(scc_parser_got_current_pos(parser),
                       "Expected label after goto.");

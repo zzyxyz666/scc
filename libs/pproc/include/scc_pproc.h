@@ -29,7 +29,7 @@ typedef struct {
 typedef SCC_VEC(scc_pproc_file_t *) scc_pproc_file_stack_t;
 
 typedef SCC_VEC(scc_lexer_tok_ring_t *) scc_pproc_ring_vec_t;
-typedef SCC_VEC(scc_cstring_t) scc_pproc_cstr_vec_t;
+typedef SCC_VEC(scc_str_t) scc_pproc_cstr_vec_t;
 
 typedef struct scc_pproc {
     scc_lexer_tok_ring_t *org_ring;
@@ -61,13 +61,13 @@ scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size,
 void scc_pproc_drop(scc_pproc_t *pp);
 
 static inline void scc_pproc_add_include_path(scc_pproc_t *pp,
-                                              const scc_cstring_t *path) {
-    scc_vec_push(pp->include_paths, scc_cstring_copy(path));
+                                              const scc_str_t *path) {
+    scc_vec_push(pp->include_paths, scc_str_copy(path));
 }
 
 static inline void scc_pproc_add_include_path_cstr(scc_pproc_t *pp,
                                                    const char *path) {
-    scc_vec_push(pp->include_paths, scc_cstring_from_cstr(path));
+    scc_vec_push(pp->include_paths, scc_str_from_cstr(path));
 }
 
 void scc_pproc_handle_directive(scc_pproc_t *pp);

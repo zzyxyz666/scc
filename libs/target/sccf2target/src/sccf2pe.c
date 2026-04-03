@@ -16,11 +16,11 @@ static void load_from_def(pe_idata_lib_ctx_t *ctx, const char *file_path,
     name @number
     ...
     */
-    scc_cstring_t fpath = scc_cstring_from_cstr(file_path);
-    scc_cstring_append_ch(&fpath, '/');
-    scc_cstring_append_cstr(&fpath, dll_name, scc_strlen(dll_name));
-    scc_cstring_append_cstr(&fpath, ".def", 4);
-    const char *fname = scc_cstring_as_cstr(&fpath);
+    scc_str_t fpath = scc_str_from_cstr(file_path);
+    scc_str_append_ch(&fpath, '/');
+    scc_str_append_cstr(&fpath, dll_name, scc_strlen(dll_name));
+    scc_str_append_cstr(&fpath, ".def", 4);
+    const char *fname = scc_str_as_cstr(&fpath);
     scc_file_t fp = scc_fopen(fname, SCC_FILE_READ);
     if (fp == null) {
         LOG_ERROR("load_from_def file read error: %s", fname);

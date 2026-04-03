@@ -1,4 +1,5 @@
 [return_val_cases]
+# windows: echo $LASTEXITCODE
 "./01_return.c" = 65536
 "./02_decl_expr.c" = 1
 "./03_decl_init.c" = 11
@@ -10,4 +11,6 @@
 "./09_for.c" = 10
 "./10_main.c" = 3
 "./11_recursive.c" = 120
+"./12_logic.c" = 10
+"./13_array.c" = 1198
 [stdout_val_cases]

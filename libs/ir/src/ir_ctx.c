@@ -112,7 +112,7 @@ static int cmp_type(const void *_key1, const void *_key2) {
         return 0;
     }
     default:
-        UNREACHABLE();
+        Panic("Unknown key type %d", key1->tag);
         return 1;
     }
     return 1;

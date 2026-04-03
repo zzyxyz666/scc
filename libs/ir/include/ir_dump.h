@@ -2,15 +2,14 @@
 #define __SCC_IR_DUMP_H__
 
 #include "ir_prog.h"
-#include <tree_dump.h>
+#include <scc_tree_dump.h>
 
 typedef struct {
     scc_ir_cprog_t *cprog;
-    scc_tree_dump_ctx_t *dump_ctx;
+    scc_tree_dump_t *dump_ctx;
 } scc_ir_dump_ctx_t;
 
-void scc_ir_dump_ctx_init(scc_ir_dump_ctx_t *ctx,
-                          scc_tree_dump_ctx_t *tree_dump,
+void scc_ir_dump_ctx_init(scc_ir_dump_ctx_t *ctx, scc_tree_dump_t *tree_dump,
                           scc_ir_cprog_t *cprog);
 void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t node_ref);
 void scc_ir_dump_type(scc_ir_dump_ctx_t *ctx, scc_ir_type_ref_t type_ref);

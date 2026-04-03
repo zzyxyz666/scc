@@ -19,7 +19,7 @@ typedef enum {
 typedef SCC_VEC(scc_lexer_tok_vec_t) scc_pproc_macro_extened_params_t;
 // 宏定义结构
 typedef struct scc_macro {
-    scc_cstring_t name;           // 宏名称
+    scc_str_t name;               // 宏名称
     scc_pproc_macro_type_t type;  // 宏类型
     scc_lexer_tok_vec_t replaces; // 替换列表
     scc_lexer_tok_vec_t params;   // 参数列表（仅函数宏）
@@ -35,7 +35,7 @@ typedef struct scc_macro_table {
  * @param type 宏类型
  * @return 创建的宏对象指针，失败返回NULL
  */
-scc_pproc_macro_t *scc_pproc_macro_new(const scc_cstring_t *name,
+scc_pproc_macro_t *scc_pproc_macro_new(const scc_str_t *name,
                                        scc_pproc_macro_type_t type);
 
 /**
@@ -52,7 +52,7 @@ void scc_pproc_macro_drop(scc_pproc_macro_t *macro);
  * @return 成功返回true，失败返回false
  */
 cbool scc_pproc_add_object_macro(scc_pproc_macro_table_t *pp,
-                                 const scc_cstring_t *name,
+                                 const scc_str_t *name,
                                  const scc_lexer_tok_vec_t *replacement);
 
 /**
@@ -64,7 +64,7 @@ cbool scc_pproc_add_object_macro(scc_pproc_macro_table_t *pp,
  * @return 成功返回true，失败返回false
  */
 cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *pp,
-                                   const scc_cstring_t *name,
+                                   const scc_str_t *name,
                                    const scc_lexer_tok_vec_t *params,
                                    const scc_lexer_tok_vec_t *replacement);
 /**
@@ -84,7 +84,7 @@ scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
  * @return 找到的宏对象指针，未找到返回NULL
  */
 scc_pproc_macro_t *scc_pproc_macro_table_get(scc_pproc_macro_table_t *pp,
-                                             const scc_cstring_t *name);
+                                             const scc_str_t *name);
 
 /**
  * @brief 从预处理器中删除宏
@@ -93,7 +93,7 @@ scc_pproc_macro_t *scc_pproc_macro_table_get(scc_pproc_macro_table_t *pp,
  * @return 成功删除返回true，未找到返回false
  */
 cbool scc_pproc_macro_table_remove(scc_pproc_macro_table_t *pp,
-                                   const scc_cstring_t *name);
+                                   const scc_str_t *name);
 
 void scc_pproc_marco_table_init(scc_pproc_macro_table_t *macros);
 void scc_pproc_macro_table_drop(scc_pproc_macro_table_t *macros);

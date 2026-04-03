@@ -77,31 +77,31 @@ static void decl_callback(void *context, scc_ast_node_type_t node_type,
     if (node_type == SCC_AST_DECL_STRUCT) {
         scc_ast_type_struct_init(type, decl->name, decl, decl->base.loc);
         // FIXME memory leak
-        scc_cstring_t name = scc_cstring_from_cstr("$S_");
+        scc_str_t name = scc_str_from_cstr("$S_");
 
         if (decl->name == null) {
             decl->name = "<anonymous struct>";
         }
-        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
-        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+        scc_str_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_str_as_cstr(&name),
                                    &type->base);
     } else if (node_type == SCC_AST_DECL_UNION) {
         scc_ast_type_union_init(type, decl->name, decl, decl->base.loc);
-        scc_cstring_t name = scc_cstring_from_cstr("$U_");
+        scc_str_t name = scc_str_from_cstr("$U_");
         if (decl->name == null) {
             decl->name = "<anonymous union>";
         }
-        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
-        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+        scc_str_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_str_as_cstr(&name),
                                    &type->base);
     } else if (node_type == SCC_AST_DECL_ENUM) {
         scc_ast_type_enum_init(type, decl->name, decl, decl->base.loc);
-        scc_cstring_t name = scc_cstring_from_cstr("$E_");
+        scc_str_t name = scc_str_from_cstr("$E_");
         if (decl->name == null) {
             decl->name = "<anonymous enum>";
         }
-        scc_cstring_append_cstr(&name, decl->name, scc_strlen(decl->name));
-        scc_sema_symtab_add_symbol(sema_symtab, scc_cstring_as_cstr(&name),
+        scc_str_append_cstr(&name, decl->name, scc_strlen(decl->name));
+        scc_sema_symtab_add_symbol(sema_symtab, scc_str_as_cstr(&name),
                                    &type->base);
 
         scc_vec_foreach(decl->record.fields, i) {

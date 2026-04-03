@@ -58,10 +58,9 @@ int main(int argc, char *argv[]) {
         }
 
         LOG_INFO("get token [%-8s] `%s` at %s:%d:%d",
-                 scc_get_tok_name(token.type),
-                 scc_cstring_as_cstr(&token.lexeme), token.loc.name,
-                 token.loc.line, token.loc.col);
-        scc_cstring_free(&token.lexeme);
+                 scc_get_tok_name(token.type), scc_str_as_cstr(&token.lexeme),
+                 token.loc.name, token.loc.line, token.loc.col);
+        scc_str_drop(&token.lexeme);
     }
     scc_sstream_drop_ring(ref);
     scc_sstream_drop(&stream);

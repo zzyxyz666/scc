@@ -1,7 +1,7 @@
 #include <pproc_macro.h>
 
 // 创建宏对象
-scc_pproc_macro_t *scc_pproc_macro_new(const scc_cstring_t *name,
+scc_pproc_macro_t *scc_pproc_macro_new(const scc_str_t *name,
                                        scc_pproc_macro_type_t type) {
     scc_pproc_macro_t *macro = scc_malloc(sizeof(scc_pproc_macro_t));
     if (!macro) {
@@ -9,7 +9,7 @@ scc_pproc_macro_t *scc_pproc_macro_new(const scc_cstring_t *name,
         return null;
     }
 
-    macro->name = scc_cstring_copy(name);
+    macro->name = scc_str_copy(name);
     macro->type = type;
     scc_vec_init(macro->params);
     scc_vec_init(macro->replaces);
@@ -34,14 +34,14 @@ void scc_pproc_macro_drop(scc_pproc_macro_t *macro) {
     }
     scc_vec_free(macro->replaces);
 
-    scc_cstring_free(&macro->name);
+    scc_str_drop(&macro->name);
 
     scc_free(macro);
 }
 
 // 添加对象宏
 cbool scc_pproc_add_object_macro(scc_pproc_macro_table_t *macros,
-                                 const scc_cstring_t *name,
+                                 const scc_str_t *name,
                                  const scc_lexer_tok_vec_t *replacement) {
     if (!macros || !name || !replacement)
         return false;
@@ -56,7 +56,7 @@ cbool scc_pproc_add_object_macro(scc_pproc_macro_table_t *macros,
     scc_pproc_macro_t *existing =
         scc_hashtable_get(&macros->table, &macro->name);
     if (existing) {
-        LOG_WARN("Redefining macro: %s", scc_cstring_as_cstr(&macro->name));
+        LOG_WARN("Redefining macro: %s", scc_str_as_cstr(&macro->name));
         scc_pproc_macro_drop(existing);
     }
 
@@ -66,7 +66,7 @@ cbool scc_pproc_add_object_macro(scc_pproc_macro_table_t *macros,
 
 // 添加函数宏
 cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *macros,
-                                   const scc_cstring_t *name,
+                                   const scc_str_t *name,
                                    const scc_lexer_tok_vec_t *params,
                                    const scc_lexer_tok_vec_t *replacement) {
     if (!macros || !name || !params || !replacement)
@@ -84,7 +84,7 @@ cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *macros,
     scc_pproc_macro_t *existing =
         scc_hashtable_get(&macros->table, &macro->name);
     if (existing) {
-        LOG_WARN("Redefining macro: %s", scc_cstring_as_cstr(&macro->name));
+        LOG_WARN("Redefining macro: %s", scc_str_as_cstr(&macro->name));
         scc_pproc_macro_drop(existing);
     }
 
@@ -96,10 +96,10 @@ cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *macros,
 
 scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
                                              scc_pproc_macro_t *macro) {
-    Assert(pp != null && macro != null && scc_cstring_len(&macro->name) != 0);
+    Assert(pp != null && macro != null && scc_str_len(&macro->name) != 0);
     scc_pproc_macro_t *old = scc_hashtable_set(&pp->table, &macro->name, macro);
     if (old && old != macro) {
-        LOG_WARN("same macro name `%s`", scc_cstring_as_cstr(&macro->name));
+        LOG_WARN("same macro name `%s`", scc_str_as_cstr(&macro->name));
         scc_pproc_macro_drop(old);
     }
     return macro;
@@ -107,13 +107,13 @@ scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
 
 // 查找宏定义
 scc_pproc_macro_t *scc_pproc_macro_table_get(scc_pproc_macro_table_t *pp,
-                                             const scc_cstring_t *name) {
+                                             const scc_str_t *name) {
     return scc_hashtable_get(&pp->table, name);
 }
 
 // 从预处理器中删除宏
 cbool scc_pproc_macro_table_remove(scc_pproc_macro_table_t *pp,
-                                   const scc_cstring_t *name) {
+                                   const scc_str_t *name) {
     if (!pp || !name)
         return false;
 
@@ -127,18 +127,18 @@ cbool scc_pproc_macro_table_remove(scc_pproc_macro_table_t *pp,
 }
 
 static u32 hash_func(const void *key) {
-    const scc_cstring_t *string = (const scc_cstring_t *)key;
-    return scc_strhash32(scc_cstring_as_cstr(string));
+    const scc_str_t *string = (const scc_str_t *)key;
+    return scc_strhash32(scc_str_as_cstr(string));
 }
 
 static int hash_cmp(const void *key1, const void *key2) {
-    const scc_cstring_t *str1 = (const scc_cstring_t *)key1;
-    const scc_cstring_t *str2 = (const scc_cstring_t *)key2;
+    const scc_str_t *str1 = (const scc_str_t *)key1;
+    const scc_str_t *str2 = (const scc_str_t *)key2;
 
     if (str1->size != str2->size) {
         return str1->size - str2->size;
     }
-    return scc_strcmp(scc_cstring_as_cstr(str1), scc_cstring_as_cstr(str2));
+    return scc_strcmp(scc_str_as_cstr(str1), scc_str_as_cstr(str2));
 }
 
 void scc_pproc_marco_table_init(scc_pproc_macro_table_t *macros) {

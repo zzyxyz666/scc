@@ -6,13 +6,13 @@
 static inline void scc_lexer_gen_number_true(scc_lexer_tok_t *tok) {
     Assert(tok != null && tok->type == SCC_TOK_UNKNOWN);
     tok->type = SCC_TOK_INT_LITERAL;
-    tok->lexeme = scc_cstring_from_cstr("1");
+    tok->lexeme = scc_str_from_cstr("1");
 }
 
 static inline void scc_lexer_gen_number_false(scc_lexer_tok_t *tok) {
     Assert(tok != null && tok->type == SCC_TOK_UNKNOWN);
     tok->type = SCC_TOK_INT_LITERAL;
-    tok->lexeme = scc_cstring_from_cstr("0");
+    tok->lexeme = scc_str_from_cstr("0");
 }
 
 static inline cbool scc_lexer_peek_non_blank(scc_lexer_tok_ring_t *stream,

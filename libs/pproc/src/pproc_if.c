@@ -148,8 +148,8 @@ static int parse_constant_condition(scc_pproc_t *pp,
 
     if (tok.type == SCC_TOK_INT_LITERAL) {
         // got int
-        const char *intstr = scc_cstring_as_cstr(&tok.lexeme);
-        for (int i = scc_cstring_len(&tok.lexeme) - 1; i >= 0; i--) {
+        const char *intstr = scc_str_as_cstr(&tok.lexeme);
+        for (int i = scc_str_len(&tok.lexeme) - 1; i >= 0; i--) {
             res = res * 10 + intstr[i] - '0';
         }
     } else {

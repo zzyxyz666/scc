@@ -86,7 +86,7 @@ scc_ir_builder_const_string(scc_ir_builder_t *builder, const char *str,
     scc_ir_type_t array_type = {
         .tag = SCC_IR_TYPE_ARRAY,
         .data.array.base = u8_type,
-        .data.array.len = len + 1, // 包含 null 结尾
+        .data.array.len = len - 1, // 包含 null 结尾
     };
     scc_ir_type_ref_t array_type_ref =
         scc_ir_ctx_get_type(&builder->ctx, &array_type);
@@ -103,14 +103,15 @@ scc_ir_builder_const_string(scc_ir_builder_t *builder, const char *str,
         .type = array_type_ref,
         .data.const_array.base_type = u8_type,
     };
-    char *buff = scc_malloc(len + 1);
+    char *buff = scc_malloc(len - 1);
     Assert(buff);
-    for (usize i = 0; i < len; i++) {
-        buff[i] = str[i];
+    // FIXME content to real string
+    for (usize i = 1; i < len - 1; i++) {
+        buff[i - 1] = str[i];
     }
-    buff[len] = '\0';
+    buff[len - 2] = '\0';
     scc_vec_unsafe_from_buffer(const_array_value.data.const_array.elements,
-                               buff, len + 1);
+                               buff, len - 1);
     scc_ir_value_ref_t const_array_ref =
         scc_ir_module_add_value(builder->ctx.module, &const_array_value);
     Assert(const_array_ref != SCC_IR_REF_NULL);
@@ -182,6 +183,7 @@ scc_ir_bblock_ref_t scc_ir_builder_begin_bblock(scc_ir_builder_t *builder,
  */
 void scc_ir_builder_end_bblock(scc_ir_builder_t *builder);
 
+scc_ir_func_ref_t scc_ir_builder_current_bblock(scc_ir_builder_t *builder);
 /**
  * @brief 设置当前基本块
  */

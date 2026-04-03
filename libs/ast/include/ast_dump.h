@@ -7,7 +7,7 @@
 #define __SCC_AST_DUMP_H__
 
 #include "ast_def.h"
-#include <tree_dump.h>
+#include <scc_tree_dump.h>
 
 /**
  * @brief 以指定格式 dump AST
@@ -15,6 +15,6 @@
  * @param node AST 节点（可以是任意类型的节点）
  * @param ctx dump 上下文
  */
-void scc_ast_dump_node(scc_tree_dump_ctx_t *ctx, const scc_ast_node_t *node);
+void scc_ast_dump_node(scc_tree_dump_t *ctx, const scc_ast_node_t *node);
 
 #endif /* __SCC_AST_DUMP_H__ */

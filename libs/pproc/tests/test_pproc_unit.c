@@ -3,7 +3,7 @@
 #include <string.h>
 #include <utest/acutest.h>
 
-static cbool process_input(const char *input, scc_cstring_t *output) {
+static cbool process_input(const char *input, scc_str_t *output) {
     int ret = 0;
     scc_sstream_t mem_stream;
     ret = scc_sstream_init_by_buffer(&mem_stream, input, strlen(input), false,
@@ -17,14 +17,14 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
     scc_pproc_init(&pp, scc_lexer_to_ring(&lexer, 8, true));
 
     scc_lexer_tok_ring_t *tok_ring = scc_pproc_to_ring(&pp, 8, true, true);
-    *output = scc_cstring_from_cstr("");
+    *output = scc_str_from_cstr("");
     scc_lexer_tok_t tok;
     while (1) {
         scc_ring_next_consume(*tok_ring, tok, ret);
         if (!ret) {
             break;
         }
-        scc_cstring_append(output, &tok.lexeme);
+        scc_str_append(output, &tok.lexeme);
         scc_lexer_tok_drop(&tok);
     }
 
@@ -37,24 +37,24 @@ static cbool process_input(const char *input, scc_cstring_t *output) {
 
 #define CHECK_PP_OUTPUT_EXACT(input, expect)                                   \
     do {                                                                       \
-        scc_cstring_t output;                                                  \
+        scc_str_t output;                                                      \
         process_input(input, &output);                                         \
         assert(output.data != NULL);                                           \
         TEST_CHECK(strcmp(output.data, expect) == 0);                          \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
-        scc_cstring_free(&output);                                             \
+        scc_str_drop(&output);                                                 \
     } while (0)
 
 #define CHECK_PP_OUTPUT_CONTAIN(input, expect)                                 \
     do {                                                                       \
-        scc_cstring_t output;                                                  \
+        scc_str_t output;                                                      \
         process_input(input, &output);                                         \
         assert(output.data != NULL);                                           \
         TEST_CHECK(strstr(output.data, expect) != NULL);                       \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
-        scc_cstring_free(&output);                                             \
+        scc_str_drop(&output);                                                 \
     } while (0)
 
 static void test_define_simple_no_macro(void) {

@@ -74,13 +74,13 @@ static inline cbool peek_char(scc_lexer_t *lexer, scc_sstream_char_t *out) {
 }
 
 /* 从环形缓冲区消费一个字符，并将它追加到lexeme中 */
-static inline cbool next_char(scc_lexer_t *lexer, scc_cstring_t *lexeme,
+static inline cbool next_char(scc_lexer_t *lexer, scc_str_t *lexeme,
                               scc_sstream_char_t *out) {
     cbool ok;
     scc_ring_next(*lexer->stream_ref, *out, ok);
     if (!ok)
         return false;
-    scc_cstring_append_ch(lexeme, out->character);
+    scc_str_append_ch(lexeme, out->character);
     return true;
 }
 
@@ -88,7 +88,7 @@ static inline cbool next_char(scc_lexer_t *lexer, scc_cstring_t *lexeme,
 
 void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
     scc_sstream_char_t cur = {0};
-    scc_cstring_t lex = scc_cstring_create(); // 临时lexeme
+    scc_str_t lex = scc_str_empty(); // 临时lexeme
 
     // 尝试预览第一个字符
     if (!peek_char(lexer, &cur)) {
@@ -165,7 +165,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             scc_ring_consume(*lexer->stream_ref);
         }
         // 检查是否为关键字
-        int idx = keyword_cmp(scc_cstring_as_cstr(&lex), scc_cstring_len(&lex));
+        int idx = keyword_cmp(scc_str_as_cstr(&lex), scc_str_len(&lex));
         if (idx != -1) {
             token->type = keywords[idx].tok_type;
         }
@@ -478,8 +478,8 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
     token->loc = start_loc;
     token->lexeme = lex; // 转移所有权
     LEX_DEBUG("get token `%s` (%s) at %s:%d:%d", scc_get_tok_name(token->type),
-              scc_cstring_as_cstr(&token->lexeme), token->loc.name,
-              token->loc.line, token->loc.col);
+              scc_str_as_cstr(&token->lexeme), token->loc.name, token->loc.line,
+              token->loc.col);
 }
 
 // scc_lexer_get_token maybe got invalid (with parser)

@@ -185,7 +185,7 @@ typedef enum scc_tok_subtype {
  */
 struct scc_lexer_token {
     scc_tok_type_t type;
-    scc_cstring_t lexeme;
+    scc_str_t lexeme;
     scc_pos_t loc;
 };
 
@@ -199,7 +199,7 @@ static inline void scc_lexer_tok_drop(scc_lexer_tok_t *tok) {
     tok->loc.line = 0;
     tok->loc.name = null;
     tok->loc.offset = 0;
-    scc_cstring_free(&tok->lexeme);
+    scc_str_drop(&tok->lexeme);
 }
 
 static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
@@ -211,7 +211,7 @@ static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
 static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
     Assert(src != null);
     scc_lexer_tok_t dst = *src;
-    dst.lexeme = scc_cstring_copy(&src->lexeme);
+    dst.lexeme = scc_str_copy(&src->lexeme);
     return dst;
 }
 

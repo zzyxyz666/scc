@@ -49,12 +49,25 @@ scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
             case SCC_IR_VALUE_TAG_LOAD:
             case SCC_IR_VALUE_TAG_OP:
             case SCC_IR_VALUE_TAG_GET_PTR:
-            case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
-            case SCC_IR_VALUE_TAG_ALLOC: {
+            case SCC_IR_VALUE_TAG_GET_ELEM_PTR: {
                 loc.kind = SCC_REG_KIND_STACK;
                 loc.idx = ctx->alloc_stack_size;
 
                 ctx->alloc_stack_size += 8;
+                scc_vec_push(ctx->reg_loc_vec, loc);
+                scc_hashtable_set(&ctx->node_ref2reg_loc,
+                                  (void *)(usize)node_ref,
+                                  (void *)scc_vec_size(ctx->reg_loc_vec));
+                break;
+            }
+            case SCC_IR_VALUE_TAG_ALLOC: {
+                // 为 alloc 分配栈偏移，但不作为普通值存储
+                loc.kind =
+                    SCC_REG_KIND_STACK_ADDR; // 实际不需要存储到 reg_loc_vec
+                loc.idx = ctx->alloc_stack_size;
+                ctx->alloc_stack_size += 8; // 根据类型大小调整
+
+                // 记录偏移
                 scc_vec_push(ctx->reg_loc_vec, loc);
                 scc_hashtable_set(&ctx->node_ref2reg_loc,
                                   (void *)(usize)node_ref,

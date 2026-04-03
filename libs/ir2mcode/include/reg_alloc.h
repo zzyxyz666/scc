@@ -8,11 +8,12 @@
 typedef enum {
     SCC_REG_KIND_UNDEF,
     SCC_REG_KIND_FUNC_ARG,
-    SCC_REG_KIND_GPR,    ///< 通用寄存器(整数)
-    SCC_REG_KIND_FPR,    ///< 浮点数寄存器
-    SCC_REG_KIND_STACK,  ///< 栈
-    SCC_REG_KIND_IMM,    ///< 整数立即数
-    SCC_REG_KIND_IMM_FP, ///< 浮点数常量
+    SCC_REG_KIND_GPR,        ///< 通用寄存器(整数)
+    SCC_REG_KIND_FPR,        ///< 浮点数寄存器
+    SCC_REG_KIND_STACK,      ///< 栈
+    SCC_REG_KIND_STACK_ADDR, ///< 栈地址（如 alloc 节点）
+    SCC_REG_KIND_IMM,        ///< 整数立即数
+    SCC_REG_KIND_IMM_FP,     ///< 浮点数常量
 } scc_reg_kind_t;
 
 typedef struct {

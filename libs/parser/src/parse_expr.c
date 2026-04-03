@@ -728,7 +728,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
                 parser_sync(parser);
                 return null;
             }
-            const char *name = scc_cstring_as_cstr(&ident_tok.lexeme);
+            const char *name = scc_str_as_cstr(&ident_tok.lexeme);
 
             scc_ast_expr_t *member = scc_malloc(sizeof(scc_ast_expr_t));
             Assert(member != null);
@@ -786,7 +786,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return null;
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_identifier_init(expr, scc_cstring_as_cstr(&tok.lexeme),
+        scc_ast_expr_identifier_init(expr, scc_str_as_cstr(&tok.lexeme),
                                      tok.loc);
         break;
     }
@@ -795,8 +795,8 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return null;
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_literal_int_init(expr, scc_cstring_as_cstr(&tok.lexeme),
-                                      false, tok.loc);
+        scc_ast_expr_literal_int_init(expr, scc_str_as_cstr(&tok.lexeme), false,
+                                      tok.loc);
         break;
     }
     case SCC_TOK_FLOAT_LITERAL: {
@@ -804,7 +804,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return null;
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_literal_float_init(expr, scc_cstring_as_cstr(&tok.lexeme),
+        scc_ast_expr_literal_float_init(expr, scc_str_as_cstr(&tok.lexeme),
                                         false, tok.loc);
         break;
     }
@@ -813,12 +813,12 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return null;
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
-        scc_ast_expr_literal_char_init(expr, scc_cstring_as_cstr(&tok.lexeme),
+        scc_ast_expr_literal_char_init(expr, scc_str_as_cstr(&tok.lexeme),
                                        false, tok.loc);
         break;
     }
     case SCC_TOK_STRING_LITERAL: {
-        scc_cstring_t string = scc_cstring_create();
+        scc_str_t string = scc_str_empty();
         scc_lexer_tok_t tok;
         while (1) {
             tok_ptr = scc_parser_peek(parser);
@@ -829,16 +829,16 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
                 break;
             }
             scc_parser_next_consume(parser, &tok);
-            scc_cstring_t tmp = scc_cstring_move(&tok.lexeme);
+            scc_str_t tmp = scc_str_move(&tok.lexeme);
             scc_lexer_tok_drop(&tok);
-            scc_cstring_append(&string, &tmp);
+            scc_str_append(&string, &tmp);
         }
 
         expr = scc_malloc(sizeof(scc_ast_expr_t));
         Assert(expr != null);
         // FIXME loc
-        scc_ast_expr_literal_string_init(expr, scc_cstring_as_cstr(&string),
-                                         true, tok.loc);
+        scc_ast_expr_literal_string_init(expr, scc_str_as_cstr(&string), true,
+                                         tok.loc);
         break;
     }
     case SCC_TOK_L_PAREN:
