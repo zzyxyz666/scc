@@ -37,6 +37,7 @@ typedef struct scc_reg_alloc {
     int gpr_callee_saved; ///< 函数必须保护这些寄存器的值.
     scc_reg_alloc_func_t reg_alloc_func;
     int alloc_stack_size;
+    int init_stack_size;
 } scc_reg_alloc_t;
 
 #define scc_reg_alloc(ctx, func) ((ctx)->reg_alloc_func(ctx, func))

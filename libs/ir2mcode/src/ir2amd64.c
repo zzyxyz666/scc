@@ -198,9 +198,11 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
                 scc_mcode_amd64_mov_r32_m32(
                     &ctx->sect_mcode, SCC_AMD64_RAX,
                     SCC_AMD64_RCX); // 32位加载自动清零高位
-        } else {                    // 8
+        } else if (width == 8) {    // 8
             scc_mcode_amd64_mov_r64_m64(&ctx->sect_mcode, SCC_AMD64_RAX,
                                         SCC_AMD64_RCX);
+        } else {
+            UNREACHABLE();
         }
         // 存储结果
         store_value_from_reg(&ctx->sect_mcode, &to, SCC_AMD64_RAX);
@@ -503,6 +505,8 @@ static int equal_func(const void *key1, const void *key2) {
 }
 
 static void parse_function(scc_ir2mcode_ctx_t *ctx, scc_ir_func_t *func) {
+    // FIXME using API instead
+    ctx->reg_alloc.init_stack_size = 8;
     ctx->noderef2regloc = scc_reg_alloc(&ctx->reg_alloc, func);
     // 对齐到 16 字节
     // FIXME

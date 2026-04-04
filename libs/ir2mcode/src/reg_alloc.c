@@ -13,13 +13,14 @@ void scc_reg_alloc_init(scc_reg_alloc_t *ctx, scc_reg_alloc_func_t func,
     ctx->reg_alloc_func = func;
 
     ctx->alloc_stack_size = 0;
+    ctx->init_stack_size = 0;
     scc_vec_init(ctx->reg_loc_vec);
     scc_hashtable_init(&ctx->node_ref2reg_loc, hash_func, equal_func);
 }
 
 scc_hashtable_t *scc_reg_alloc_with_stack(scc_reg_alloc_t *ctx,
                                           scc_ir_func_t *func) {
-    ctx->alloc_stack_size = 0;
+    ctx->alloc_stack_size = ctx->init_stack_size;
     scc_hashtable_drop(&ctx->node_ref2reg_loc);
     scc_vec_free(ctx->reg_loc_vec);
     scc_vec_init(ctx->reg_loc_vec);

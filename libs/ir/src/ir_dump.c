@@ -597,10 +597,11 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
 
 void scc_ir_dump_bblock_linear(scc_ir_dump_ctx_t *ctx,
                                scc_ir_bblock_ref_t bblock_ref) {
+    scc_tree_dump_begin_line(ctx->dump_ctx);
     scc_ir_bblock_t *bblock =
         scc_ir_module_get_bblock(GET_MODULE(ctx), bblock_ref);
     if (!bblock) {
-        scc_tree_dump_append(ctx->dump_ctx, "<invalid block>\n");
+        scc_tree_dump_append(ctx->dump_ctx, "<invalid block>");
         return;
     }
     if (bblock->label && bblock->label[0] != '\0')
@@ -610,7 +611,8 @@ void scc_ir_dump_bblock_linear(scc_ir_dump_ctx_t *ctx,
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%%L%d <unnamed>:", bblock_ref);
 
     for (usize i = 0; i < scc_vec_size(bblock->instrs); i++) {
-        scc_tree_dump_append(ctx->dump_ctx, "\n  ");
+        scc_tree_dump_begin_line(ctx->dump_ctx);
+        scc_tree_dump_append(ctx->dump_ctx, "  ");
         scc_ir_dump_node_linear(ctx, scc_vec_at(bblock->instrs, i));
     }
 }
@@ -651,16 +653,17 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref,
     scc_ir_dump_type_linear(ctx, func->type);
 
     if (is_decl) {
-        scc_tree_dump_append(ctx->dump_ctx, ";\n");
+        scc_tree_dump_append(ctx->dump_ctx, ";");
         return;
     }
 
-    scc_tree_dump_append(ctx->dump_ctx, " {\n");
+    scc_tree_dump_append(ctx->dump_ctx, " {");
     for (usize i = 0; i < scc_vec_size(func->bblocks); i++) {
         scc_ir_dump_bblock_linear(ctx, scc_vec_at(func->bblocks, i));
-        scc_tree_dump_append(ctx->dump_ctx, "\n");
+        scc_tree_dump_append(ctx->dump_ctx, "");
     }
-    scc_tree_dump_append(ctx->dump_ctx, "}\n");
+    scc_tree_dump_begin_line(ctx->dump_ctx);
+    scc_tree_dump_append(ctx->dump_ctx, "}");
 }
 
 void scc_ir_dump_cprog_linear(scc_ir_dump_ctx_t *ctx) {

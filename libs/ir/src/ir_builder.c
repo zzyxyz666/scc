@@ -56,13 +56,17 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
         return;
     }
 
-    scc_vec_foreach(func_type->data.function.params, i) {
-        scc_ir_type_ref_t param_type =
-            scc_vec_at(func_type->data.function.params, i);
+    scc_ir_type_ref_vec_t params = func_type->data.function.params;
+    func_type = null;
+    scc_vec_foreach(params, i) {
+        scc_ir_type_ref_t param_type = scc_vec_at(params, i);
 
         scc_ir_value_t param_node = {0};
         param_node.tag = SCC_IR_VALUE_TAG_FUNC_ARG_REF; // 参数节点标记
-        param_node.type = param_type;
+        param_node.type = scc_ir_module_add_type(
+            GET_MODULE(builder),
+            &(scc_ir_type_t){.tag = SCC_IR_TYPE_PTR,
+                             .data.pointer.base = param_type});
         param_node.name = param_names ? param_names[i] : null;
         param_node.data.arg_ref.idx = i;
         scc_vec_init(param_node.used_by);
@@ -71,7 +75,6 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
             scc_ir_module_add_value(GET_MODULE(builder), &param_node);
         scc_vec_push(func_ptr->params, param_ref);
     }
-
     return;
 }
 

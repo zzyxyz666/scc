@@ -1,5 +1,7 @@
 [return_val_cases]
-# windows: echo $LASTEXITCODE
+# windows powershell: echo $LASTEXITCODE
+# nushell: echo $env.LAST_EXIT_CODE
+# bash: echo $?
 "./01_return.c" = 65536
 "./02_decl_expr.c" = 1
 "./03_decl_init.c" = 11
@@ -13,4 +15,5 @@
 "./11_recursive.c" = 120
 "./12_logic.c" = 10
 "./13_array.c" = 1198
+"./14_pointer.c" = 2
 [stdout_val_cases]
