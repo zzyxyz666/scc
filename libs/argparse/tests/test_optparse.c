@@ -45,21 +45,21 @@ void test_simple_short_options(void) {
     // 解析第一个选项 -h
     TEST_CHECK(scc_optparse_parse(&parser, &res) != 0);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'h');
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.value == nullptr);
 
     // 解析第二个选项 -v
     TEST_CHECK(scc_optparse_parse(&parser, &res) != 0);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'v');
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.value == nullptr);
 
     // 没有更多选项
     TEST_CHECK(scc_optparse_parse(&parser, &res) == 0);
-    TEST_CHECK(res.opt == NULL);
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.opt == nullptr);
+    TEST_CHECK(res.value == nullptr);
 }
 
 void test_simple_position_arg(void) {
@@ -70,19 +70,19 @@ void test_simple_position_arg(void) {
     // 解析第一个选项
     TEST_CHECK(scc_optparse_parse(&parser, &res) != 0);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "a") == 0);
 
     // 解析第二个选项
     TEST_CHECK(scc_optparse_parse(&parser, &res) != 0);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "b") == 0);
 
     // 没有更多选项
     TEST_CHECK(scc_optparse_parse(&parser, &res) == 0);
-    TEST_CHECK(res.opt == NULL);
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.opt == nullptr);
+    TEST_CHECK(res.value == nullptr);
 }
 
 // 测试3: 带参数的短选项
@@ -95,14 +95,14 @@ void test_short_options_with_args(void) {
     // 解析 -f file.txt
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'f');
     TEST_CHECK(strcmp(res.value, "file.txt") == 0);
 
     // 解析 -o output.txt
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'o');
     TEST_CHECK(strcmp(res.value, "output.txt") == 0);
 }
@@ -119,20 +119,20 @@ void test_long_options(void) {
     // 解析 --help
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "help") == 0);
 
     // 解析 --file=test.txt
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "file") == 0);
     TEST_CHECK(strcmp(res.value, "test.txt") == 0);
 
     // 解析 --output out.txt
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "output") == 0);
     TEST_CHECK(strcmp(res.value, "out.txt") == 0);
 }
@@ -160,13 +160,13 @@ void test_mixed_options_positional(void) {
     // 解析第一个位置参数
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "positional1") == 0);
 
     // 解析第二个位置参数
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "positional2") == 0);
 }
 
@@ -250,13 +250,13 @@ void test_option_terminator(void) {
     // 解析 -f (作为位置参数)
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "-f") == 0);
 
     // 解析 file.txt (作为位置参数)
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "file.txt") == 0);
 }
 
@@ -270,8 +270,8 @@ void test_edge_cases(void) {
     INIT_OPTPARSE(argv1);
 
     scc_optparse_parse(&parser, &res);
-    TEST_CHECK(res.opt == NULL);
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.opt == nullptr);
+    TEST_CHECK(res.value == nullptr);
 
     // 测试空字符串参数
     const char *argv2[] = {"program", "-f", "", "-o", "  "};
@@ -302,23 +302,23 @@ void test_multi_argument_option(void) {
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
     TEST_CHECK(res.opt && res.opt->short_name == 'l');
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.value == nullptr);
 
     // 由于 -l 可以接受多个参数，后续的参数应该作为 -l 的值
     // 但根据当前实现，可能需要多次调用
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(strcmp(res.value, "item1") == 0);
 
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(strcmp(res.value, "item2") == 0);
 
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(strcmp(res.value, "item3") == 0);
 }
 
@@ -344,7 +344,7 @@ void test_long_option_with_equal_no_value(void) {
 
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NOT_ENOUGH_ARGS);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "file") == 0);
 }
 
@@ -382,14 +382,14 @@ void test_combined_short_with_arg(void) {
     // 解析 -v
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'v');
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.value == nullptr);
 
     // 解析 -finput.txt
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'f');
     TEST_CHECK(strcmp(res.value, "input.txt") == 0);
 }
@@ -405,14 +405,14 @@ void test_too_many_arguments(void) {
     // 解析 -f file1
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'f');
     TEST_CHECK(strcmp(res.value, "file1") == 0);
 
     // 尝试给 -f 第二个参数，应该返回错误
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "file2") == 0);
 }
 
@@ -438,7 +438,7 @@ void test_mixed_short_and_positional(void) {
     // 解析位置参数
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "positional") == 0);
 }
 
@@ -471,7 +471,7 @@ void test_complex_multi_argument(void) {
     // 第4个参数应该是位置参数
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "extra") == 0);
 }
 
@@ -487,7 +487,7 @@ void test_long_option_multi_args(void) {
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
     TEST_CHECK(res.opt && strcmp(res.opt->long_name, "list") == 0);
-    TEST_CHECK(res.value == NULL);
+    TEST_CHECK(res.value == nullptr);
 
     // 解析 item1
     scc_optparse_parse(&parser, &res);
@@ -518,7 +518,7 @@ void test_empty_long_name(void) {
 
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(parser.handle_positional == 1);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "--") == 0);
 }
 
@@ -538,7 +538,7 @@ void test_non_dash_prefix(void) {
 
     scc_optparse_parse(&parser, &res);
     TEST_CHECK(res.error == SCC_OPT_ERROR_NONE);
-    TEST_CHECK(res.opt != NULL);
+    TEST_CHECK(res.opt != nullptr);
     TEST_CHECK(res.opt && res.opt->short_name == 'h');
     TEST_CHECK(res.opt && res.opt->prefix == '/');
 }
@@ -550,7 +550,7 @@ void test_default_value(void) {
     // scc_optparse_result_t res;
 
     // static scc_optparse_opt_t default_opts[] = {
-    //     SCC_OPTPARSE_OPT('-', 'o', "output", 0, 1, "default.txt", NULL),
+    //     SCC_OPTPARSE_OPT('-', 'o', "output", 0, 1, "default.txt", nullptr),
     //     SCC_OPTPARSE_OPT_END(),
     // };
 
@@ -602,7 +602,7 @@ void test_callback_function(void) {
 
     // // 调用回调函数
     // if (res.opt->invoke) {
-    //     res.opt->invoke(NULL);
+    //     res.opt->invoke(nullptr);
     //     TEST_CHECK(callback_called == 1);
     // }
 }
@@ -644,7 +644,7 @@ void test_single_dash(void) {
 
     // 解析单个横杠（通常表示标准输入）
     scc_optparse_parse(&parser, &res);
-    TEST_CHECK(res.opt == NULL);
+    TEST_CHECK(res.opt == nullptr);
     TEST_CHECK(strcmp(res.value, "-") == 0);
 
     // 解析 --
@@ -724,5 +724,5 @@ TEST_LIST = {
     {"test_complex_short_combination", test_complex_short_combination},
     {"test_single_dash", test_single_dash},
     {"test_parser_state_reset", test_parser_state_reset},
-    {NULL, NULL},
+    {nullptr, nullptr},
 };

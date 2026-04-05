@@ -25,7 +25,7 @@ static inline sccf_sym_t *
 sccf_builder_get_symbol_unsafe(sccf_builder_t *builder, const char *name) {
     usize idx = sccf_builder_get_symbol_idx(builder, name);
     if (idx == 0) {
-        return null;
+        return nullptr;
     }
     return &scc_vec_at(builder->symtab, idx);
 }

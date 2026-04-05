@@ -6,7 +6,7 @@ scc_pproc_macro_t *scc_pproc_macro_new(const scc_str_t *name,
     scc_pproc_macro_t *macro = scc_malloc(sizeof(scc_pproc_macro_t));
     if (!macro) {
         LOG_ERROR("Failed to allocate memory for macro");
-        return null;
+        return nullptr;
     }
 
     macro->name = scc_str_copy(name);
@@ -96,7 +96,7 @@ cbool scc_pproc_add_function_macro(scc_pproc_macro_table_t *macros,
 
 scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
                                              scc_pproc_macro_t *macro) {
-    Assert(pp != null && macro != null && scc_str_len(&macro->name) != 0);
+    Assert(pp != nullptr && macro != nullptr && scc_str_len(&macro->name) != 0);
     scc_pproc_macro_t *old = scc_hashtable_set(&pp->table, &macro->name, macro);
     if (old && old != macro) {
         LOG_WARN("same macro name `%s`", scc_str_as_cstr(&macro->name));
@@ -142,7 +142,7 @@ static int hash_cmp(const void *key1, const void *key2) {
 }
 
 void scc_pproc_marco_table_init(scc_pproc_macro_table_t *macros) {
-    Assert(macros != null);
+    Assert(macros != nullptr);
     scc_hashtable_init(&macros->table, hash_func, hash_cmp);
 }
 
@@ -154,7 +154,7 @@ static int macro_free(const void *key, void *value, void *context) {
 }
 
 void scc_pproc_macro_table_drop(scc_pproc_macro_table_t *macros) {
-    Assert(macros != null);
-    scc_hashtable_foreach(&macros->table, macro_free, null);
+    Assert(macros != nullptr);
+    scc_hashtable_foreach(&macros->table, macro_free, nullptr);
     scc_hashtable_drop(&macros->table);
 }

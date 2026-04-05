@@ -156,11 +156,12 @@ scc_pe_buffer_t scc_pe_construct_idata(scc_pe_idata_builder_t *builder,
                    &scc_vec_at(lookup_table, 0), table_size);
     }
 
-    // 添加NULL终止的目录项
-    IMAGE_IMPORT_DESCRIPTOR null_entry = image_import_descriptor_init(0, 0, 0);
+    // 添加nullptr终止的目录项
+    IMAGE_IMPORT_DESCRIPTOR nullptr_entry =
+        image_import_descriptor_init(0, 0, 0);
     scc_memcpy(&scc_vec_at(builder->buffer,
                            import_file_count * sizeof(IMAGE_IMPORT_DESCRIPTOR)),
-               &null_entry, sizeof(IMAGE_IMPORT_DESCRIPTOR));
+               &nullptr_entry, sizeof(IMAGE_IMPORT_DESCRIPTOR));
 
     // 填充Hint/Name表
     scc_memcpy(&scc_vec_at(builder->buffer, hnt_offset),

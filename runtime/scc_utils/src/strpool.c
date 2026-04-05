@@ -15,7 +15,7 @@ const char *scc_strpool_intern(scc_strpool_t *pool, const char *str) {
     char *new_str = scc_malloc(len);
     if (!new_str) {
         LOG_ERROR("strpool: Failed to allocate memory for string");
-        return NULL;
+        return nullptr;
     }
     scc_memcpy(new_str, str, len);
 

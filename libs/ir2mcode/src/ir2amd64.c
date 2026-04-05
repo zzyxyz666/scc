@@ -2,21 +2,9 @@
 #include <amd64/scc_amd64_abi.h>
 #include <reg_alloc.h>
 #include <scc_ir2mcode.h>
+#include <type_manager.h>
 
 #define GET_MODULE(ctx) (&(ctx->cprog->module))
-
-static int scc_type_width(scc_ir_type_t *type) {
-    /* clang-format off */
-    switch (type->tag) {
-        case SCC_IR_TYPE_i8: case SCC_IR_TYPE_u8: return 1;
-        case SCC_IR_TYPE_i16: case SCC_IR_TYPE_u16: return 2;
-        case SCC_IR_TYPE_i32: case SCC_IR_TYPE_u32: return 4;
-        case SCC_IR_TYPE_i64: case SCC_IR_TYPE_u64: return 8;
-        case SCC_IR_TYPE_PTR: return 8;
-        default: return 8; // 默认64位
-    }
-    /* clang-format on */
-}
 
 static bool scc_type_is_signed(scc_ir_type_t *type) {
     return (type->tag == SCC_IR_TYPE_i8 || type->tag == SCC_IR_TYPE_i16 ||
@@ -25,9 +13,9 @@ static bool scc_type_is_signed(scc_ir_type_t *type) {
 
 static void parse_location(scc_ir2mcode_ctx_t *ctx, scc_reg_loc_t *loc,
                            scc_ir_value_ref_t node_ref) {
-    Assert(ctx != null && loc != null);
+    Assert(ctx != nullptr && loc != nullptr);
     scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
-    if (node == null) {
+    if (node == nullptr) {
         LOG_FATAL("invalid node ref");
         UNREACHABLE();
         return;
@@ -140,7 +128,7 @@ typedef SCC_VEC(patch_t) patch_vec_t;
 static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
                         patch_vec_t *patches) {
     scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
-    if (node == null) {
+    if (node == nullptr) {
         LOG_ERROR("invalid node ref");
         return;
     }
@@ -172,7 +160,7 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
             GET_MODULE(ctx), node->data.load.target);
         scc_ir_type_t *base_type = scc_ir_module_get_type(
             GET_MODULE(ctx), ptr_type->data.pointer.base);
-        int width = scc_type_width(base_type);
+        int width = scc_ir2mcode_type_width(GET_MODULE(ctx), base_type);
         bool is_signed = scc_type_is_signed(base_type);
 
         // 间接加载到 RAX
@@ -202,7 +190,9 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
             scc_mcode_amd64_mov_r64_m64(&ctx->sect_mcode, SCC_AMD64_RAX,
                                         SCC_AMD64_RCX);
         } else {
-            UNREACHABLE();
+            LOG_WARN("unsupported type width: %d", width);
+            scc_mcode_amd64_mov_r64_m64(&ctx->sect_mcode, SCC_AMD64_RAX,
+                                        SCC_AMD64_RCX);
         }
         // 存储结果
         store_value_from_reg(&ctx->sect_mcode, &to, SCC_AMD64_RAX);
@@ -224,7 +214,7 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
             GET_MODULE(ctx), node->data.store.target);
         scc_ir_type_t *base_type = scc_ir_module_get_type(
             GET_MODULE(ctx), ptr_type->data.pointer.base);
-        int width = scc_type_width(base_type);
+        int width = scc_ir2mcode_type_width(GET_MODULE(ctx), base_type);
 
         // 根据宽度生成存储指令
         if (width == 1) {
@@ -242,30 +232,47 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
         }
         break;
     }
-    ///< 获取指针
+        ///< 获取指针
     case SCC_IR_VALUE_TAG_GET_PTR: {
-        scc_reg_loc_t loc;
+        scc_reg_loc_t loc_res;
+        parse_location(ctx, &loc_res, node_ref);
+
         scc_ir_value_t *src_addr = scc_ir_module_get_value(
             GET_MODULE(ctx), node->data.get_ptr.src_addr);
-        Assert(src_addr != null);
-        if (src_addr->tag != SCC_IR_VALUE_TAG_GLOBAL_ALLOC) {
-            Panic();
+        Assert(src_addr != nullptr);
+
+        if (src_addr->tag == SCC_IR_VALUE_TAG_GLOBAL_ALLOC) {
+            // 全局变量：RIP相对寻址
+            scc_mcode_amd64_lea_r64_rip_rel32(&ctx->sect_mcode, SCC_AMD64_RAX,
+                                              0);
+            usize sym_idx =
+                sccf_builder_get_symbol_idx(ctx->builder, src_addr->name);
+            Assert(sym_idx != 0);
+            sccf_builder_add_reloc(
+                ctx->builder,
+                (sccf_reloc_t){
+                    .reloc_type = SCCF_RELOC_TYPE_REL,
+                    .offset = scc_vec_size(ctx->sect_mcode.mcode) - 4,
+                    .addend = 4,
+                    .sect_type = SCCF_SECT_DATA,
+                    .sym_idx = sym_idx,
+                });
+        } else if (src_addr->tag == SCC_IR_VALUE_TAG_ALLOC) {
+            // 栈上变量：地址为 rbp - offset
+            scc_reg_loc_t src_loc;
+            parse_location(ctx, &src_loc, node->data.get_ptr.src_addr);
+            // src_loc.kind 应为 SCC_REG_KIND_STACK_ADDR，idx 是虚拟偏移（正数）
+            scc_mcode_amd64_lea_r64_m64_disp32(&ctx->sect_mcode, SCC_AMD64_RAX,
+                                               SCC_AMD64_RBP, -src_loc.idx - 8);
+        } else {
+            // 其他情况（如链式 getptr）：源地址值已经存储在某个位置，直接加载到
+            // RAX
+            scc_reg_loc_t src_loc;
+            parse_location(ctx, &src_loc, node->data.get_ptr.src_addr);
+            load_value_to_reg(&ctx->sect_mcode, &src_loc, SCC_AMD64_RAX);
         }
 
-        scc_mcode_amd64_lea_r64_rip_rel32(&ctx->sect_mcode, SCC_AMD64_RAX, 0);
-        usize sym_idx =
-            sccf_builder_get_symbol_idx(ctx->builder, src_addr->name);
-        Assert(sym_idx != 0);
-        sccf_builder_add_reloc(
-            ctx->builder, (sccf_reloc_t){
-                              .reloc_type = SCCF_RELOC_TYPE_REL,
-                              .offset = scc_vec_size(ctx->sect_mcode.mcode) - 4,
-                              .addend = 4,
-                              .sect_type = SCCF_SECT_DATA,
-                              .sym_idx = sym_idx,
-                          });
-        parse_location(ctx, &loc, node_ref);
-        store_value_from_reg(&ctx->sect_mcode, &loc, SCC_AMD64_RAX);
+        store_value_from_reg(&ctx->sect_mcode, &loc_res, SCC_AMD64_RAX);
         break;
     }
     case SCC_IR_VALUE_TAG_GET_ELEM_PTR: ///< 获取元素指针(used by array)
@@ -555,7 +562,7 @@ static void parse_function(scc_ir2mcode_ctx_t *ctx, scc_ir_func_t *func) {
         scc_ir_bblock_t *bblock =
             scc_ir_module_get_bblock(GET_MODULE(ctx), bblock_ref);
 
-        if (bblock == null) {
+        if (bblock == nullptr) {
             LOG_FATAL("<invalid block>\n");
             return;
         }
@@ -593,7 +600,7 @@ void scc_ir2amd64(scc_ir2mcode_ctx_t *ctx) {
         Assert(galloc->tag == SCC_IR_VALUE_TAG_GLOBAL_ALLOC);
         scc_ir_value_t *value = scc_ir_module_get_value(
             GET_MODULE(ctx), galloc->data.global_alloc.value);
-        Assert(value != null);
+        Assert(value != nullptr);
         sccf_sym_t sym = (sccf_sym_t){
             .sccf_sect_offset = scc_vec_size(ctx->sect_data),
             .sccf_sect_type = SCCF_SECT_DATA,
@@ -654,7 +661,7 @@ void scc_ir2amd64(scc_ir2mcode_ctx_t *ctx) {
         }
         sccf_sym_t *sym =
             sccf_builder_get_symbol_unsafe(ctx->builder, func->name);
-        Assert(sym != null);
+        Assert(sym != nullptr);
         sym->sccf_sect_offset = scc_vec_size(ctx->sect_mcode.mcode);
         parse_function(ctx, func);
     }

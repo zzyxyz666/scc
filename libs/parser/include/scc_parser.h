@@ -27,7 +27,7 @@ typedef struct scc_parser {
  * @brief 初始化解析器
  * @param parser 解析器实例
  * @param lexer 词法分析器实例
- * @param callbacks 语义分析回调(可为 null)
+ * @param callbacks 语义分析回调(可为 nullptr)
  */
 void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
                      scc_sema_callbacks_t *callbacks);

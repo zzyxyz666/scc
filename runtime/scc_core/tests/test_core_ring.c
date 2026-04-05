@@ -51,7 +51,7 @@ void reset_token_fill(void) { token_id = 0; }
 void free_token(test_token_t *tok) {
     if (tok->data) {
         scc_free(tok->data);
-        tok->data = NULL;
+        tok->data = nullptr;
     }
 }
 
@@ -323,4 +323,4 @@ TEST_LIST = {{"test_char_ring_basic", test_char_ring_basic},
              {"test_char_ring_wrap", test_char_ring_wrap},
              {"test_token_ring_basic", test_token_ring_basic},
              {"test_token_ring_full", test_token_ring_full},
-             {NULL, NULL}};
+             {nullptr, nullptr}};

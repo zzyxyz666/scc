@@ -538,7 +538,7 @@ void scc_lexer_drop_ring(scc_lexer_tok_ring_t *ring_ref) {
 }
 
 void scc_lexer_drop(scc_lexer_t *lexer) {
-    Assert(lexer != null);
+    Assert(lexer != nullptr);
     if (lexer->ring_ref_count) {
         LOG_FATAL("drop sstream must be drop ring before ref [%d]",
                   lexer->ring_ref_count);

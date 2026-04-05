@@ -88,21 +88,17 @@ static int cmp_type(const void *_key1, const void *_key2) {
         return 0; // 基本类型，tag相同即可
     case SCC_IR_TYPE_PTR:
         return key1->data.pointer.base != key2->data.pointer.base;
-
     case SCC_IR_TYPE_ARRAY:
         return (key1->data.array.base != key2->data.array.base) ||
                (key1->data.array.len != key2->data.array.len);
-
     case SCC_IR_TYPE_FUNC: {
         if (key1->data.function.ret_type != key2->data.function.ret_type) {
             return 1;
         }
-
         if (key1->data.function.params.size !=
             key2->data.function.params.size) {
             return 1;
         }
-
         for (usize i = 0; i < key1->data.function.params.size; i++) {
             if (key1->data.function.params.data[i] !=
                 key2->data.function.params.data[i]) {
@@ -136,6 +132,7 @@ void scc_ir_ctx_drop(scc_ir_ctx_t *ctx) {
 
 scc_ir_type_ref_t scc_ir_ctx_get_type(scc_ir_ctx_t *ctx,
                                       const scc_ir_type_t *type_desc) {
+    Assert(type_desc->tag != SCC_IR_TYPE_unknown);
     // 先查哈希表
     void *found = scc_hashtable_get(&ctx->type_uniquing, (void *)type_desc);
     if (found) {

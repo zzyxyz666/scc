@@ -92,7 +92,7 @@ void scc_tree_dump_append_fmt(scc_tree_dump_t *td, const char *fmt, ...) {
     // 计算所需长度
     va_list args_copy;
     va_copy(args_copy, args);
-    usize len = scc_vsnprintf(null, 0, fmt, args_copy);
+    usize len = scc_vsnprintf(nullptr, 0, fmt, args_copy);
     va_end(args_copy);
     if (len == 0) {
         va_end(args);
@@ -105,7 +105,7 @@ void scc_tree_dump_append_fmt(scc_tree_dump_t *td, const char *fmt, ...) {
             new_cap = new_cap ? new_cap * 2 : 16;
         }
         char *new_data = (char *)scc_realloc(td->buf.data, new_cap);
-        Assert(new_data != null);
+        Assert(new_data != nullptr);
         td->buf.data = new_data;
         td->buf.cap = new_cap;
     }

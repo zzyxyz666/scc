@@ -4,7 +4,7 @@
 #include <scc_pproc.h>
 
 static int pproc_next_one_file(scc_pproc_t *pp, scc_lexer_tok_t *out) {
-    scc_lexer_tok_ring_t *stream = null;
+    scc_lexer_tok_ring_t *stream = nullptr;
     scc_lexer_tok_t tok = {0};
     int ok = 0;
 CONTINUE:
@@ -57,7 +57,7 @@ CONTINUE:
         // maybe expanded
         scc_pproc_macro_t *macro =
             scc_pproc_macro_table_get(&pp->macro_table, &tok.lexeme);
-        if (macro == null) {
+        if (macro == nullptr) {
             scc_ring_next_consume(*stream, *out, ok);
             return ok;
         }
@@ -118,7 +118,7 @@ void scc_pproc_add_builtin_macros(scc_pproc_macro_table_t *macro_table) {
 }
 
 void scc_pproc_init(scc_pproc_t *pp, scc_lexer_tok_ring_t *input) {
-    Assert(pp != null && input != null);
+    Assert(pp != nullptr && input != nullptr);
     pp->org_ring = input;
     pp->cur_ring = pp->org_ring;
     scc_ring_init(pp->expanded_ring, 0, 0, 0);
@@ -171,7 +171,7 @@ scc_lexer_tok_ring_t *scc_pproc_to_ring(scc_pproc_t *pp, int ring_size,
 
 // 销毁预处理器
 void scc_pproc_drop(scc_pproc_t *pp) {
-    if (pp == null)
+    if (pp == nullptr)
         return;
     Assert(pp->cur_ring == pp->org_ring);
     scc_lexer_drop_ring(pp->org_ring);

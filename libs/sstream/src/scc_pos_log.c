@@ -7,7 +7,7 @@ static int user_log_handler(logger_t *module, log_level_t level,
     /* clang-format off */
     (void) module, (void)file, (void)line, (void)func; // 不再使用
 
-    const char *level_str = null;
+    const char *level_str = nullptr;
     switch (level) {
     case LOG_LEVEL_DEBUG: level_str = "DEBUG"; break;
     case LOG_LEVEL_INFO:  level_str = "INFO "; break;

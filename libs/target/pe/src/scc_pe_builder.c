@@ -355,7 +355,7 @@ scc_pe_section_range scc_pe_reserve_section_header(scc_pe_builder_t *builder,
 void scc_pe_write_section(scc_pe_builder_t *builder,
                           scc_pe_section_range *range, u8 *data,
                           usize data_size) {
-    if (range == null || data == null || data_size == 0) {
+    if (range == nullptr || data == nullptr || data_size == 0) {
         return;
     }
     padding_util(builder, range->file_offset);

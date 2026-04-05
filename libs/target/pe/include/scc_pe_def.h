@@ -384,7 +384,7 @@ typedef struct _IMAGE_SECTION_HEADER {
 // 导入表相关
 typedef struct _IMAGE_IMPORT_DESCRIPTOR {
     union {
-        DWORD Characteristics;    // 0 for terminating null import descriptor
+        DWORD Characteristics;    // 0 for terminating nullptr import descriptor
         DWORD OriginalFirstThunk; // RVA to original unbound IAT
                                   // (PIMAGE_THUNK_DATA)
     } DUMMYUNIONNAME;
@@ -680,7 +680,7 @@ typedef IMAGE_SYMBOL UNALIGNED *PIMAGE_SYMBOL;
 
 // 符号存储类
 #define IMAGE_SYM_CLASS_END_OF_FUNCTION (BYTE) - 1
-#define IMAGE_SYM_CLASS_NULL 0x0000
+#define IMAGE_SYM_CLASS_nullptr 0x0000
 #define IMAGE_SYM_CLASS_AUTOMATIC 0x0001
 #define IMAGE_SYM_CLASS_EXTERNAL 0x0002
 #define IMAGE_SYM_CLASS_STATIC 0x0003

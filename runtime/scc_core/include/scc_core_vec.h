@@ -106,7 +106,7 @@ typedef size_t usize;
             int cap = (vec).cap ? (vec).cap * 2 : 4;                           \
             scc_vec_realloc(vec, cap);                                         \
         }                                                                      \
-        Assert((vec).data != null);                                            \
+        Assert((vec).data != nullptr);                                         \
         (vec).data[(vec).size++] = value;                                      \
     } while (0)
 
@@ -147,7 +147,7 @@ typedef size_t usize;
 #define scc_vec_free(vec)                                                      \
     do {                                                                       \
         __scc_vec_free((vec).data);                                            \
-        (vec).data = NULL;                                                     \
+        (vec).data = nullptr;                                                  \
         (vec).size = (vec).cap = 0;                                            \
     } while (0)
 

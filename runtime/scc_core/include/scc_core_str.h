@@ -22,12 +22,12 @@ typedef struct scc_str {
  * @return cstring_t 初始化后的对象
  */
 static inline scc_str_t scc_str_empty(void) {
-    return (scc_str_t){.data = null, .size = 0, .cap = 0};
+    return (scc_str_t){.data = nullptr, .size = 0, .cap = 0};
 }
 
 static inline void scc_str_init(scc_str_t *string) {
-    Assert(string != null);
-    string->data = null;
+    Assert(string != nullptr);
+    string->data = nullptr;
     string->size = 0;
     string->cap = 0;
 }
@@ -39,7 +39,7 @@ static inline void scc_str_init(scc_str_t *string) {
  * @return cstring_t 新建对象，包含输入字符串的副本
  */
 static inline scc_str_t scc_str_from_cstr(const char *s) {
-    if (s == null) {
+    if (s == nullptr) {
         return scc_str_empty();
     }
 
@@ -49,7 +49,7 @@ static inline scc_str_t scc_str_from_cstr(const char *s) {
         len++;
 
     char *data = (char *)scc_malloc(len + 1);
-    Assert(data != null);
+    Assert(data != nullptr);
     scc_memcpy(data, s, len);
     data[len] = '\0';
 
@@ -66,12 +66,12 @@ static inline scc_str_t scc_str_copy(const scc_str_t *s) {
  * @param str 要被释放的字符串指针
  */
 static inline void scc_str_drop(scc_str_t *str) {
-    if (str == null) {
+    if (str == nullptr) {
         return;
     }
-    if (str->data != null) {
+    if (str->data != nullptr) {
         scc_free(str->data);
-        str->data = null;
+        str->data = nullptr;
     }
     str->size = 0;
     str->cap = 0;
@@ -86,7 +86,7 @@ static inline void scc_str_drop(scc_str_t *str) {
  */
 static inline void scc_str_append_cstr(scc_str_t *str, const char *data,
                                        usize len) {
-    if (str == null || data == null || len == 0) {
+    if (str == nullptr || data == nullptr || len == 0) {
         return;
     }
 
@@ -109,7 +109,7 @@ static inline void scc_str_append_cstr(scc_str_t *str, const char *data,
         }
 
         char *new_data = (char *)scc_realloc(str->data, new_cap);
-        Assert(new_data != null);
+        Assert(new_data != nullptr);
 
         str->data = new_data;
         str->cap = new_cap;
@@ -117,7 +117,7 @@ static inline void scc_str_append_cstr(scc_str_t *str, const char *data,
 
     scc_memcpy(str->data + str->size - 1, data, len);
     str->size += len;
-    Assert(str->data != null);
+    Assert(str->data != nullptr);
     str->data[str->size - 1] = '\0'; // 保证 C 字符串兼容性
 }
 
@@ -136,7 +136,7 @@ static inline void scc_str_append(scc_str_t *str, const scc_str_t *other) {
 static inline void scc_str_append_fmt(scc_str_t *str, const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
-    usize needed = scc_vsnprintf(null, 0, fmt, args);
+    usize needed = scc_vsnprintf(nullptr, 0, fmt, args);
     va_end(args);
     if (needed == 0)
         return;
@@ -148,7 +148,7 @@ static inline void scc_str_append_fmt(scc_str_t *str, const char *fmt, ...) {
             new_cap = new_cap ? new_cap * 2 : (needed + 16);
         }
         char *new_data = (char *)scc_realloc(str->data, new_cap);
-        Assert(new_data != NULL);
+        Assert(new_data != nullptr);
         str->data = new_data;
         str->cap = new_cap;
     }
@@ -178,7 +178,7 @@ static inline void scc_str_append_ch(scc_str_t *str, char ch) {
  * @return usize 字符串实际长度
  */
 static inline usize scc_str_len(const scc_str_t *str) {
-    if (str == null) {
+    if (str == nullptr) {
         return 0;
     }
     if (str->size == 0) {
@@ -194,7 +194,7 @@ static inline usize scc_str_len(const scc_str_t *str) {
  * @return cbool
  */
 static inline cbool scc_str_is_empty(const scc_str_t *str) {
-    return str == null || str->size == 0;
+    return str == nullptr || str->size == 0;
 }
 
 /**
@@ -218,8 +218,8 @@ static inline void scc_str_clear(scc_str_t *str) {
  * @return char* 返回指向内部缓冲区的 C 风格字符串指针
  */
 static inline char *scc_str_as_cstr(const scc_str_t *str) {
-    if (str == null || str->data == null) {
-        return null;
+    if (str == nullptr || str->data == nullptr) {
+        return nullptr;
     }
     return str->data;
 }
@@ -229,11 +229,11 @@ static inline int scc_str_equal(const scc_str_t *str1, const scc_str_t *str2) {
 }
 
 static inline char *scc_str_move_cstr(scc_str_t *str) {
-    if (str == null || str->data == null) {
-        return null;
+    if (str == nullptr || str->data == nullptr) {
+        return nullptr;
     }
     char *ret = str->data;
-    str->data = null;
+    str->data = nullptr;
     str->cap = 0;
     str->size = 0;
     return ret;

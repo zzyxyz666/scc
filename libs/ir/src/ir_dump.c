@@ -6,7 +6,8 @@
 
 static const char *get_node_type_str(scc_ir_value_tag_t tag) {
     static const char *node_types[] = {
-        [SCC_IR_VALUE_TAG_NULL] = "Null",
+        [SCC_IR_VALUE_TAG_NULLPTR] = "NullPtr",
+        [SCC_IR_VALUE_TAG_BUILTIN] = "Builtin",
         [SCC_IR_VALUE_TAG_CONST_INT] = "ConstInt",
         [SCC_IR_VALUE_TAG_CONST_UINT] = "ConstUint",
         [SCC_IR_VALUE_TAG_CONST_FLOAT] = "ConstFloat",
@@ -81,56 +82,57 @@ static inline void dump_child_node_ref(scc_ir_dump_ctx_t *ctx,
 }
 
 static void dump_const_int_node(scc_ir_dump_ctx_t *ctx,
-                                const scc_ir_value_t *node) {
+                                const scc_ir_value_t *value) {
     scc_tree_dump_push(ctx->dump_ctx, true);
     scc_tree_dump_begin_line(ctx->dump_ctx);
-    scc_tree_dump_value(ctx->dump_ctx, "%d", node->data.const_int.int32);
+    scc_tree_dump_value(ctx->dump_ctx, "%d", value->data.const_int.int32);
     scc_tree_dump_pop(ctx->dump_ctx);
 }
 
-static void dump_op_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
+static void dump_op_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *value) {
     scc_tree_dump_push(ctx->dump_ctx, false);
     scc_tree_dump_begin_line(ctx->dump_ctx);
     scc_tree_dump_node(ctx->dump_ctx, "op: ");
-    scc_tree_dump_value(ctx->dump_ctx, "%s", get_op_str(node->data.op.op));
+    scc_tree_dump_value(ctx->dump_ctx, "%s", get_op_str(value->data.op.op));
     scc_tree_dump_pop(ctx->dump_ctx);
 
-    if (node->data.op.lhs)
-        dump_child_node_ref(ctx, node->data.op.lhs,
-                            node->data.op.rhs ? false : true);
-    if (node->data.op.rhs)
-        dump_child_node_ref(ctx, node->data.op.rhs, true);
+    if (value->data.op.lhs)
+        dump_child_node_ref(ctx, value->data.op.lhs,
+                            value->data.op.rhs ? false : true);
+    if (value->data.op.rhs)
+        dump_child_node_ref(ctx, value->data.op.rhs, true);
 }
 
-static void dump_load_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
-    if (node->data.load.target)
-        dump_child_node_ref(ctx, node->data.load.target, true);
+static void dump_load_node(scc_ir_dump_ctx_t *ctx,
+                           const scc_ir_value_t *value) {
+    if (value->data.load.target)
+        dump_child_node_ref(ctx, value->data.load.target, true);
 }
 
 static void dump_store_node(scc_ir_dump_ctx_t *ctx,
-                            const scc_ir_value_t *node) {
-    if (node->data.store.target)
-        dump_child_node_ref(ctx, node->data.store.target, false);
-    if (node->data.store.value)
-        dump_child_node_ref(ctx, node->data.store.value, true);
+                            const scc_ir_value_t *value) {
+    if (value->data.store.target)
+        dump_child_node_ref(ctx, value->data.store.target, false);
+    if (value->data.store.value)
+        dump_child_node_ref(ctx, value->data.store.value, true);
 }
 
 static void dump_get_ptr_node(scc_ir_dump_ctx_t *ctx,
-                              const scc_ir_value_t *node) {
-    if (node->data.get_ptr.src_addr)
-        dump_child_node_ref(ctx, node->data.get_ptr.src_addr, false);
-    if (node->data.get_ptr.index)
-        dump_child_node_ref(ctx, node->data.get_ptr.index, true);
+                              const scc_ir_value_t *value) {
+    if (value->data.get_ptr.src_addr)
+        dump_child_node_ref(ctx, value->data.get_ptr.src_addr, false);
+    if (value->data.get_ptr.index)
+        dump_child_node_ref(ctx, value->data.get_ptr.index, true);
 }
 
 static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
-                             const scc_ir_value_t *node) {
-    if (node->data.branch.cond)
-        dump_child_node_ref(ctx, node->data.branch.cond, false);
+                             const scc_ir_value_t *value) {
+    if (value->data.branch.cond)
+        dump_child_node_ref(ctx, value->data.branch.cond, false);
 
-    if (node->data.branch.true_bblock) {
+    if (value->data.branch.true_bblock) {
         scc_ir_bblock_t *true_bblock = scc_ir_module_get_bblock(
-            GET_MODULE(ctx), node->data.branch.true_bblock);
+            GET_MODULE(ctx), value->data.branch.true_bblock);
         if (true_bblock) {
             scc_tree_dump_begin_line(ctx->dump_ctx);
             scc_tree_dump_node(ctx->dump_ctx, "TrueBlock: ");
@@ -139,9 +141,9 @@ static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
                                                    : "<unnamed>");
         }
     }
-    if (node->data.branch.false_bblock) {
+    if (value->data.branch.false_bblock) {
         scc_ir_bblock_t *false_bblock = scc_ir_module_get_bblock(
-            GET_MODULE(ctx), node->data.branch.false_bblock);
+            GET_MODULE(ctx), value->data.branch.false_bblock);
         if (false_bblock) {
             scc_tree_dump_begin_line(ctx->dump_ctx);
             scc_tree_dump_node(ctx->dump_ctx, "FalseBlock: ");
@@ -152,45 +154,47 @@ static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
     }
 }
 
-static void dump_jump_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
+static void dump_jump_node(scc_ir_dump_ctx_t *ctx,
+                           const scc_ir_value_t *value) {
     scc_tree_dump_begin_line(ctx->dump_ctx);
-    if (node->data.jump.target_bblock) {
+    if (value->data.jump.target_bblock) {
         scc_ir_bblock_t *target = scc_ir_module_get_bblock(
-            GET_MODULE(ctx), node->data.jump.target_bblock);
+            GET_MODULE(ctx), value->data.jump.target_bblock);
         if (target)
             scc_tree_dump_value(ctx->dump_ctx, "to '%s'",
                                 target->label ? target->label : "<unnamed>");
         else
             scc_tree_dump_value(ctx->dump_ctx, "to invalid block");
     } else {
-        scc_tree_dump_value(ctx->dump_ctx, "to NULL");
+        scc_tree_dump_value(ctx->dump_ctx, "to nullptr");
     }
 }
 
-static void dump_call_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
+static void dump_call_node(scc_ir_dump_ctx_t *ctx,
+                           const scc_ir_value_t *value) {
     scc_tree_dump_begin_line(ctx->dump_ctx);
-    if (node->data.call.callee) {
+    if (value->data.call.callee) {
         scc_ir_func_t *callee =
-            scc_ir_module_get_func(GET_MODULE(ctx), node->data.call.callee);
+            scc_ir_module_get_func(GET_MODULE(ctx), value->data.call.callee);
         scc_tree_dump_value(ctx->dump_ctx, "func='%s'",
                             callee ? (callee->name ? callee->name : "<unnamed>")
                                    : "<invalid>");
     } else {
-        scc_tree_dump_value(ctx->dump_ctx, "func=NULL");
+        scc_tree_dump_value(ctx->dump_ctx, "func=nullptr");
     }
 
-    for (usize i = 0; i < scc_vec_size(node->data.call.args); i++) {
-        cbool is_last = (i + 1 == scc_vec_size(node->data.call.args));
+    for (usize i = 0; i < scc_vec_size(value->data.call.args); i++) {
+        cbool is_last = (i + 1 == scc_vec_size(value->data.call.args));
         scc_tree_dump_push(ctx->dump_ctx, is_last);
-        scc_ir_value_ref_t arg = scc_vec_at(node->data.call.args, i);
+        scc_ir_value_ref_t arg = scc_vec_at(value->data.call.args, i);
         dump_child_node_ref(ctx, arg, is_last);
         scc_tree_dump_pop(ctx->dump_ctx);
     }
 }
 
-static void dump_ret_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *node) {
-    if (node->data.ret.ret_val)
-        dump_child_node_ref(ctx, node->data.ret.ret_val, true);
+static void dump_ret_node(scc_ir_dump_ctx_t *ctx, const scc_ir_value_t *value) {
+    if (value->data.ret.ret_val)
+        dump_child_node_ref(ctx, value->data.ret.ret_val, true);
 }
 
 void scc_ir_dump_ctx_init(scc_ir_dump_ctx_t *ctx, scc_tree_dump_t *td,
@@ -199,20 +203,20 @@ void scc_ir_dump_ctx_init(scc_ir_dump_ctx_t *ctx, scc_tree_dump_t *td,
     ctx->dump_ctx = td;
 }
 
-void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t node_ref) {
-    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
-    if (!node) {
-        LOG_ERROR("Invalid node ref");
+void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t value_ref) {
+    scc_ir_value_t *value = scc_ir_module_get_value(GET_MODULE(ctx), value_ref);
+    if (!value) {
+        LOG_ERROR("Invalid value ref");
         return;
     }
 
     scc_tree_dump_begin_line(ctx->dump_ctx);
-    scc_tree_dump_node(ctx->dump_ctx, "%s", get_node_type_str(node->tag));
-    if (node->name && node->name[0])
-        scc_tree_dump_value(ctx->dump_ctx, " [%s]", node->name);
-    if (node->type) {
+    scc_tree_dump_node(ctx->dump_ctx, "%s", get_node_type_str(value->tag));
+    if (value->name && value->name[0])
+        scc_tree_dump_value(ctx->dump_ctx, " [%s]", value->name);
+    if (value->type) {
         scc_ir_type_t *type =
-            scc_ir_module_get_type(GET_MODULE(ctx), node->type);
+            scc_ir_module_get_type(GET_MODULE(ctx), value->type);
         if (type) {
             scc_tree_dump_append(ctx->dump_ctx, " : ");
             scc_tree_dump_value(ctx->dump_ctx, "%s",
@@ -220,39 +224,39 @@ void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t node_ref) {
         }
     }
 
-    switch (node->tag) {
+    switch (value->tag) {
     case SCC_IR_VALUE_TAG_CONST_INT:
-        dump_const_int_node(ctx, node);
+        dump_const_int_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_ALLOC:
         break;
     case SCC_IR_VALUE_TAG_LOAD:
-        dump_load_node(ctx, node);
+        dump_load_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_STORE:
-        dump_store_node(ctx, node);
+        dump_store_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_GET_PTR:
-        dump_get_ptr_node(ctx, node);
+        dump_get_ptr_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_OP:
-        dump_op_node(ctx, node);
+        dump_op_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_BRANCH:
-        dump_branch_node(ctx, node);
+        dump_branch_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_JUMP:
-        dump_jump_node(ctx, node);
+        dump_jump_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_CALL:
-        dump_call_node(ctx, node);
+        dump_call_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_RET:
-        dump_ret_node(ctx, node);
+        dump_ret_node(ctx, value);
         break;
     default:
         scc_tree_dump_value(ctx->dump_ctx, "unknown");
-        scc_tree_dump_append_fmt(ctx->dump_ctx, " tag(%d)", node->tag);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, " tag(%d)", value->tag);
         break;
     }
 }
@@ -434,73 +438,99 @@ void scc_ir_dump_type_linear(scc_ir_dump_ctx_t *ctx,
     }
 }
 
-static void format_node_ref_or_value(scc_ir_dump_ctx_t *ctx,
-                                     scc_ir_value_ref_t node_ref) {
-    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
-    if (!node) {
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "%%%u", node_ref);
+static void format_ref_or_value(scc_ir_dump_ctx_t *ctx,
+                                scc_ir_value_ref_t value_ref) {
+    scc_ir_value_t *value = scc_ir_module_get_value(GET_MODULE(ctx), value_ref);
+    if (!value) {
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "%%%u", value_ref);
         return;
     }
-    if (node->tag == SCC_IR_VALUE_TAG_CONST_INT) {
+    if (value->tag == SCC_IR_VALUE_TAG_CONST_INT) {
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%d",
-                                 node->data.const_int.int32);
+                                 value->data.const_int.int32);
         return;
     }
-    if (node->name && node->name[0] != '\0') {
-        scc_tree_dump_node(ctx->dump_ctx, "%%%u[%s]", node_ref, node->name);
+    if (value->name && value->name[0] != '\0') {
+        scc_tree_dump_node(ctx->dump_ctx, "%%%u[%s]", value_ref, value->name);
     } else {
-        scc_tree_dump_node(ctx->dump_ctx, "%%%u", node_ref);
+        scc_tree_dump_node(ctx->dump_ctx, "%%%u", value_ref);
     }
-    if (node->type != SCC_IR_REF_NULL) {
+    if (value->type != SCC_IR_REF_nullptr) {
         scc_tree_dump_append(ctx->dump_ctx, ":");
-        scc_ir_dump_type_linear(ctx, node->type);
+        scc_ir_dump_type_linear(ctx, value->type);
     }
 }
 
-void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
-                             scc_ir_value_ref_t node_ref) {
-    scc_ir_value_t *node = scc_ir_module_get_value(GET_MODULE(ctx), node_ref);
-    if (!node) {
-        scc_tree_dump_append(ctx->dump_ctx, "<invalid node>\n");
+void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
+                              scc_ir_value_ref_t value_ref) {
+    scc_ir_value_t *value = scc_ir_module_get_value(GET_MODULE(ctx), value_ref);
+    if (!value) {
+        scc_tree_dump_append(ctx->dump_ctx, "<invalid value>\n");
         return;
     }
 
-    cbool needs_equals = (node->tag != SCC_IR_VALUE_TAG_BRANCH &&
-                          node->tag != SCC_IR_VALUE_TAG_JUMP &&
-                          node->tag != SCC_IR_VALUE_TAG_RET &&
-                          node->tag != SCC_IR_VALUE_TAG_STORE);
+    cbool needs_equals = (value->tag != SCC_IR_VALUE_TAG_BRANCH &&
+                          value->tag != SCC_IR_VALUE_TAG_JUMP &&
+                          value->tag != SCC_IR_VALUE_TAG_RET &&
+                          value->tag != SCC_IR_VALUE_TAG_STORE);
 
     if (needs_equals) {
-        format_node_ref_or_value(ctx, node_ref);
+        format_ref_or_value(ctx, value_ref);
         scc_tree_dump_append(ctx->dump_ctx, " = ");
     }
 
-    switch (node->tag) {
+    switch (value->tag) {
+    case SCC_IR_VALUE_TAG_BUILTIN: {
+        switch (value->data.builtin.tag) {
+        case SCC_IR_BUILTIN_TAG_MEMCPY:
+            scc_tree_dump_append(ctx->dump_ctx, "memcpy");
+            break;
+        case SCC_IR_BUILTIN_TAG_MEMSET:
+            scc_tree_dump_append(ctx->dump_ctx, "memset");
+            break;
+        case SCC_IR_BUILTIN_TAG_VA_ARG:
+            scc_tree_dump_append(ctx->dump_ctx, "va_arg");
+            break;
+        case SCC_IR_BUILTIN_TAG_VA_END:
+            scc_tree_dump_append(ctx->dump_ctx, "va_end");
+            break;
+        case SCC_IR_BUILTIN_TAG_VA_COPY:
+            scc_tree_dump_append(ctx->dump_ctx, "va_copy");
+            break;
+        case SCC_IR_BUILTIN_TAG_VA_START:
+            scc_tree_dump_append(ctx->dump_ctx, "va_start");
+            break;
+        default:
+            Panic("Unknown builtin tag");
+            break;
+        }
+        break;
+    }
     case SCC_IR_VALUE_TAG_CONST_INT:
         // 值已经在 format 中输出，这里不需要再做
         break;
     case SCC_IR_VALUE_TAG_CONST_UINT: {
         scc_ir_type_t *type =
-            scc_ir_module_get_type(GET_MODULE(ctx), node->type);
-        Assert(type != null);
+            scc_ir_module_get_type(GET_MODULE(ctx), value->type);
+        Assert(type != nullptr);
         if (type->tag == SCC_IR_TYPE_u8) {
             scc_tree_dump_append_fmt(ctx->dump_ctx, "%c",
-                                     node->data.const_uint.uint8);
+                                     value->data.const_uint.uint8);
         } else {
             scc_tree_dump_append_fmt(ctx->dump_ctx, "%u",
-                                     node->data.const_uint.uint32);
+                                     value->data.const_uint.uint32);
         }
         break;
     }
     case SCC_IR_VALUE_TAG_CONST_FLOAT:
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%f",
-                                 node->data.const_float.float32);
+                                 value->data.const_float.float32);
         break;
     case SCC_IR_VALUE_TAG_AGGREGATE:
         // 聚合类型：递归输出每个元素（每个占一行）
-        scc_vec_foreach(node->data.aggregate.elements, i) {
-            scc_ir_dump_node_linear(
-                ctx, scc_vec_at(node->data.aggregate.elements, i));
+        scc_vec_foreach(value->data.aggregate.elements, i) {
+            scc_ir_dump_value_linear(
+                ctx, scc_vec_at(value->data.aggregate.elements, i));
             scc_tree_dump_append(ctx->dump_ctx, "\n");
         }
         return;
@@ -509,88 +539,89 @@ void scc_ir_dump_node_linear(scc_ir_dump_ctx_t *ctx,
         break;
     case SCC_IR_VALUE_TAG_LOAD:
         scc_tree_dump_append(ctx->dump_ctx, "load ");
-        format_node_ref_or_value(ctx, node->data.load.target);
+        format_ref_or_value(ctx, value->data.load.target);
         break;
     case SCC_IR_VALUE_TAG_STORE:
         scc_tree_dump_append(ctx->dump_ctx, "store ");
-        format_node_ref_or_value(ctx, node->data.store.value);
+        format_ref_or_value(ctx, value->data.store.value);
         scc_tree_dump_append(ctx->dump_ctx, " -> ");
-        format_node_ref_or_value(ctx, node->data.store.target);
+        format_ref_or_value(ctx, value->data.store.target);
         break;
     case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
     case SCC_IR_VALUE_TAG_GET_PTR:
         scc_tree_dump_append(
             ctx->dump_ctx,
-            node->tag == SCC_IR_VALUE_TAG_GET_PTR ? "getptr " : "getelemptr ");
-        format_node_ref_or_value(ctx, node->data.get_ptr.src_addr);
+            value->tag == SCC_IR_VALUE_TAG_GET_PTR ? "getptr " : "getelemptr ");
+        format_ref_or_value(ctx, value->data.get_ptr.src_addr);
         scc_tree_dump_append(ctx->dump_ctx, ", ");
-        format_node_ref_or_value(ctx, node->data.get_ptr.index);
+        format_ref_or_value(ctx, value->data.get_ptr.index);
         break;
     case SCC_IR_VALUE_TAG_OP:
-        format_node_ref_or_value(ctx, node->data.op.lhs);
+        format_ref_or_value(ctx, value->data.op.lhs);
         scc_tree_dump_append_fmt(ctx->dump_ctx, " %s ",
-                                 get_op_str(node->data.op.op));
-        format_node_ref_or_value(ctx, node->data.op.rhs);
+                                 get_op_str(value->data.op.op));
+        format_ref_or_value(ctx, value->data.op.rhs);
         break;
     case SCC_IR_VALUE_TAG_BRANCH:
-        if (node->data.branch.cond) {
+        if (value->data.branch.cond) {
             scc_tree_dump_append(ctx->dump_ctx, "br ");
-            format_node_ref_or_value(ctx, node->data.branch.cond);
-            scc_tree_dump_append_fmt(
-                ctx->dump_ctx, ", label %%L%u, label %%L%u",
-                node->data.branch.true_bblock, node->data.branch.false_bblock);
+            format_ref_or_value(ctx, value->data.branch.cond);
+            scc_tree_dump_append_fmt(ctx->dump_ctx,
+                                     ", label %%L%u, label %%L%u",
+                                     value->data.branch.true_bblock,
+                                     value->data.branch.false_bblock);
         } else {
             scc_tree_dump_append_fmt(ctx->dump_ctx, "br label %%L%u",
-                                     node->data.branch.true_bblock);
+                                     value->data.branch.true_bblock);
         }
         break;
     case SCC_IR_VALUE_TAG_JUMP:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "jmp label %%%u",
-                                 node->data.jump.target_bblock);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "jmp label %%L%u",
+                                 value->data.jump.target_bblock);
         break;
     case SCC_IR_VALUE_TAG_CALL: {
         scc_ir_func_t *func =
-            scc_ir_module_get_func(GET_MODULE(ctx), node->data.call.callee);
+            scc_ir_module_get_func(GET_MODULE(ctx), value->data.call.callee);
         scc_tree_dump_append_fmt(ctx->dump_ctx, "call @%s(",
                                  func ? (func->name ? func->name : "<unnamed>")
                                       : "<invalid>");
-        for (usize i = 0; i < scc_vec_size(node->data.call.args); i++) {
+        for (usize i = 0; i < scc_vec_size(value->data.call.args); i++) {
             if (i > 0)
                 scc_tree_dump_append(ctx->dump_ctx, ", ");
-            format_node_ref_or_value(ctx, scc_vec_at(node->data.call.args, i));
+            format_ref_or_value(ctx, scc_vec_at(value->data.call.args, i));
         }
         scc_tree_dump_append(ctx->dump_ctx, ")");
         break;
     }
     case SCC_IR_VALUE_TAG_RET:
-        if (node->data.ret.ret_val != 0) {
+        if (value->data.ret.ret_val != 0) {
             scc_tree_dump_append(ctx->dump_ctx, "ret ");
-            format_node_ref_or_value(ctx, node->data.ret.ret_val);
+            format_ref_or_value(ctx, value->data.ret.ret_val);
         } else {
             scc_tree_dump_append(ctx->dump_ctx, "ret void");
         }
         break;
     case SCC_IR_VALUE_TAG_FUNC_ARG_REF:
         scc_tree_dump_append_fmt(ctx->dump_ctx, "arg[%zu]",
-                                 node->data.arg_ref.idx);
+                                 value->data.arg_ref.idx);
         break;
     case SCC_IR_VALUE_TAG_GLOBAL_ALLOC:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s\n", node->name);
-        scc_ir_dump_node_linear(ctx, node->data.global_alloc.value);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s\n", value->name);
+        scc_ir_dump_value_linear(ctx, value->data.global_alloc.value);
         return;
     case SCC_IR_VALUE_TAG_CONST_ARRAY:
         scc_tree_dump_append(ctx->dump_ctx, "const_array ");
-        scc_ir_dump_type_linear(ctx, node->data.const_array.base_type);
+        scc_ir_dump_type_linear(ctx, value->data.const_array.base_type);
         scc_tree_dump_append(ctx->dump_ctx, " [");
-        scc_vec_foreach(node->data.const_array.elements, i) {
-            u8 ch = scc_vec_at(node->data.const_array.elements, i);
+        scc_vec_foreach(value->data.const_array.elements, i) {
+            u8 ch = scc_vec_at(value->data.const_array.elements, i);
             scc_tree_dump_append_fmt(ctx->dump_ctx, " `%c`, ", ch ? ch : ' ');
         }
         scc_tree_dump_append(ctx->dump_ctx, " ]");
         break;
     default:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "<%s node %u>",
-                                 get_node_type_str(node->tag), node_ref);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "<%s value %u>",
+                                 get_node_type_str(value->tag), value_ref);
         break;
     }
 }
@@ -613,7 +644,7 @@ void scc_ir_dump_bblock_linear(scc_ir_dump_ctx_t *ctx,
     for (usize i = 0; i < scc_vec_size(bblock->instrs); i++) {
         scc_tree_dump_begin_line(ctx->dump_ctx);
         scc_tree_dump_append(ctx->dump_ctx, "  ");
-        scc_ir_dump_node_linear(ctx, scc_vec_at(bblock->instrs, i));
+        scc_ir_dump_value_linear(ctx, scc_vec_at(bblock->instrs, i));
     }
 }
 
@@ -668,7 +699,7 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref,
 
 void scc_ir_dump_cprog_linear(scc_ir_dump_ctx_t *ctx) {
     for (usize i = 0; i < scc_vec_size(ctx->cprog->global_vals); i++) {
-        scc_ir_dump_node_linear(ctx, scc_vec_at(ctx->cprog->global_vals, i));
+        scc_ir_dump_value_linear(ctx, scc_vec_at(ctx->cprog->global_vals, i));
     }
     for (usize i = 0; i < scc_vec_size(ctx->cprog->func_decls); i++) {
         scc_ir_func_ref_t func_decl = scc_vec_at(ctx->cprog->func_decls, i);

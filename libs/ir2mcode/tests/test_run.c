@@ -24,7 +24,7 @@ void test_example(const char *input, cbool need_sema, const char *name) {
         scc_sema_init(&sema_callbacks);
         scc_parser_init(&parser, tok_ring, &sema_callbacks);
     } else {
-        scc_parser_init(&parser, tok_ring, null);
+        scc_parser_init(&parser, tok_ring, nullptr);
     }
 
     scc_ast_translation_unit_t *tu = scc_parse_translation_unit(&parser);

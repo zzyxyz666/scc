@@ -83,7 +83,7 @@ cbool scc_pproc_parse_if_defined(scc_pproc_t *pp, scc_tok_type_t type,
     int defined = 0;
     if (tok) {
         defined = (scc_pproc_macro_table_get(&pp->macro_table,
-                                             &(tok->lexeme)) != null);
+                                             &(tok->lexeme)) != nullptr);
     }
     switch (type) {
     case SCC_PP_TOK_IFDEF:

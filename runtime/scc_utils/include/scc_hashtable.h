@@ -76,7 +76,7 @@ void scc_hashtable_init(scc_hashtable_t *ht,
  * @param ht 哈希表实例指针
  * @param key 键指针
  * @param value 值指针
- * @return 被替换的旧值指针（无替换返回NULL）
+ * @return 被替换的旧值指针（无替换返回nullptr）
  */
 void *scc_hashtable_set(scc_hashtable_t *ht, const void *key, void *value);
 
@@ -84,7 +84,7 @@ void *scc_hashtable_set(scc_hashtable_t *ht, const void *key, void *value);
  * @brief 查找键对应值
  * @param ht 哈希表实例指针
  * @param key 查找键指针
- * @return 找到返回值指针，未找到返回NULL
+ * @return 找到返回值指针，未找到返回nullptr
  */
 void *scc_hashtable_get(scc_hashtable_t *ht, const void *key);
 
@@ -92,7 +92,7 @@ void *scc_hashtable_get(scc_hashtable_t *ht, const void *key);
  * @brief 删除键值对
  * @param ht 哈希表实例指针
  * @param key 要删除的键指针
- * @return 被删除的值指针（不存在返回NULL）
+ * @return 被删除的值指针（不存在返回nullptr）
  *
  * @note 实际采用墓碑标记方式删除
  */

@@ -12,7 +12,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     ring = scc_sstream_ref_ring(&stream);
-    Assert(ring != null);
+    Assert(ring != nullptr);
 
     printf("Reading file: %s\n", filename);
 

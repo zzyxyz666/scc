@@ -67,7 +67,7 @@ static int sstream_scan_at(scc_sstream_t *stream, scc_pos_t scan_pos,
 
 // 环形缓冲区填充回调（通过 userdata 获取流对象）
 static cbool fill_func(scc_sstream_char_t *out, void *userdata) {
-    Assert(out != null && userdata != null);
+    Assert(out != nullptr && userdata != nullptr);
     scc_sstream_t *stream = (scc_sstream_t *)userdata;
     if (stream->fill_pos.offset >= stream->len)
         return false; // 已到文件尾
@@ -81,9 +81,9 @@ static cbool fill_func(scc_sstream_char_t *out, void *userdata) {
 }
 
 int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
-    Assert(stream != null && fname != null);
+    Assert(stream != nullptr && fname != nullptr);
     scc_file_t file = scc_fopen(fname, SCC_FILE_READ);
-    if (file == null) {
+    if (file == nullptr) {
         LOG_ERROR("Failed to open file: %s", fname);
         return 1;
     }
@@ -123,13 +123,13 @@ int scc_sstream_init_by_buffer(scc_sstream_t *stream, const char *buffer,
 }
 
 scc_sstream_ring_t *scc_sstream_to_ring(scc_sstream_t *stream) {
-    Assert(stream != null);
+    Assert(stream != nullptr);
     stream->used++;
     return &stream->ring;
 }
 
 void scc_sstream_drop_ring(scc_sstream_ring_t *ring) {
-    Assert(ring != null && ring->userdata != null);
+    Assert(ring != nullptr && ring->userdata != nullptr);
     scc_sstream_t *stream = (scc_sstream_t *)ring->userdata;
     if (stream->used > 0) {
         stream->used--;
@@ -139,14 +139,14 @@ void scc_sstream_drop_ring(scc_sstream_ring_t *ring) {
 }
 
 void scc_sstream_drop(scc_sstream_t *stream) {
-    Assert(stream != null);
+    Assert(stream != nullptr);
     if (stream->used) {
         LOG_FATAL("drop sstream must be drop ring before ref [%d]",
                   stream->used);
     }
     if (stream->src && stream->owned_src) {
         scc_free((void *)stream->src);
-        stream->src = null;
+        stream->src = nullptr;
     }
     scc_ring_free(stream->ring);
 }

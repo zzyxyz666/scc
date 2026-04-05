@@ -49,7 +49,7 @@ static inline int keyword_cmp(const char *name, int len) {
 
 void scc_pproc_parse_macro_arguments(scc_lexer_tok_ring_t *ring,
                                      scc_lexer_tok_vec_t *args, int need_full) {
-    Assert(ring != null && args != null);
+    Assert(ring != nullptr && args != nullptr);
     scc_lexer_tok_t tok = {0};
     int depth = 0;
     int ok;
@@ -337,7 +337,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
     case SCC_PP_TOK_ELSE:
     case SCC_PP_TOK_ENDIF: {
         scc_lexer_tok_drop(&tok);
-        scc_pproc_parse_if_defined(pp, type, null);
+        scc_pproc_parse_if_defined(pp, type, nullptr);
         scc_lexer_skip_until_newline(pp->cur_ring);
         return;
     }

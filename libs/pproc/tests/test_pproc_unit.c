@@ -39,7 +39,7 @@ static cbool process_input(const char *input, scc_str_t *output) {
     do {                                                                       \
         scc_str_t output;                                                      \
         process_input(input, &output);                                         \
-        assert(output.data != NULL);                                           \
+        assert(output.data != nullptr);                                        \
         TEST_CHECK(strcmp(output.data, expect) == 0);                          \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
@@ -50,8 +50,8 @@ static cbool process_input(const char *input, scc_str_t *output) {
     do {                                                                       \
         scc_str_t output;                                                      \
         process_input(input, &output);                                         \
-        assert(output.data != NULL);                                           \
-        TEST_CHECK(strstr(output.data, expect) != NULL);                       \
+        assert(output.data != nullptr);                                        \
+        TEST_CHECK(strstr(output.data, expect) != nullptr);                    \
         TEST_MSG("Expected: %s", expect);                                      \
         TEST_MSG("Produced: %s", output.data);                                 \
         scc_str_drop(&output);                                                 \
@@ -649,5 +649,5 @@ TEST_LIST = {
     TEST_LIST_CASE(test_real_case),
 
     TEST_LIST_CASE(test_c99_docs),
-    {NULL, NULL},
+    {nullptr, nullptr},
 };

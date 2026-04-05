@@ -412,5 +412,5 @@ TEST_LIST = {
     {"edge_cases", test_edge_cases},
     {"sequences", test_sequences},
     {"error_recovery", test_error_recovery},
-    {NULL, NULL},
+    {nullptr, nullptr},
 };

@@ -269,7 +269,7 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_t *td) {
         break;
     case SCC_AST_TYPE_ARRAY:
         dump_child_node(td, (scc_ast_node_t *)type->array.element,
-                        type->array.size == NULL);
+                        type->array.size == nullptr);
         if (type->array.size)
             dump_child_node(td, (scc_ast_node_t *)type->array.size, true);
         break;
@@ -499,7 +499,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_t *td) {
     case SCC_AST_DECL_VAR:
         if (decl->var.type) {
             dump_child_node(td, (scc_ast_node_t *)decl->var.type,
-                            decl->var.init == NULL);
+                            decl->var.init == nullptr);
             if (decl->var.init)
                 dump_child_node(td, (scc_ast_node_t *)decl->var.init, true);
         }
@@ -507,7 +507,7 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_t *td) {
     case SCC_AST_DECL_FUNC:
         if (decl->func.type) {
             dump_child_node(td, (scc_ast_node_t *)decl->func.type,
-                            decl->func.body == NULL);
+                            decl->func.body == nullptr);
             if (decl->func.body)
                 dump_child_node(td, (scc_ast_node_t *)decl->func.body, true);
         }

@@ -130,7 +130,7 @@ static const scc_type_abi_t scc_win_x64_type_abi[] = {
         .alignment = 8,
     },
     {
-        // NULL
+        // nullptr
         .ast_type = SCC_AST_BUILTIN_TYPE_UNKNOWN,
         .ir_type = SCC_IR_TYPE_unknown,
         .size = 0,

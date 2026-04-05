@@ -148,11 +148,11 @@ void scc_argparse_print_error(scc_argparse_context_t *ctx,
 
 static inline void scc_argparse_spec_init(scc_argparse_spec_t *spec) {
     spec->value_type = SCC_ARGPARSE_VAL_TYPE_STRING;
-    spec->raw_value = null;
-    spec->store.ptr_store = null;
+    spec->raw_value = nullptr;
+    spec->store.ptr_store = nullptr;
 
     spec->choices.count = 0;
-    spec->choices.values = null;
+    spec->choices.values = nullptr;
 
     spec->flag_required = false;
     spec->flag_store_as_count = false;

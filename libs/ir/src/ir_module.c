@@ -99,39 +99,39 @@ scc_ir_func_ref_t scc_ir_module_add_func(scc_ir_module_t *ctx,
 scc_ir_type_t *scc_ir_module_get_type(scc_ir_module_t *ctx,
                                       scc_ir_type_ref_t ref) {
     if (ref == 0)
-        return null;
+        return nullptr;
     usize idx = GET_ENTITY_INDEX(ctx, ref, uid2type);
     if (idx >= ctx->types.size)
-        return null;
+        return nullptr;
     return &ctx->types.data[idx];
 }
 
 scc_ir_value_t *scc_ir_module_get_value(scc_ir_module_t *ctx,
                                         scc_ir_value_ref_t ref) {
     if (ref == 0)
-        return null;
+        return nullptr;
     usize idx = GET_ENTITY_INDEX(ctx, ref, uid2value);
     if (idx >= ctx->values.size)
-        return null;
+        return nullptr;
     return &ctx->values.data[idx];
 }
 
 scc_ir_bblock_t *scc_ir_module_get_bblock(scc_ir_module_t *ctx,
                                           scc_ir_bblock_ref_t ref) {
     if (ref == 0)
-        return null;
+        return nullptr;
     usize idx = GET_ENTITY_INDEX(ctx, ref, uid2bblock);
     if (idx >= ctx->bblocks.size)
-        return null;
+        return nullptr;
     return &ctx->bblocks.data[idx];
 }
 
 scc_ir_func_t *scc_ir_module_get_func(scc_ir_module_t *ctx,
                                       scc_ir_func_ref_t ref) {
     if (ref == 0)
-        return null;
+        return nullptr;
     usize idx = GET_ENTITY_INDEX(ctx, ref, uid2func);
     if (idx >= ctx->funcs.size)
-        return null;
+        return nullptr;
     return &ctx->funcs.data[idx];
 }

@@ -52,7 +52,7 @@ A.2.3 Statements
 
 static inline scc_ast_stmt_t *ast_stmt_alloc() {
     scc_ast_stmt_t *stmt = (scc_ast_stmt_t *)scc_malloc(sizeof(scc_ast_stmt_t));
-    if (stmt == null) {
+    if (stmt == nullptr) {
         LOG_FATAL("Out of memory");
     }
     return stmt;
@@ -77,7 +77,7 @@ static scc_ast_stmt_t *parse_label_statement(scc_parser_t *parser,
                                              scc_pos_t pos) {
     scc_lexer_tok_t tok = {0};
     if (!scc_parser_next_consume(parser, &tok)) {
-        return null;
+        return nullptr;
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
@@ -86,12 +86,12 @@ static scc_ast_stmt_t *parse_label_statement(scc_parser_t *parser,
     }
 
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
-    if (statement == null) {
+    if (statement == nullptr) {
         Panic("expect stmt");
     }
 
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
-    Assert(stmt != null);
+    Assert(stmt != nullptr);
     scc_ast_stmt_label_init(stmt, scc_str_as_cstr(&tok.lexeme), statement, pos);
     return stmt;
 }
@@ -99,25 +99,25 @@ static scc_ast_stmt_t *parse_label_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_case_statement(scc_parser_t *parser,
                                             scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_CASE)) {
-        return null;
+        return nullptr;
     }
 
-    scc_ast_expr_t *expr = null;
+    scc_ast_expr_t *expr = nullptr;
     expr = scc_parser_constant_expression(parser);
-    if (expr == null) {
+    if (expr == nullptr) {
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected constant expression after case.");
-        return null;
+        return nullptr;
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected `:` after case.");
-        return null;
+        return nullptr;
     }
 
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
-    if (statement == null) {
+    if (statement == nullptr) {
         Panic("expect stmt");
     }
 
@@ -129,17 +129,17 @@ static scc_ast_stmt_t *parse_case_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_default_statement(scc_parser_t *parser,
                                                scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_DEFAULT)) {
-        return null;
+        return nullptr;
     }
 
     if (!scc_parser_consume_if(parser, SCC_TOK_COLON)) {
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected constant expression after case.");
-        return null;
+        return nullptr;
     }
 
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
-    if (statement == null) {
+    if (statement == nullptr) {
         Panic("expect stmt");
     }
 
@@ -151,31 +151,31 @@ static scc_ast_stmt_t *parse_default_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser,
                                                 scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_L_BRACE)) {
-        return null;
+        return nullptr;
     }
     scc_ast_block_item_vec_t block_items;
     scc_vec_init(block_items);
 
     parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   scc_ast_stmt_t_BEGIN, null);
+                                   scc_ast_stmt_t_BEGIN, nullptr);
     while (!scc_parser_consume_if(parser, SCC_TOK_R_BRACE)) {
         /// TODO
         // scc_parse_is_decl();
-        scc_ast_node_t *ret = null;
+        scc_ast_node_t *ret = nullptr;
         ret = (scc_ast_node_t *)scc_parse_declaration(parser);
-        if (ret == null) {
+        if (ret == nullptr) {
             ret = (scc_ast_node_t *)scc_parse_statement(parser);
         }
-        if (ret == null) {
+        if (ret == nullptr) {
             SCC_ERROR(scc_parser_got_current_pos(parser), "Invalid statement");
             // TODO free
             parser->errcode = 1;
-            return null;
+            return nullptr;
         }
         scc_vec_push(block_items, ret);
     }
     parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   scc_ast_stmt_t_END, null);
+                                   scc_ast_stmt_t_END, nullptr);
 
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
     scc_ast_stmt_compound_init(stmt, &block_items, pos);
@@ -184,17 +184,17 @@ static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser,
 
 static scc_ast_stmt_t *parse_if_statement(scc_parser_t *parser, scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_IF)) {
-        return null;
+        return nullptr;
     }
 
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
-    scc_ast_stmt_t *opt_else = null;
+    scc_ast_stmt_t *opt_else = nullptr;
 
     if (scc_parser_consume_if(parser, SCC_TOK_ELSE)) {
         opt_else = scc_parse_statement(parser);
     } else {
-        opt_else = null;
+        opt_else = nullptr;
     }
 
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
@@ -205,7 +205,7 @@ static scc_ast_stmt_t *parse_if_statement(scc_parser_t *parser, scc_pos_t pos) {
 static scc_ast_stmt_t *parse_switch_statement(scc_parser_t *parser,
                                               scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_SWITCH)) {
-        return null;
+        return nullptr;
     }
 
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
@@ -219,7 +219,7 @@ static scc_ast_stmt_t *parse_switch_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_while_statement(scc_parser_t *parser,
                                              scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_WHILE)) {
-        return null;
+        return nullptr;
     }
 
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
@@ -233,7 +233,7 @@ static scc_ast_stmt_t *parse_while_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
                                                 scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_DO)) {
-        return null;
+        return nullptr;
     }
 
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
@@ -243,7 +243,7 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
                   "Expected 'while' after do.");
         // TODO 使用更好的错误处理，未来应当采用更好的内存管理器
         scc_free(statement);
-        return null;
+        return nullptr;
     }
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
 
@@ -255,7 +255,7 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
 static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser,
                                            scc_pos_t pos) {
     if (!scc_parser_consume_if(parser, SCC_TOK_FOR)) {
-        return null;
+        return nullptr;
     }
 
     /*
@@ -268,14 +268,14 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser,
                   "Expected '(' before like `( expression )` .");
     }
 
-    scc_ast_node_t *init = null;
-    scc_ast_expr_t *cond = null;
-    scc_ast_expr_t *incr = null;
-    scc_ast_stmt_t *body = null;
+    scc_ast_node_t *init = nullptr;
+    scc_ast_expr_t *cond = nullptr;
+    scc_ast_expr_t *incr = nullptr;
+    scc_ast_stmt_t *body = nullptr;
 
     // TODO use decl or expr
     init = (scc_ast_node_t *)scc_parse_declaration(parser);
-    if (init == null) {
+    if (init == nullptr) {
         init = (scc_ast_node_t *)scc_parse_expression(parser);
         if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
             SCC_ERROR(scc_parser_got_current_pos(parser),
@@ -338,13 +338,13 @@ static scc_ast_stmt_t *parse_expression_statement(scc_parser_t *parser,
 
     if (scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
         scc_ast_stmt_t *stmt = ast_stmt_alloc();
-        scc_ast_stmt_expr_init(stmt, null, pos);
+        scc_ast_stmt_expr_init(stmt, nullptr, pos);
         return stmt;
     }
 
     scc_ast_expr_t *expr = scc_parse_expression(parser);
-    if (expr == null) {
-        return null;
+    if (expr == nullptr) {
+        return nullptr;
     }
 
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
@@ -362,7 +362,7 @@ scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser) {
     const scc_lexer_tok_t *tok_ref;
     tok_ref = scc_parser_peek(parser);
     if (!tok_ref) {
-        return null;
+        return nullptr;
     }
     scc_pos_t pos = tok_ref->loc;
     switch (tok_ref->type) {
@@ -376,7 +376,7 @@ scc_ast_stmt_t *scc_parse_statement(scc_parser_t *parser) {
     case SCC_TOK_IDENT:
         scc_parser_next(parser);
         tok_ref = scc_parser_next(parser);
-        if (tok_ref == null || tok_ref->type != SCC_TOK_COLON) {
+        if (tok_ref == nullptr || tok_ref->type != SCC_TOK_COLON) {
             scc_parser_reset(parser);
             break;
         }

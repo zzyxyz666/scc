@@ -26,14 +26,14 @@ typedef float       f32;
 typedef double      f64;
 
 typedef bool        cbool;
-/// void / null
-#define null        NULL
+/// void / nullptr
+#ifndef nullptr
+#define nullptr     NULL
+#endif
 
 /* clang-format on */
-static_assert(sizeof(cbool) == 1, "cbool size must 1");
-
-#else
 /* clang-format off */
+#else
 
 #include <stdarg.h>
 #include <stdbool.h>
@@ -58,8 +58,8 @@ typedef double      f64;
 
 typedef bool        cbool;
 
-#ifndef null
-#define null        NULL
+#ifndef nullptr
+#define nullptr        nullptr
 #endif
 
 /* clang-format on */

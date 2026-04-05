@@ -33,7 +33,7 @@ typedef struct scc_macro_table {
  * @brief 创建宏对象
  * @param name 宏名称
  * @param type 宏类型
- * @return 创建的宏对象指针，失败返回NULL
+ * @return 创建的宏对象指针，失败返回nullptr
  */
 scc_pproc_macro_t *scc_pproc_macro_new(const scc_str_t *name,
                                        scc_pproc_macro_type_t type);
@@ -81,7 +81,7 @@ scc_pproc_macro_t *scc_pproc_macro_table_set(scc_pproc_macro_table_t *pp,
  * @brief 查找宏定义
  * @param pp 预处理器实例
  * @param name 宏名称
- * @return 找到的宏对象指针，未找到返回NULL
+ * @return 找到的宏对象指针，未找到返回nullptr
  */
 scc_pproc_macro_t *scc_pproc_macro_table_get(scc_pproc_macro_table_t *pp,
                                              const scc_str_t *name);

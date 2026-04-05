@@ -26,7 +26,7 @@ static scc_ast_node_t *process_input(const char *input,
         scc_sema_init(&sema_callbacks);
         scc_parser_init(&parser, tok_ring, &sema_callbacks);
     } else {
-        scc_parser_init(&parser, tok_ring, null);
+        scc_parser_init(&parser, tok_ring, nullptr);
     }
 
     scc_ast_node_t *ret = parse_func(&parser);
@@ -36,7 +36,7 @@ static scc_ast_node_t *process_input(const char *input,
     if (not_eof == true) {
         // FIXME MAYBE free
         LOG_FATAL("Didn't consume all tokens");
-        return null;
+        return nullptr;
     }
 
     scc_lexer_drop_ring(parser.ring);

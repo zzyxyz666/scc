@@ -24,12 +24,12 @@ int g_num_arr[3];
 int main(int argc, char *argv[]) {
     // int num = 0;
     if (argc == 3 && strcmp(argv[2], "--debug") == 0) {
-        log_set_level(NULL, LOG_LEVEL_ALL);
+        log_set_level(nullptr, LOG_LEVEL_ALL);
     } else {
         // FIXME it is a hack lexer_logger
         log_set_level(&__scc_lexer_log, LOG_LEVEL_NOTSET);
-        log_set_level(NULL, LOG_LEVEL_INFO | LOG_LEVEL_WARN | LOG_LEVEL_ERROR |
-                                LOG_LEVEL_FATAL);
+        log_set_level(nullptr, LOG_LEVEL_INFO | LOG_LEVEL_WARN |
+                                   LOG_LEVEL_ERROR | LOG_LEVEL_FATAL);
     }
 
     const char *file_name = __FILE__;

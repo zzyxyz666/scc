@@ -43,7 +43,7 @@ FOPEN:
     }
 
     scc_pproc_file_t *file = scc_malloc(sizeof(scc_pproc_file_t));
-    Assert(file != null);
+    Assert(file != nullptr);
     if (scc_sstream_init(&(file->sstream), scc_str_as_cstr(&fpath), 1024)) {
         return -1;
     }

@@ -193,11 +193,11 @@ scc_tok_subtype_t scc_get_tok_subtype(scc_tok_type_t type);
 const char *scc_get_tok_name(scc_tok_type_t type);
 
 static inline void scc_lexer_tok_drop(scc_lexer_tok_t *tok) {
-    Assert(tok != null);
+    Assert(tok != nullptr);
     tok->type = SCC_TOK_UNKNOWN;
     tok->loc.col = 0;
     tok->loc.line = 0;
-    tok->loc.name = null;
+    tok->loc.name = nullptr;
     tok->loc.offset = 0;
     scc_str_drop(&tok->lexeme);
 }
@@ -209,7 +209,7 @@ static inline cbool scc_lexer_tok_match(const scc_lexer_tok_t *tok,
 
 // 深拷贝 token
 static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
-    Assert(src != null);
+    Assert(src != nullptr);
     scc_lexer_tok_t dst = *src;
     dst.lexeme = scc_str_copy(&src->lexeme);
     return dst;
@@ -218,9 +218,9 @@ static inline scc_lexer_tok_t scc_lexer_tok_copy(const scc_lexer_tok_t *src) {
 // 移动 token（源 token 不再拥有 lexeme）
 static inline void scc_lexer_tok_move(scc_lexer_tok_t *dst,
                                       scc_lexer_tok_t *src) {
-    Assert(src != null);
+    Assert(src != nullptr);
     *dst = *src;
-    src->lexeme.data = null;
+    src->lexeme.data = nullptr;
     src->lexeme.size = 0;
     src->lexeme.cap = 0;
 }

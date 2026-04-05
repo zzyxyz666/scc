@@ -42,7 +42,7 @@ scc_ir_func_t *scc_ir_module_get_func(scc_ir_module_t *ctx,
 static inline scc_ir_type_t *
 scc_ir_module_get_type_by_value(scc_ir_module_t *ctx, scc_ir_value_ref_t ref) {
     scc_ir_value_t *value = scc_ir_module_get_value(ctx, ref);
-    Assert(value != null);
+    Assert(value != nullptr);
     return scc_ir_module_get_type(ctx, value->type);
 }
 

@@ -106,7 +106,7 @@ static void test_array_type(void) {
     {
         // int []
         scc_ast_type_t array_unknown_int;
-        scc_ast_type_array_init(&array_unknown_int, &int_type, null,
+        scc_ast_type_array_init(&array_unknown_int, &int_type, nullptr,
                                 scc_pos_create());
         SCC_CHECK_AST(&array_unknown_int.base, "int []", scc_parse_type_name);
     }
@@ -159,7 +159,7 @@ static void test_function_type(void) {
     {
         // int ()
         scc_ast_type_t func_type;
-        scc_ast_type_function_init(&func_type, &int_type, null,
+        scc_ast_type_function_init(&func_type, &int_type, nullptr,
                                    scc_pos_create());
         SCC_CHECK_AST(&func_type.base, "int ()", scc_parse_type_name);
     }
@@ -168,7 +168,7 @@ static void test_function_type(void) {
     {
         // int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, null,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -189,8 +189,9 @@ static void test_function_type(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t param_int, param_float;
-        scc_ast_decl_param_init(&param_int, &int_type, null, scc_pos_create());
-        scc_ast_decl_param_init(&param_float, &float_type, null,
+        scc_ast_decl_param_init(&param_int, &int_type, nullptr,
+                                scc_pos_create());
+        scc_ast_decl_param_init(&param_float, &float_type, nullptr,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -212,7 +213,8 @@ static void test_function_type(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t param_int, param_var;
-        scc_ast_decl_param_init(&param_int, &int_type, null, scc_pos_create());
+        scc_ast_decl_param_init(&param_int, &int_type, nullptr,
+                                scc_pos_create());
         scc_ast_decl_param_init(&param_var, &va_list_type, "...",
                                 scc_pos_create());
 
@@ -231,7 +233,7 @@ static void test_function_type(void) {
     {
         // int *()
         scc_ast_type_t func_type;
-        scc_ast_type_function_init(&func_type, &pointer_int_type, null,
+        scc_ast_type_function_init(&func_type, &pointer_int_type, nullptr,
                                    scc_pos_create());
         SCC_CHECK_AST(&func_type.base, "int *()", scc_parse_type_name);
     }
@@ -240,7 +242,7 @@ static void test_function_type(void) {
     {
         // int (*)(void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, null,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -262,7 +264,7 @@ static void test_struct_union_type(void) {
     {
         // struct S
         scc_ast_type_t struct_type;
-        scc_ast_type_struct_init(&struct_type, "S", null, scc_pos_create());
+        scc_ast_type_struct_init(&struct_type, "S", nullptr, scc_pos_create());
         SCC_CHECK_AST(&struct_type.base, "struct S", scc_parse_type_name);
     }
 
@@ -270,7 +272,7 @@ static void test_struct_union_type(void) {
     {
         // union U
         scc_ast_type_t union_type;
-        scc_ast_type_union_init(&union_type, "U", null, scc_pos_create());
+        scc_ast_type_union_init(&union_type, "U", nullptr, scc_pos_create());
         SCC_CHECK_AST(&union_type.base, "union U", scc_parse_type_name);
     }
 
@@ -278,17 +280,19 @@ static void test_struct_union_type(void) {
     {
         // struct { int x; }
         scc_ast_decl_t field_x;
-        scc_ast_decl_val_init(&field_x, &int_type, "x", null, scc_pos_create());
+        scc_ast_decl_val_init(&field_x, &int_type, "x", nullptr,
+                              scc_pos_create());
 
         scc_ast_decl_vec_t fields;
         scc_vec_init(fields);
         scc_vec_push(fields, &field_x);
 
         scc_ast_decl_t struct_decl;
-        scc_ast_decl_struct_init(&struct_decl, null, &fields, scc_pos_create());
+        scc_ast_decl_struct_init(&struct_decl, nullptr, &fields,
+                                 scc_pos_create());
 
         scc_ast_type_t struct_type;
-        scc_ast_type_struct_init(&struct_type, null, &struct_decl,
+        scc_ast_type_struct_init(&struct_type, nullptr, &struct_decl,
                                  scc_pos_create());
         SCC_CHECK_AST(&struct_type.base, "struct { int x; }",
                       scc_parse_type_name);
@@ -298,7 +302,8 @@ static void test_struct_union_type(void) {
     {
         // struct S { int x; }
         scc_ast_decl_t field_x;
-        scc_ast_decl_val_init(&field_x, &int_type, "x", null, scc_pos_create());
+        scc_ast_decl_val_init(&field_x, &int_type, "x", nullptr,
+                              scc_pos_create());
 
         scc_ast_decl_vec_t fields;
         scc_vec_init(fields);
@@ -322,8 +327,9 @@ static void test_struct_union_type(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t field_a, field_b;
-        scc_ast_decl_val_init(&field_a, &int_type, "a", null, scc_pos_create());
-        scc_ast_decl_val_init(&field_b, &float_type, "b", null,
+        scc_ast_decl_val_init(&field_a, &int_type, "a", nullptr,
+                              scc_pos_create());
+        scc_ast_decl_val_init(&field_b, &float_type, "b", nullptr,
                               scc_pos_create());
 
         scc_ast_decl_vec_t fields;
@@ -332,10 +338,11 @@ static void test_struct_union_type(void) {
         scc_vec_push(fields, &field_b);
 
         scc_ast_decl_t union_decl;
-        scc_ast_decl_union_init(&union_decl, null, &fields, scc_pos_create());
+        scc_ast_decl_union_init(&union_decl, nullptr, &fields,
+                                scc_pos_create());
 
         scc_ast_type_t union_type;
-        scc_ast_type_union_init(&union_type, null, &union_decl,
+        scc_ast_type_union_init(&union_type, nullptr, &union_decl,
                                 scc_pos_create());
         SCC_CHECK_AST(&union_type.base, "union { int a; float b; }",
                       scc_parse_type_name);
@@ -347,7 +354,7 @@ static void test_enum_type(void) {
     {
         // enum E
         scc_ast_type_t enum_type;
-        scc_ast_type_enum_init(&enum_type, "E", null, scc_pos_create());
+        scc_ast_type_enum_init(&enum_type, "E", nullptr, scc_pos_create());
         SCC_CHECK_AST(&enum_type.base, "enum E", scc_parse_type_name);
     }
 
@@ -357,10 +364,11 @@ static void test_enum_type(void) {
         scc_ast_type_t enum_type;
 
         scc_ast_decl_t red, green, blue;
-        scc_ast_decl_val_init(&red, &enum_type, "RED", null, scc_pos_create());
-        scc_ast_decl_val_init(&green, &enum_type, "GREEN", null,
+        scc_ast_decl_val_init(&red, &enum_type, "RED", nullptr,
                               scc_pos_create());
-        scc_ast_decl_val_init(&blue, &enum_type, "BLUE", null,
+        scc_ast_decl_val_init(&green, &enum_type, "GREEN", nullptr,
+                              scc_pos_create());
+        scc_ast_decl_val_init(&blue, &enum_type, "BLUE", nullptr,
                               scc_pos_create());
 
         scc_ast_decl_vec_t enumerators;
@@ -370,10 +378,11 @@ static void test_enum_type(void) {
         scc_vec_push(enumerators, &blue);
 
         scc_ast_decl_t enum_decl;
-        scc_ast_decl_enum_init(&enum_decl, null, &enumerators,
+        scc_ast_decl_enum_init(&enum_decl, nullptr, &enumerators,
                                scc_pos_create());
 
-        scc_ast_type_enum_init(&enum_type, null, &enum_decl, scc_pos_create());
+        scc_ast_type_enum_init(&enum_type, nullptr, &enum_decl,
+                               scc_pos_create());
         SCC_CHECK_AST(&enum_type.base, "enum { RED, GREEN, BLUE }",
                       scc_parse_type_name);
     }
@@ -384,10 +393,11 @@ static void test_enum_type(void) {
         scc_ast_type_t enum_type;
 
         scc_ast_decl_t red, green, blue;
-        scc_ast_decl_val_init(&red, &enum_type, "RED", null, scc_pos_create());
-        scc_ast_decl_val_init(&green, &enum_type, "GREEN", null,
+        scc_ast_decl_val_init(&red, &enum_type, "RED", nullptr,
                               scc_pos_create());
-        scc_ast_decl_val_init(&blue, &enum_type, "BLUE", null,
+        scc_ast_decl_val_init(&green, &enum_type, "GREEN", nullptr,
+                              scc_pos_create());
+        scc_ast_decl_val_init(&blue, &enum_type, "BLUE", nullptr,
                               scc_pos_create());
 
         scc_ast_decl_vec_t enumerators;
@@ -397,7 +407,7 @@ static void test_enum_type(void) {
         scc_vec_push(enumerators, &blue);
 
         scc_ast_decl_t enum_decl;
-        scc_ast_decl_enum_init(&enum_decl, null, &enumerators,
+        scc_ast_decl_enum_init(&enum_decl, nullptr, &enumerators,
                                scc_pos_create());
 
         scc_ast_type_enum_init(&enum_type, "E", &enum_decl, scc_pos_create());
@@ -485,7 +495,7 @@ static void test_hard_type(void) {
     {
         // 1) 函数类型 int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, null,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);
@@ -533,7 +543,7 @@ static void test_hard_type(void) {
 
         // 3) 函数类型，返回上述指针，无参数
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, null,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);
@@ -556,7 +566,7 @@ static void test_hard_type(void) {
     {
         // 1) 函数类型 int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, null,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);
@@ -572,7 +582,7 @@ static void test_hard_type(void) {
 
         // 3) 外部函数类型，返回上述指针，无参数
         scc_ast_type_t outer_func;
-        scc_ast_type_function_init(&outer_func, &ptr_to_func, null,
+        scc_ast_type_function_init(&outer_func, &ptr_to_func, nullptr,
                                    scc_pos_create());
 
         SCC_CHECK_AST(&outer_func.base, "int (*())(void)", scc_parse_type_name);
@@ -588,5 +598,5 @@ TEST_LIST = {
     {"test_enum_type", test_enum_type},
     {"test_specifier_type", test_specifier_type},
     {"test_hard_type", test_hard_type},
-    {null, null},
+    {nullptr, nullptr},
 };

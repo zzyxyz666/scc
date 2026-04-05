@@ -134,5 +134,5 @@ TEST_LIST = {
     TEST_LIST_CASE(test_define_double_pos),
     TEST_LIST_CASE(test_define_param_pos),
     TEST_LIST_CASE(test_define_stringify_pos),
-    {NULL, NULL},
+    {nullptr, nullptr},
 };

@@ -57,7 +57,7 @@
             break;                                                             \
         }                                                                      \
         usize phys_tail = _scc_ring_phys(ring, (ring).tail);                   \
-        if ((ring).fill == null ||                                             \
+        if ((ring).fill == nullptr ||                                          \
             !(ring).fill(&((ring).data[phys_tail]), (ring).userdata)) {        \
             ok = 0;                                                            \
             break;                                                             \
@@ -97,14 +97,14 @@
  * @brief 初始化环形缓冲区
  * @param ring 环形缓冲区变量
  * @param cap  容量
- * @param fill_func 填充回调函数 (可传 NULL) 返回true表示成功
+ * @param fill_func 填充回调函数 (可传 nullptr) 返回true表示成功
  *
  * 内存分配失败由 scc_malloc 内部处理 (如 LOG_FATAL)
  */
 #define scc_ring_init(ring, _cap, fill_func, _userdata)                        \
     do {                                                                       \
         (ring).data =                                                          \
-            (_cap) != 0 ? scc_malloc((_cap) * sizeof(*(ring).data)) : null;    \
+            (_cap) != 0 ? scc_malloc((_cap) * sizeof(*(ring).data)) : nullptr; \
         (ring).cap = (_cap);                                                   \
         (ring).head = 0;                                                       \
         (ring).probe = 0;                                                      \
@@ -120,8 +120,8 @@
         (ring).head = 0;                                                       \
         (ring).probe = 0;                                                      \
         (ring).tail = (size);                                                  \
-        (ring).fill = null;                                                    \
-        (ring).userdata = null;                                                \
+        (ring).fill = nullptr;                                                 \
+        (ring).userdata = nullptr;                                             \
     } while (0)
 
 /**
@@ -131,7 +131,7 @@
 #define scc_ring_free(ring)                                                    \
     do {                                                                       \
         scc_free((ring).data);                                                 \
-        (ring).data = NULL;                                                    \
+        (ring).data = nullptr;                                                 \
         (ring).cap = (ring).head = (ring).probe = (ring).tail = 0;             \
     } while (0)
 
