@@ -202,6 +202,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         if (reloc->reloc_type == SCCF_RELOC_TYPE_EMPTY) {
             continue;
         }
+        Assert(reloc->sect_type == SCCF_SECT_CODE);
         sccf_sym_t *sym = &scc_vec_at(symtab, reloc->sym_idx);
         const char *name = &scc_vec_at(strtab, sym->name_offset);
 

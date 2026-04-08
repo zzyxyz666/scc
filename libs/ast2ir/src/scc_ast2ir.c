@@ -470,11 +470,12 @@ scc_ir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
     }
     case SCC_AST_EXPR_STRING_LITERAL: {
         // FIXME
-        scc_ir_builder_const_string(&ctx->builder, expr->literal.lexme,
-                                    scc_strlen(expr->literal.lexme));
+        scc_ir_value_ref_t value =
+            scc_ir_builder_const_string(&ctx->builder, expr->literal.lexme,
+                                        scc_strlen(expr->literal.lexme));
         if (is_lvalue)
             TODO();
-        break;
+        return value;
     }
     case SCC_AST_EXPR_IDENTIFIER: {
         if (expr->identifier._target == nullptr) {
@@ -718,28 +719,35 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, scc_ast_decl_t *decl) {
         }
         scc_ir_value_ref_t init_val_node =
             scc_ast2ir_expr(ctx, decl->var.init, false);
+        Assert(init_val_node != nullptr);
 
         // FIXME array auto calucate size
         scc_ir_type_t *ir_type =
             scc_ir_module_get_type(ctx->builder.ctx.module, ir_type_ref);
-        if (ir_type->tag == SCC_IR_TYPE_ARRAY && ir_type->data.array.len == 0) {
-            scc_ast_expr_t *init_expr = decl->var.init;
-            if (init_expr->base.type == SCC_AST_EXPR_COMPOUND) {
-                Panic("TODO: init_expr->base.type == SCC_AST_EXPR_COMPOUND");
-            } else if (init_expr->base.type == SCC_AST_EXPR_STRING_LITERAL) {
-                ir_type->data.array.len =
-                    scc_strlen(init_expr->literal.lexme) + 1;
+        if (ir_type->tag == SCC_IR_TYPE_ARRAY) {
+            if (ir_type->data.array.len == 0) {
+                scc_ast_expr_t *init_expr = decl->var.init;
+                if (init_expr->base.type == SCC_AST_EXPR_COMPOUND) {
+                    Panic(
+                        "TODO: init_expr->base.type == SCC_AST_EXPR_COMPOUND");
+                } else if (init_expr->base.type ==
+                           SCC_AST_EXPR_STRING_LITERAL) {
+                    ir_type->data.array.len =
+                        scc_strlen(init_expr->literal.lexme) + 1;
 
-                scc_ir_const_int_t len = {.int64 = ir_type->data.array.len};
-                scc_ir_value_ref_t len_ref = scc_ir_builder_const_int(
-                    &ctx->builder, scc_ir_builder_type_u64(&ctx->builder), len);
-                scc_ir_builder_builtin_memcpy(&ctx->builder, alloc_val_node,
-                                              init_val_node, len_ref);
-            } else {
-                Panic("unknown init expr in array decl");
+                    scc_ir_const_int_t len = {.int64 = ir_type->data.array.len};
+                    scc_ir_value_ref_t len_ref = scc_ir_builder_const_int(
+                        &ctx->builder, scc_ir_builder_type_u64(&ctx->builder),
+                        len);
+                    scc_ir_builder_builtin_memcpy(&ctx->builder, alloc_val_node,
+                                                  init_val_node, len_ref);
+                } else {
+                    Panic("unknown init expr in array decl");
+                }
             }
+        } else {
+            scc_ir_builder_store(&ctx->builder, alloc_val_node, init_val_node);
         }
-        scc_ir_builder_store(&ctx->builder, alloc_val_node, init_val_node);
         break;
     }
     case SCC_AST_DECL_FUNC: {

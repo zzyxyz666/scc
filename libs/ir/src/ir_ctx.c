@@ -64,6 +64,10 @@ static u32 hash_type(const void *_key) {
 }
 static int cmp_type(const void *_key1, const void *_key2) {
     const scc_ir_type_t *key1 = _key1, *key2 = _key2;
+    Assert(key1 != nullptr && key2 != nullptr);
+    if (key1->tag == SCC_IR_TYPE_unknown || key2->tag == SCC_IR_TYPE_unknown) {
+        return 1;
+    }
     // tag不同
     if (key1->tag != key2->tag) {
         return 1;

@@ -72,6 +72,7 @@ static inline scc_ir_value_ref_t
 scc_ir_builder_builtin_memcpy(scc_ir_builder_t *builder,
                               scc_ir_value_ref_t dest, scc_ir_value_ref_t src,
                               scc_ir_value_ref_t len) {
+    Assert(builder && src && dest && len);
     scc_ir_value_t value;
     scc_ir_value_init(&value, nullptr, SCC_IR_VALUE_TAG_BUILTIN);
     value.type = scc_ir_builder_type_void(builder); // memcpy 返回 void*

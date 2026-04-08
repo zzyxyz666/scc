@@ -481,9 +481,17 @@ void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
 
     switch (value->tag) {
     case SCC_IR_VALUE_TAG_BUILTIN: {
+        scc_tree_dump_append(ctx->dump_ctx, "@scc::");
         switch (value->data.builtin.tag) {
         case SCC_IR_BUILTIN_TAG_MEMCPY:
             scc_tree_dump_append(ctx->dump_ctx, "memcpy");
+            scc_tree_dump_append(ctx->dump_ctx, "(");
+            format_ref_or_value(ctx, value->data.builtin.func.memcpy.dest);
+            scc_tree_dump_append(ctx->dump_ctx, ", ");
+            format_ref_or_value(ctx, value->data.builtin.func.memcpy.src);
+            scc_tree_dump_append(ctx->dump_ctx, ", ");
+            format_ref_or_value(ctx, value->data.builtin.func.memcpy.size);
+            scc_tree_dump_append(ctx->dump_ctx, ")");
             break;
         case SCC_IR_BUILTIN_TAG_MEMSET:
             scc_tree_dump_append(ctx->dump_ctx, "memset");
@@ -606,7 +614,8 @@ void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
                                  value->data.arg_ref.idx);
         break;
     case SCC_IR_VALUE_TAG_GLOBAL_ALLOC:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s\n", value->name);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s", value->name);
+        scc_tree_dump_begin_line(ctx->dump_ctx);
         scc_ir_dump_value_linear(ctx, value->data.global_alloc.value);
         return;
     case SCC_IR_VALUE_TAG_CONST_ARRAY:
@@ -699,6 +708,7 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref,
 
 void scc_ir_dump_cprog_linear(scc_ir_dump_ctx_t *ctx) {
     for (usize i = 0; i < scc_vec_size(ctx->cprog->global_vals); i++) {
+        scc_tree_dump_begin_line(ctx->dump_ctx);
         scc_ir_dump_value_linear(ctx, scc_vec_at(ctx->cprog->global_vals, i));
     }
     for (usize i = 0; i < scc_vec_size(ctx->cprog->func_decls); i++) {
