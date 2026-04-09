@@ -16,4 +16,6 @@
 "./12_logic.c" = 10
 "./13_array.c" = 1198
 "./14_pointer.c" = 2
+"./15_array_subscript.c" = 1198
+"./16_enum.c" = 5
 [stdout_val_cases]

@@ -7,7 +7,7 @@
  * @brief 语义分析回调函数类型
  */
 typedef void (*scc_sema_callback_t)(void *context,
-                                    scc_ast_node_type_t node_type, void *node);
+                                    scc_ast_node_kind_t node_type, void *node);
 
 typedef scc_ast_type_t *(*scc_sema_got_type_t)(void *context, const char *name);
 

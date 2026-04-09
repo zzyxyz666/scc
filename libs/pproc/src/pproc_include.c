@@ -30,6 +30,7 @@ static int switch_file_stack(scc_pproc_t *pp, scc_str_t *fname, scc_pos_t *pos,
         scc_str_append(&fpath, fname);
         ret = scc_fexists(scc_str_as_cstr(&fpath));
         if (ret == true) {
+            SCC_DEBUG(*pos, "include file '%s' found", scc_str_as_cstr(&fpath));
             goto FOPEN;
         }
     }

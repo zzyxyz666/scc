@@ -537,7 +537,7 @@ static scc_ast_type_t *build_type_from_info(type_spec_info_t *info,
     return type;
 }
 static scc_ast_type_t *parse_record_type(scc_parser_t *parser,
-                                         scc_ast_node_type_t type_kind) {
+                                         scc_ast_node_kind_t type_kind) {
     /*
     (6.7.2.1)
         struct-or-union-specifier:

@@ -77,11 +77,10 @@ static void win64_finalize(scc_frame_alloc_ops_t *ops) {
             current_offset -= (align - rem);
         }
 
+        current_offset -= slot->size;
         slot->offset = current_offset;
         scc_hashtable_set(&self->offset_cache, (void *)(intptr_t)slot->slot_id,
                           (void *)(intptr_t)slot->offset);
-
-        current_offset -= slot->size;
     }
 
     int total_size = -current_offset + 32; // 加上影子空间

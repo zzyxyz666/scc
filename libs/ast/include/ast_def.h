@@ -79,10 +79,10 @@ typedef enum {
     scc_ast_translation_unit_t_BEGIN,
     SCC_AST_TRANSLATION_UNIT, // 翻译单元（根节点）
     scc_ast_translation_unit_t_END,
-} scc_ast_node_type_t;
+} scc_ast_node_kind_t;
 
-typedef struct {
-    scc_ast_node_type_t type;
+typedef struct scc_ast_node {
+    scc_ast_node_kind_t type;
     scc_pos_t loc;
 } scc_ast_node_t;
 

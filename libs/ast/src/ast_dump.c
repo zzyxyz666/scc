@@ -68,7 +68,7 @@ static const char *node_type_names[] = {
     [scc_ast_translation_unit_t_END] = "ERROR",
 };
 
-static const char *get_node_type_str(scc_ast_node_type_t type) {
+static const char *get_node_type_str(scc_ast_node_kind_t type) {
     return node_type_names[type];
 }
 

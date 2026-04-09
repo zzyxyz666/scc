@@ -83,7 +83,7 @@ static inline void scc_ast_decl_param_init(scc_ast_decl_t *decl,
 }
 
 static inline void _scc_ast_decl_record_init(scc_ast_decl_t *decl,
-                                             scc_ast_node_type_t type,
+                                             scc_ast_node_kind_t type,
                                              const char *name,
                                              scc_ast_decl_vec_t *fields_move,
                                              scc_pos_t loc) {
@@ -352,7 +352,7 @@ static inline void scc_ast_expr_array_subscript_init(scc_ast_expr_t *expr,
 }
 
 static inline void _scc_ast_expr_member_init(scc_ast_expr_t *expr,
-                                             scc_ast_node_type_t type,
+                                             scc_ast_node_kind_t type,
                                              scc_ast_expr_t *object,
                                              const char *member,
                                              scc_pos_t loc) {
@@ -441,7 +441,7 @@ static inline void scc_ast_expr_compound_init(scc_ast_expr_t *expr,
 }
 
 static inline void scc_ast_expr_literal_init(scc_ast_expr_t *expr,
-                                             scc_ast_node_type_t type,
+                                             scc_ast_node_kind_t type,
                                              const char *value, cbool owned,
                                              scc_pos_t loc) {
     Assert(expr != nullptr && value != nullptr);
@@ -550,7 +550,7 @@ static inline void scc_ast_type_function_init(scc_ast_type_t *type,
 }
 
 static inline void _scc_ast_type_record_init(scc_ast_type_t *type,
-                                             scc_ast_node_type_t type_kind,
+                                             scc_ast_node_kind_t type_kind,
                                              const char *name,
                                              scc_ast_decl_t *decl,
                                              scc_pos_t loc) {

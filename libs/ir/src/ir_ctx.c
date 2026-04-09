@@ -54,14 +54,17 @@ static u32 hash_type(const void *_key) {
         break;
 
     case SCC_IR_TYPE_STRUCT:
+    case SCC_IR_TYPE_UNION:
+        return 0;
     case SCC_IR_TYPE_VECTOR:
     default:
-        UNREACHABLE();
+        Panic("Invalid type tag %d", key->tag);
         return 0;
     }
 
     return hash;
 }
+
 static int cmp_type(const void *_key1, const void *_key2) {
     const scc_ir_type_t *key1 = _key1, *key2 = _key2;
     Assert(key1 != nullptr && key2 != nullptr);

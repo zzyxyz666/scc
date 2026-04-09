@@ -35,7 +35,7 @@ static void load_from_def(pe_idata_lib_ctx_t *ctx, const char *file_path,
     Assert(read_size == fsize);
     scc_fclose(fp);
 
-    scc_pe_name_vec_t symbol_names;
+    // scc_pe_name_vec_t symbol_names;
     usize line = 0;
     for (usize i = 0; i < fsize; i += 1) {
         if (buffer[i] == '\n') {

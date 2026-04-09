@@ -1,7 +1,7 @@
 #include <parser_utils.h>
 #include <scc_parser.h>
 
-static void dummy_sema_callback(void *context, scc_ast_node_type_t node_type,
+static void dummy_sema_callback(void *context, scc_ast_node_kind_t node_type,
                                 void *node) {
     (void)context;
     (void)node_type;
@@ -49,6 +49,8 @@ void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
 
 void scc_parser_drop(scc_parser_t *parser) {
     // TODO: 释放 AST 内存
+    scc_ring_free(*parser->ring);
+    scc_sema_drop(&parser->sema_callbacks);
 }
 
 scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {

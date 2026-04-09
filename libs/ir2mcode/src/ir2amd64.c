@@ -294,38 +294,46 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
         scc_ir_value_t *src_addr = scc_ir_module_get_value(
             GET_MODULE(ctx), value->data.get_ptr.src_addr);
         Assert(src_addr != nullptr);
+        if (value->data.get_ptr.index == 0) {
+            if (src_addr->tag == SCC_IR_VALUE_TAG_GLOBAL_ALLOC) {
+                // 全局变量：RIP相对寻址
+                scc_mcode_amd64_lea_r64_rip_rel32(&ctx->sect_mcode,
+                                                  SCC_AMD64_RAX, 0);
+                usize sym_idx =
+                    sccf_builder_get_symbol_idx(ctx->builder, src_addr->name);
+                Assert(sym_idx != 0);
+                sccf_builder_add_reloc(
+                    ctx->builder,
+                    (sccf_reloc_t){
+                        .reloc_type = SCCF_RELOC_TYPE_REL,
+                        .offset = scc_vec_size(ctx->sect_mcode.mcode) - 4,
+                        .addend = 4,
+                        .sect_type = SCCF_SECT_CODE,
+                        .sym_idx = sym_idx,
+                    });
+            } else if (src_addr->tag == SCC_IR_VALUE_TAG_ALLOC) {
+                // 栈上变量：地址为 rbp - offset
+                scc_reg_loc_t src_loc;
+                parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
+                src_loc.kind = SCC_REG_KIND_STACK_ADDR;
+                load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
+            } else {
+                // 其他情况（如链式
+                // getptr）：源地址值已经存储在某个位置，直接加载到 RAX
+                scc_reg_loc_t src_loc;
+                parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
+                load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
+            }
 
-        if (src_addr->tag == SCC_IR_VALUE_TAG_GLOBAL_ALLOC) {
-            // 全局变量：RIP相对寻址
-            scc_mcode_amd64_lea_r64_rip_rel32(&ctx->sect_mcode, SCC_AMD64_RAX,
-                                              0);
-            usize sym_idx =
-                sccf_builder_get_symbol_idx(ctx->builder, src_addr->name);
-            Assert(sym_idx != 0);
-            sccf_builder_add_reloc(
-                ctx->builder,
-                (sccf_reloc_t){
-                    .reloc_type = SCCF_RELOC_TYPE_REL,
-                    .offset = scc_vec_size(ctx->sect_mcode.mcode) - 4,
-                    .addend = 4,
-                    .sect_type = SCCF_SECT_CODE,
-                    .sym_idx = sym_idx,
-                });
-        } else if (src_addr->tag == SCC_IR_VALUE_TAG_ALLOC) {
-            // 栈上变量：地址为 rbp - offset
-            scc_reg_loc_t src_loc;
-            parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
-            src_loc.kind = SCC_REG_KIND_STACK_ADDR;
-            load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
+            store_value_from_reg(ctx, &loc_res, SCC_AMD64_RAX);
         } else {
-            // 其他情况（如链式 getptr）：源地址值已经存储在某个位置，直接加载到
-            // RAX
-            scc_reg_loc_t src_loc;
-            parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
-            load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
+            // TODO
+            scc_ir_value_t *index = scc_ir_module_get_value(
+                GET_MODULE(ctx), value->data.get_ptr.index);
+            Assert(index != nullptr &&
+                   index->tag == SCC_IR_VALUE_TAG_CONST_INT);
         }
 
-        store_value_from_reg(ctx, &loc_res, SCC_AMD64_RAX);
         break;
     }
     case SCC_IR_VALUE_TAG_GET_ELEM_PTR: ///< 获取元素指针(used by array)

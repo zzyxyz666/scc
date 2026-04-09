@@ -2,7 +2,7 @@
 #include <scc_sema.h>
 #include <sema_symtab.h>
 
-static void type_callback(void *context, scc_ast_node_type_t node_type,
+static void type_callback(void *context, scc_ast_node_kind_t node_type,
                           void *node) {
     scc_sema_symtab_t *sema_symtab = context;
     (void)context;
@@ -11,7 +11,7 @@ static void type_callback(void *context, scc_ast_node_type_t node_type,
     return;
 }
 
-static void expr_callback(void *context, scc_ast_node_type_t node_type,
+static void expr_callback(void *context, scc_ast_node_kind_t node_type,
                           void *node) {
     scc_sema_symtab_t *sema_symtab = context;
 
@@ -37,7 +37,7 @@ static void expr_callback(void *context, scc_ast_node_type_t node_type,
     return;
 }
 
-static void stmt_callback(void *context, scc_ast_node_type_t node_type,
+static void stmt_callback(void *context, scc_ast_node_kind_t node_type,
                           void *node) {
     scc_sema_symtab_t *sema_symtab = context;
 
@@ -54,7 +54,7 @@ static void stmt_callback(void *context, scc_ast_node_type_t node_type,
     return;
 }
 
-static void decl_callback(void *context, scc_ast_node_type_t node_type,
+static void decl_callback(void *context, scc_ast_node_kind_t node_type,
                           void *node) {
     scc_sema_symtab_t *sema_symtab = context;
 
@@ -196,4 +196,7 @@ void scc_sema_init(scc_sema_callbacks_t *callbacks) {
                                &builin_func->base);
 }
 
-void scc_sema_drop(scc_sema_callbacks_t *callbacks) {}
+void scc_sema_drop(scc_sema_callbacks_t *callbacks) {
+    // FIXME drop obj
+    scc_sema_symtab_drop(callbacks->context);
+}
