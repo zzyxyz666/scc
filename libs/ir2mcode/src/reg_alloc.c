@@ -49,7 +49,6 @@ void scc_reg_alloc_strategy_pure_stack(scc_reg_alloc_t *ctx,
             switch (node->tag) {
             case SCC_IR_VALUE_TAG_LOAD:
             case SCC_IR_VALUE_TAG_OP:
-            case SCC_IR_VALUE_TAG_GET_PTR:
             case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
             case SCC_IR_VALUE_TAG_CALL: // 返回值
                 loc.kind = SCC_REG_KIND_STACK;

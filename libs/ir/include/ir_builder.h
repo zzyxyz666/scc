@@ -144,11 +144,12 @@ scc_ir_builder_const_string(scc_ir_builder_t *builder, const char *str,
     // scc_hashtable_insert(builder);
 
     scc_ir_value_ref_t pointer_to_global_value = scc_ir_module_add_value(
-        builder->ctx.module, &(scc_ir_value_t){
-                                 .tag = SCC_IR_VALUE_TAG_GET_PTR,
-                                 .data.get_ptr.src_addr = global_value_ref,
-                                 .data.get_ptr.index = SCC_IR_VALUE_TAG_NULLPTR,
-                             });
+        builder->ctx.module,
+        &(scc_ir_value_t){
+            .tag = SCC_IR_VALUE_TAG_GET_ELEM_PTR,
+            .data.get_elem_ptr.src_addr = global_value_ref,
+            .data.get_elem_ptr.index = SCC_IR_VALUE_TAG_NULLPTR,
+        });
     scc_ir_builder_add_instr(builder, pointer_to_global_value);
     return pointer_to_global_value;
 }
@@ -236,9 +237,9 @@ scc_ir_value_ref_t scc_ir_builder_store(scc_ir_builder_t *builder,
  * @param ptr 基础指针
  * @param index 索引值
  */
-scc_ir_value_ref_t scc_ir_builder_get_ptr(scc_ir_builder_t *builder,
-                                          scc_ir_value_ref_t ptr,
-                                          scc_ir_value_ref_t index);
+scc_ir_value_ref_t scc_ir_builder_get_elem_ptr(scc_ir_builder_t *builder,
+                                               scc_ir_value_ref_t ptr,
+                                               scc_ir_value_ref_t index);
 
 /**
  * @brief 创建二元运算指令

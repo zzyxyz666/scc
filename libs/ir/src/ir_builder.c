@@ -227,19 +227,33 @@ scc_ir_value_ref_t scc_ir_builder_store(scc_ir_builder_t *builder,
     return value_ref;
 }
 
-scc_ir_value_ref_t scc_ir_builder_get_ptr(scc_ir_builder_t *builder,
-                                          scc_ir_value_ref_t target,
-                                          scc_ir_value_ref_t index) {
+scc_ir_value_ref_t scc_ir_builder_get_elem_ptr(scc_ir_builder_t *builder,
+                                               scc_ir_value_ref_t target,
+                                               scc_ir_value_ref_t index) {
     scc_ir_value_t get_ptr_node = {0};
-    get_ptr_node.tag = SCC_IR_VALUE_TAG_GET_PTR;
-    get_ptr_node.data.get_ptr.src_addr = target;
-    get_ptr_node.data.get_ptr.index = index;
+    get_ptr_node.tag = SCC_IR_VALUE_TAG_GET_ELEM_PTR;
+    get_ptr_node.data.get_elem_ptr.src_addr = target;
+    get_ptr_node.data.get_elem_ptr.index = index;
 
     // 类型应与源地址相同（都是指针）
-    scc_ir_value_t *src_node =
-        scc_ir_module_get_value(GET_MODULE(builder), target);
-    if (src_node) {
-        get_ptr_node.type = src_node->type;
+    scc_ir_type_t *type =
+        scc_ir_module_get_type_by_value(GET_MODULE(builder), target);
+    Assert(type != nullptr);
+    if (type->tag == SCC_IR_TYPE_PTR) {
+        scc_ir_type_t *base_type = scc_ir_module_get_type(
+            GET_MODULE(builder), type->data.pointer.base);
+        if (base_type->tag == SCC_IR_TYPE_ARRAY) {
+            // FIXME GEP maybe multiple levels
+            get_ptr_node.type = scc_ir_builder_type(
+                builder, &(scc_ir_type_t){
+                             .tag = SCC_IR_TYPE_PTR,
+                             .data.pointer.base = base_type->data.array.base,
+                         });
+        } else {
+            get_ptr_node.type = scc_ir_builder_type(builder, type);
+        }
+    } else {
+        get_ptr_node.type = scc_ir_builder_type(builder, type);
     }
 
     scc_ir_value_ref_t value_ref =

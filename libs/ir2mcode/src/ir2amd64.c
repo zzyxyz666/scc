@@ -287,14 +287,14 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
         break;
     }
         ///< 获取指针
-    case SCC_IR_VALUE_TAG_GET_PTR: {
+    case SCC_IR_VALUE_TAG_GET_ELEM_PTR: {
         scc_reg_loc_t loc_res;
         parse_location(ctx, &loc_res, node_ref);
 
         scc_ir_value_t *src_addr = scc_ir_module_get_value(
-            GET_MODULE(ctx), value->data.get_ptr.src_addr);
+            GET_MODULE(ctx), value->data.get_elem_ptr.src_addr);
         Assert(src_addr != nullptr);
-        if (value->data.get_ptr.index == 0) {
+        if (value->data.get_elem_ptr.index == 0) {
             if (src_addr->tag == SCC_IR_VALUE_TAG_GLOBAL_ALLOC) {
                 // 全局变量：RIP相对寻址
                 scc_mcode_amd64_lea_r64_rip_rel32(&ctx->sect_mcode,
@@ -314,30 +314,35 @@ static void parse_value(scc_ir2mcode_ctx_t *ctx, scc_ir_bblock_ref_t node_ref,
             } else if (src_addr->tag == SCC_IR_VALUE_TAG_ALLOC) {
                 // 栈上变量：地址为 rbp - offset
                 scc_reg_loc_t src_loc;
-                parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
+                parse_location(ctx, &src_loc,
+                               value->data.get_elem_ptr.src_addr);
                 src_loc.kind = SCC_REG_KIND_STACK_ADDR;
                 load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
             } else {
-                // 其他情况（如链式
-                // getptr）：源地址值已经存储在某个位置，直接加载到 RAX
+                // 其他情况（如链式getptr）：源地址值已经存储在某个位置，直接加载到
+                // RAX
                 scc_reg_loc_t src_loc;
-                parse_location(ctx, &src_loc, value->data.get_ptr.src_addr);
+                parse_location(ctx, &src_loc,
+                               value->data.get_elem_ptr.src_addr);
                 load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
             }
-
-            store_value_from_reg(ctx, &loc_res, SCC_AMD64_RAX);
         } else {
             // TODO
-            scc_ir_value_t *index = scc_ir_module_get_value(
-                GET_MODULE(ctx), value->data.get_ptr.index);
-            Assert(index != nullptr &&
-                   index->tag == SCC_IR_VALUE_TAG_CONST_INT);
-        }
+            parse_value(ctx, value->data.get_elem_ptr.index, patches);
 
+            scc_reg_loc_t src_loc;
+            scc_reg_loc_t idx_loc;
+            parse_location(ctx, &src_loc, value->data.get_elem_ptr.src_addr);
+            parse_location(ctx, &idx_loc, value->data.get_elem_ptr.index);
+            src_loc.kind = SCC_REG_KIND_STACK_ADDR;
+            load_value_to_reg(ctx, &src_loc, SCC_AMD64_RAX);
+            load_value_to_reg(ctx, &idx_loc, SCC_AMD64_RDX);
+            scc_mcode_amd64_lea_r64_m64_sib(&ctx->sect_mcode, SCC_AMD64_RAX,
+                                            SCC_AMD64_RAX, SCC_AMD64_RDX, 1, 0);
+        }
+        store_value_from_reg(ctx, &loc_res, SCC_AMD64_RAX);
         break;
     }
-    case SCC_IR_VALUE_TAG_GET_ELEM_PTR: ///< 获取元素指针(used by array)
-        TODO();
     ///< 二元运算
     case SCC_IR_VALUE_TAG_OP: {
         scc_reg_loc_t loc_lhs;

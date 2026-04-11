@@ -82,9 +82,9 @@ void scc_ir_value_init(scc_ir_value_t *in, const char *name,
         in->data.store.target = 0;
         in->data.store.value = 0;
         break;
-    case SCC_IR_VALUE_TAG_GET_PTR:
-        in->data.get_ptr.src_addr = 0;
-        in->data.get_ptr.index = 0;
+    case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
+        in->data.get_elem_ptr.src_addr = 0;
+        in->data.get_elem_ptr.index = 0;
         break;
     case SCC_IR_VALUE_TAG_OP:
         in->data.op.op = SCC_IR_OP_EMPTY;

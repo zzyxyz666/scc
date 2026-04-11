@@ -20,7 +20,6 @@ static const char *get_node_type_str(scc_ir_value_tag_t tag) {
         [SCC_IR_VALUE_TAG_GLOBAL_ALLOC] = "GlobalAlloc",
         [SCC_IR_VALUE_TAG_LOAD] = "Load",
         [SCC_IR_VALUE_TAG_STORE] = "Store",
-        [SCC_IR_VALUE_TAG_GET_PTR] = "GetPtr",
         [SCC_IR_VALUE_TAG_GET_ELEM_PTR] = "GetElemPtr",
         [SCC_IR_VALUE_TAG_OP] = "Op",
         [SCC_IR_VALUE_TAG_BRANCH] = "Branch",
@@ -117,12 +116,12 @@ static void dump_store_node(scc_ir_dump_ctx_t *ctx,
         dump_child_node_ref(ctx, value->data.store.value, true);
 }
 
-static void dump_get_ptr_node(scc_ir_dump_ctx_t *ctx,
-                              const scc_ir_value_t *value) {
-    if (value->data.get_ptr.src_addr)
-        dump_child_node_ref(ctx, value->data.get_ptr.src_addr, false);
-    if (value->data.get_ptr.index)
-        dump_child_node_ref(ctx, value->data.get_ptr.index, true);
+static void dump_get_elem_ptr_node(scc_ir_dump_ctx_t *ctx,
+                                   const scc_ir_value_t *value) {
+    if (value->data.get_elem_ptr.src_addr)
+        dump_child_node_ref(ctx, value->data.get_elem_ptr.src_addr, false);
+    if (value->data.get_elem_ptr.index)
+        dump_child_node_ref(ctx, value->data.get_elem_ptr.index, true);
 }
 
 static void dump_branch_node(scc_ir_dump_ctx_t *ctx,
@@ -236,8 +235,8 @@ void scc_ir_dump_value(scc_ir_dump_ctx_t *ctx, scc_ir_value_ref_t value_ref) {
     case SCC_IR_VALUE_TAG_STORE:
         dump_store_node(ctx, value);
         break;
-    case SCC_IR_VALUE_TAG_GET_PTR:
-        dump_get_ptr_node(ctx, value);
+    case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
+        dump_get_elem_ptr_node(ctx, value);
         break;
     case SCC_IR_VALUE_TAG_OP:
         dump_op_node(ctx, value);
@@ -556,13 +555,10 @@ void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
         format_ref_or_value(ctx, value->data.store.target);
         break;
     case SCC_IR_VALUE_TAG_GET_ELEM_PTR:
-    case SCC_IR_VALUE_TAG_GET_PTR:
-        scc_tree_dump_append(
-            ctx->dump_ctx,
-            value->tag == SCC_IR_VALUE_TAG_GET_PTR ? "getptr " : "getelemptr ");
-        format_ref_or_value(ctx, value->data.get_ptr.src_addr);
+        scc_tree_dump_append(ctx->dump_ctx, "getelemptr ");
+        format_ref_or_value(ctx, value->data.get_elem_ptr.src_addr);
         scc_tree_dump_append(ctx->dump_ctx, ", ");
-        format_ref_or_value(ctx, value->data.get_ptr.index);
+        format_ref_or_value(ctx, value->data.get_elem_ptr.index);
         break;
     case SCC_IR_VALUE_TAG_OP:
         format_ref_or_value(ctx, value->data.op.lhs);

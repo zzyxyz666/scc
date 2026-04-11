@@ -1,5 +1,7 @@
 #include <scc_ast2ir.h>
 
+static inline void parse_struct_union_layout(scc_ast_type_t *type) {}
+
 static inline void parse_lexme2const_int(const char *lexme,
                                          scc_ir_const_int_t *value) {
     // FIXME
@@ -430,7 +432,7 @@ scc_ir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
             scc_ast2ir_expr(ctx, expr->subscript.index, false);
         // 3. 生成 getptr（GEP）
         scc_ir_value_ref_t elem_ptr =
-            scc_ir_builder_get_ptr(&ctx->builder, base_ptr, index);
+            scc_ir_builder_get_elem_ptr(&ctx->builder, base_ptr, index);
         // 4. 根据左值/右值返回
         if (is_lvalue) {
             return elem_ptr; // 作为左值：返回地址
@@ -523,8 +525,8 @@ scc_ir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx, scc_ast_expr_t *expr,
                     ctx->builder.ctx.module, ir_type->data.pointer.base);
                 if (target_type->tag == SCC_IR_TYPE_ARRAY) {
                     // 生成 getptr 获取数组首地址
-                    return scc_ir_builder_get_ptr(&ctx->builder, in,
-                                                  SCC_IR_REF_nullptr);
+                    return scc_ir_builder_get_elem_ptr(&ctx->builder, in,
+                                                       SCC_IR_REF_nullptr);
                 } else {
                     // 标量类型：加载值
                     return scc_ir_builder_load(&ctx->builder, in);

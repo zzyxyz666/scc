@@ -100,7 +100,6 @@ typedef enum scc_ir_value_tag {
     SCC_IR_VALUE_TAG_GLOBAL_ALLOC,  ///< 全局分配
     SCC_IR_VALUE_TAG_LOAD,          ///< 加载数据
     SCC_IR_VALUE_TAG_STORE,         ///< 存储数据
-    SCC_IR_VALUE_TAG_GET_PTR,       ///< 获取指针
     SCC_IR_VALUE_TAG_GET_ELEM_PTR,  ///< 获取元素指针
     SCC_IR_VALUE_TAG_OP,            ///< 二元运算
     SCC_IR_VALUE_TAG_BRANCH,        ///< 有条件分支
@@ -258,10 +257,6 @@ struct scc_ir_value {
             scc_ir_value_ref_t target;
             scc_ir_value_ref_t value;
         } store;
-        struct {
-            scc_ir_value_ref_t src_addr;
-            scc_ir_value_ref_t index;
-        } get_ptr;
         struct {
             scc_ir_value_ref_t src_addr;
             scc_ir_value_ref_t index;
