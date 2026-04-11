@@ -216,6 +216,6 @@ RETURN:
         parser->current.count > res->opt->max_args) {
         res->error = SCC_OPT_ERROR_TOO_MANY_ARGS;
     }
-    // res->raw_arg = arg;
+    res->raw_arg = arg;
     return res->opt != 0 || res->value != 0 || res->error != SCC_OPT_ERROR_NONE;
 }

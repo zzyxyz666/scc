@@ -52,28 +52,26 @@ typedef void (*scc_tree_dump_output_t)(void *userdata, const char *fmt, ...);
 char expect_buffer[BUFFER_SIZE];
 char output_buffer[BUFFER_SIZE];
 
-static void dump2buffer(void *_buffer, const char *fmt, ...) {
-    char *buffer = _buffer;
-    va_list args;
-    va_start(args, fmt);
-    int res = scc_vsnprintf(buffer + strlen(buffer),
-                            BUFFER_SIZE - strlen(buffer) - 1, fmt, args);
-    Assert(res > 0);
-    va_end(args);
+static void dump2buffer(const char *str, usize len, void *user) {
+    char *buff = user;
+    buff[0] = '\n';
+    buff[1] = '\0';
+    memcpy(buff, str, len + 1);
 }
 
 static void _scc_check_ast(scc_ast_node_t *expect_node_ptr, const char *str,
                            scc_parse_node_func parse_func, cbool need_sema) {
     scc_ast_node_t *output_node_ptr = process_input(str, parse_func, need_sema);
-    scc_tree_dump_ctx_t ctx;
-    expect_buffer[0] = '\n', expect_buffer[1] = '\0';
-    scc_tree_dump_ctx_init(&ctx, true, dump2buffer, expect_buffer);
+    scc_tree_dump_t ctx;
+    scc_tree_dump_init(&ctx, true);
     scc_ast_dump_node(&ctx, expect_node_ptr);
-    scc_tree_dump_ctx_drop(&ctx);
-    output_buffer[0] = '\n', output_buffer[1] = '\0';
-    scc_tree_dump_ctx_init(&ctx, true, dump2buffer, output_buffer);
+    scc_tree_dump_flush(&ctx, dump2buffer, expect_buffer);
+    scc_tree_dump_drop(&ctx);
+
+    scc_tree_dump_init(&ctx, true);
     scc_ast_dump_node(&ctx, output_node_ptr);
-    scc_tree_dump_ctx_drop(&ctx);
+    scc_tree_dump_flush(&ctx, dump2buffer, output_buffer);
+    scc_tree_dump_drop(&ctx);
 }
 
 #define SCC_CHECK_AST_WITH_SEMA(expect_node_ptr, str, parse_func)              \

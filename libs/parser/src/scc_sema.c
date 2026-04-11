@@ -198,5 +198,7 @@ void scc_sema_init(scc_sema_callbacks_t *callbacks) {
 
 void scc_sema_drop(scc_sema_callbacks_t *callbacks) {
     // FIXME drop obj
-    scc_sema_symtab_drop(callbacks->context);
+    if (callbacks->context) {
+        scc_sema_symtab_drop(callbacks->context);
+    }
 }

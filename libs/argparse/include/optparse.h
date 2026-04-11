@@ -1,6 +1,10 @@
 #ifndef __SCC_OPTPARSER_H__
 #define __SCC_OPTPARSER_H__
 
+#ifndef nullptr
+#define nullptr ((void *)0)
+#endif
+
 typedef struct scc_optparse_opt {
     char prefix;
     char short_name;

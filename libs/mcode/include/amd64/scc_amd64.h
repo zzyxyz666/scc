@@ -2305,7 +2305,6 @@ SCC_MCODE_FUNC void scc_mcode_amd64_mov_r64_m64_sib(scc_mcode_t *mcode, int dst,
     scc_mcode_add_u8(mcode, 0x8B);
 
     int has_disp = (base != -1) ? 1 : 0; // 无基址时必须带 disp32
-    int disp8 = 0;                       // 不自动选择，统一用 disp32 简化
     int disp_size = 4;
     if (base != -1) {
         if (disp == 0) {
