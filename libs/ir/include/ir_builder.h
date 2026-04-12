@@ -42,6 +42,19 @@ scc_ir_type_ref_t scc_ir_builder_type(scc_ir_builder_t *builder,
 void scc_ir_builder_add_instr(scc_ir_builder_t *builder,
                               scc_ir_value_ref_t instr);
 
+scc_ir_value_ref_t scc_ir_builder_global_alloca(scc_ir_builder_t *builder,
+                                                scc_ir_type_ref_t type,
+                                                scc_ir_value_ref_t value);
+
+/**
+ * @brief 创建alloca指令（在当前基本块中）
+ * @param type 分配的类型
+ * @param name 变量名（可为nullptr）
+ */
+scc_ir_value_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
+                                         scc_ir_type_ref_t type,
+                                         const char *name);
+
 #define SCC_IR_BUILDER_TYPE_FUNC(scc_type)                                     \
     [[maybe_unused]] static inline scc_ir_type_ref_t                           \
     scc_ir_builder_type_##scc_type(scc_ir_builder_t *builder) {                \
@@ -122,25 +135,15 @@ scc_ir_builder_const_string(scc_ir_builder_t *builder, const char *str,
         buff[i - 1] = str[i];
     }
     buff[len - 2] = '\0';
-    scc_vec_unsafe_from_buffer(const_array_value.data.const_array.elements,
+    scc_vec_unsafe_from_buffer(const_array_value.data.const_array.fields,
                                (u8 *)buff, len - 1);
     scc_ir_value_ref_t const_array_ref =
         scc_ir_module_add_value(builder->ctx.module, &const_array_value);
     Assert(const_array_ref != SCC_IR_REF_nullptr);
 
     // 3. 创建全局变量节点，类型为指针，初始值指向常量数组
-    char *name = scc_malloc(32);
-    // FIXME MAYBE MEMORY LEAK
-
-    scc_ir_value_ref_t global_value_ref = scc_ir_module_add_value(
-        builder->ctx.module, &(scc_ir_value_t){
-                                 .name = name,
-                                 .tag = SCC_IR_VALUE_TAG_GLOBAL_ALLOC,
-                                 .type = array_type_ref,
-                                 .data.global_alloc.value = const_array_ref,
-                             });
-    scc_snprintf(name, 32, "$G%u", global_value_ref);
-    scc_vec_push(builder->cprog->global_vals, global_value_ref);
+    scc_ir_value_ref_t global_value_ref =
+        scc_ir_builder_global_alloca(builder, array_type_ref, const_array_ref);
     // scc_hashtable_insert(builder);
 
     scc_ir_value_ref_t pointer_to_global_value = scc_ir_module_add_value(
@@ -202,15 +205,6 @@ scc_ir_func_ref_t scc_ir_builder_current_bblock(scc_ir_builder_t *builder);
  */
 void scc_ir_builder_set_current_bblock(scc_ir_builder_t *builder,
                                        scc_ir_bblock_ref_t bblock);
-
-/**
- * @brief 创建alloca指令（在当前基本块中）
- * @param type 分配的类型
- * @param name 变量名（可为nullptr）
- */
-scc_ir_value_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
-                                         scc_ir_type_ref_t type,
-                                         const char *name);
 
 scc_ir_value_ref_t scc_ir_builder_func_arg_ref(scc_ir_builder_t *builder,
                                                scc_ir_type_ref_t type,

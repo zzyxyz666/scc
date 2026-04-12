@@ -535,9 +535,9 @@ void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
         break;
     case SCC_IR_VALUE_TAG_AGGREGATE:
         // 聚合类型：递归输出每个元素（每个占一行）
-        scc_vec_foreach(value->data.aggregate.elements, i) {
+        scc_vec_foreach(value->data.aggregate.fields, i) {
             scc_ir_dump_value_linear(
-                ctx, scc_vec_at(value->data.aggregate.elements, i));
+                ctx, scc_vec_at(value->data.aggregate.fields, i));
             scc_tree_dump_append(ctx->dump_ctx, "\n");
         }
         return;
@@ -618,8 +618,8 @@ void scc_ir_dump_value_linear(scc_ir_dump_ctx_t *ctx,
         scc_tree_dump_append(ctx->dump_ctx, "const_array ");
         scc_ir_dump_type_linear(ctx, value->data.const_array.base_type);
         scc_tree_dump_append(ctx->dump_ctx, " [");
-        scc_vec_foreach(value->data.const_array.elements, i) {
-            u8 ch = scc_vec_at(value->data.const_array.elements, i);
+        scc_vec_foreach(value->data.const_array.fields, i) {
+            u8 ch = scc_vec_at(value->data.const_array.fields, i);
             scc_tree_dump_append_fmt(ctx->dump_ctx, " `%c`, ", ch ? ch : ' ');
         }
         scc_tree_dump_append(ctx->dump_ctx, " ]");

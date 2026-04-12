@@ -12,7 +12,7 @@ typedef SCC_VEC(u8) scc_ir_buffer_t;
 
 typedef struct scc_ir_value scc_ir_value_t;
 typedef ir_handle_t scc_ir_value_ref_t;
-typedef SCC_VEC(scc_ir_value_ref_t) scc_ir_node_ref_vec_t;
+typedef SCC_VEC(scc_ir_value_ref_t) scc_ir_value_ref_vec_t;
 
 typedef struct scc_ir_type scc_ir_type_t;
 typedef ir_handle_t scc_ir_type_ref_t;
@@ -63,7 +63,7 @@ struct scc_ir_type {
             scc_ir_type_ref_t base;
         } pointer;
         struct {
-            scc_ir_type_ref_vec_t elements;
+            scc_ir_type_ref_vec_t fields;
         } aggregate;
         struct {
             scc_ir_type_ref_vec_t params;
@@ -74,14 +74,14 @@ struct scc_ir_type {
 
 struct scc_ir_bblock {
     scc_ir_label_t label;
-    scc_ir_node_ref_vec_t instrs;
+    scc_ir_value_ref_vec_t instrs;
     // ir_arr_t used_by;
 }; // basic block
 
 struct scc_ir_func {
     scc_ir_label_t name;
     scc_ir_type_ref_t type;
-    scc_ir_node_ref_vec_t params;
+    scc_ir_value_ref_vec_t params;
     scc_ir_bblock_ref_vec_t bblocks;
 };
 
@@ -225,7 +225,7 @@ typedef enum {
 struct scc_ir_value {
     scc_ir_type_ref_t type;
     scc_ir_label_t name;
-    scc_ir_node_ref_vec_t used_by;
+    scc_ir_value_ref_vec_t used_by;
     scc_ir_value_tag_t tag;
     union {
         scc_ir_builtin_t builtin;
@@ -234,10 +234,10 @@ struct scc_ir_value {
         scc_ir_const_float_t const_float;
         struct {
             scc_ir_value_ref_t base_type;
-            scc_ir_buffer_t elements;
+            scc_ir_buffer_t fields;
         } const_array;
         struct {
-            scc_ir_node_ref_vec_t elements;
+            scc_ir_value_ref_vec_t fields;
         } aggregate;
         struct {
             usize idx;
@@ -276,7 +276,7 @@ struct scc_ir_value {
         } jump;
         struct {
             scc_ir_func_ref_t callee; // TODO function pointer call
-            scc_ir_node_ref_vec_t args;
+            scc_ir_value_ref_vec_t args;
         } call;
         struct {
             scc_ir_value_ref_t ret_val;

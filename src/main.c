@@ -211,10 +211,10 @@ sstream_drop:
     }
 
     scc_ast2ir_ctx_t ast2ir_ctx;
-#include <abi/win_x64_type_abi.h>
+#include <target/scc_abi_win_x64_pc.h>
     scc_ir_cprog_t cprog;
     scc_ir_cprog_init(&cprog);
-    scc_ast2ir_ctx_init(&ast2ir_ctx, scc_win_x64_type_abi, &cprog);
+    scc_ast2ir_ctx_init(&ast2ir_ctx, &scc_ast_abi_impl, &cprog);
     scc_ast2ir_translation_unit(&ast2ir_ctx, translation_unit);
     scc_ast2ir_ctx_drop(&ast2ir_ctx);
 

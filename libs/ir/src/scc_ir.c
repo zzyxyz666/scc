@@ -33,6 +33,10 @@ void scc_ir_type_init(scc_ir_type_t *in, scc_ir_type_tag_t tag) {
         scc_vec_init(in->data.function.params);
         in->data.function.ret_type = 0;
         break;
+    case SCC_IR_TYPE_UNION:
+    case SCC_IR_TYPE_STRUCT:
+        scc_vec_init(in->data.aggregate.fields);
+        break;
     default:
         UNREACHABLE();
         break;

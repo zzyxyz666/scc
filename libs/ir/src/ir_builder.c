@@ -1,3 +1,4 @@
+#include "ir_def.h"
 #include <ir_builder.h>
 #include <ir_prog.h>
 
@@ -147,6 +148,24 @@ void scc_ir_builder_add_instr(scc_ir_builder_t *builder,
     }
 }
 
+scc_ir_value_ref_t scc_ir_builder_global_alloca(scc_ir_builder_t *builder,
+                                                scc_ir_type_ref_t type,
+                                                scc_ir_value_ref_t value) {
+    // FIXME MAYBE MEMORY LEAK
+    char *name = scc_malloc(32);
+    scc_ir_value_ref_t global_value_ref = scc_ir_module_add_value(
+        builder->ctx.module, &(scc_ir_value_t){
+                                 .name = name,
+                                 .tag = SCC_IR_VALUE_TAG_GLOBAL_ALLOC,
+                                 .type = type,
+                                 .data.global_alloc.value = value,
+                             });
+    scc_snprintf(name, 32, "$G%u", global_value_ref);
+
+    scc_vec_push(builder->cprog->global_vals, global_value_ref);
+    return global_value_ref;
+}
+
 scc_ir_value_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
                                          scc_ir_type_ref_t type,
                                          const char *name) {
@@ -160,9 +179,7 @@ scc_ir_value_ref_t scc_ir_builder_alloca(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &alloc_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -178,7 +195,7 @@ scc_ir_value_ref_t scc_ir_builder_func_arg_ref(scc_ir_builder_t *builder,
 
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &value);
-    // 添加到当前基本块
+
     scc_ir_builder_add_instr(builder, value_ref);
     return value_ref;
 }
@@ -203,9 +220,7 @@ scc_ir_value_ref_t scc_ir_builder_load(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &load_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -221,9 +236,7 @@ scc_ir_value_ref_t scc_ir_builder_store(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &store_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -259,9 +272,7 @@ scc_ir_value_ref_t scc_ir_builder_get_elem_ptr(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &get_ptr_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -285,9 +296,7 @@ scc_ir_value_ref_t scc_ir_builder_binop(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &binop_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -323,9 +332,7 @@ scc_ir_value_ref_t scc_ir_builder_jump(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &jump_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -342,9 +349,7 @@ scc_ir_value_ref_t scc_ir_builder_branch(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &branch_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -375,9 +380,7 @@ scc_ir_value_ref_t scc_ir_builder_call(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &call_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -390,9 +393,7 @@ scc_ir_value_ref_t scc_ir_builder_ret(scc_ir_builder_t *builder,
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &ret_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
-
     return value_ref;
 }
 
@@ -404,7 +405,6 @@ scc_ir_value_ref_t scc_ir_builder_ret_void(scc_ir_builder_t *builder) {
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &ret_node);
 
-    // 添加到当前基本块
     scc_ir_builder_add_instr(builder, value_ref);
     return value_ref;
 }

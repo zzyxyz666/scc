@@ -7,6 +7,7 @@ description = ""
 dependencies = [
     { name = "scc_ast", path = "../ast" },
     { name = "scc_ir", path = "../ir" },
+    { name = "scc_abi", path = "../abi" },
 ]
 # features = {}
 # default_features = []

@@ -674,9 +674,9 @@ void scc_ir2amd64(scc_ir2mcode_ctx_t *ctx) {
             .sccf_sym_type = SCCF_SYM_TYPE_DATA,
             .sccf_sym_vis = SCCF_SYM_VIS_DEFAULT,
         };
-        scc_vec_foreach(value->data.const_array.elements, j) {
+        scc_vec_foreach(value->data.const_array.fields, j) {
             scc_vec_push(ctx->sect_data,
-                         scc_vec_at(value->data.const_array.elements, j));
+                         scc_vec_at(value->data.const_array.fields, j));
         }
         usize sym_idx =
             sccf_builder_add_symbol(ctx->builder, galloc->name, &sym);
