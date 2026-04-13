@@ -36,7 +36,7 @@ def run_test(test_file, expected):
     exe_path = WORKSPACE / exe_filename
 
     # 1. 编译
-    compile_cmd = [str(CC_PATH), str(test_file), "-o", exe_filename]
+    compile_cmd = [str(CC_PATH), str(test_file), "-o", exe_filename, "--entry-point-symbol", "main"]
     # 编译时关注 stderr 和返回码
     _, compile_err, compile_ret = run_command(compile_cmd)
 

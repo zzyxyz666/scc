@@ -75,7 +75,9 @@ const sccf_t *sccf_builder_to_sccf(sccf_builder_t *builder) {
         sccf_sym_t *sym =
             sccf_builder_get_symbol_unsafe(builder, builder->entry_symbol_name);
         if (sym == nullptr || sym->sccf_sect_type != SCCF_SECT_CODE) {
-            LOG_ERROR("entry symbol %s not found");
+            LOG_ERROR(
+                "entry symbol %s not found, using 0 for entry point address",
+                builder->entry_symbol_name);
             builder->sccf.header.entry_point = 0;
         } else {
             builder->sccf.header.entry_point = sym->sccf_sect_offset;

@@ -247,6 +247,10 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
     }
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
 
+    if (!scc_parser_consume_if(parser, SCC_TOK_SEMICOLON)) {
+        SCC_ERROR(scc_parser_got_current_pos(parser),
+                  "Expected semicolon after jump statement.");
+    }
     scc_ast_stmt_t *stmt = ast_stmt_alloc();
     scc_ast_stmt_do_while_init(stmt, expression, statement, pos);
     return stmt;

@@ -10,6 +10,7 @@ typedef struct {
     int verbose;
     scc_argparse_list_t include_paths;
     scc_argparse_list_t define_macros;
+    const char *entry_point_symbol;
     cbool emit_lex;
     cbool emit_pp;
     cbool emit_ast;
@@ -28,6 +29,8 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         SCC_HINT_TARGET_DESC,
         SCC_HINT_VERBOSE,
 
+        SCC_HINT_ENTRY_POINT_SYMBOL,
+
         SCC_HINT_EMIT_LEX,
         SCC_HINT_EMIT_PP,
         SCC_HINT_EMIT_AST,
@@ -44,6 +47,9 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_TARGET_DESC] =
             "Target description(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "Increase verbosity (can be used multiple times)",
+
+        [SCC_HINT_ENTRY_POINT_SYMBOL] = "Entry point symbol name",
+
         [SCC_HINT_EMIT_LEX] = "Generate lexer sources tokens and exit",
         [SCC_HINT_EMIT_PP] = "Generate preprocessed tokens and exit",
         [SCC_HINT_EMIT_AST] = "Generate AST and exit",
@@ -58,6 +64,9 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_DEFINED_MACRO] = "定义宏",
         [SCC_HINT_TARGET_DESC] = "目标机器描述(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "增加详细输出(可多次使用)",
+
+        [SCC_HINT_ENTRY_POINT_SYMBOL] = "入口点符号名称",
+
         [SCC_HINT_EMIT_LEX] = "生成`源代码的词法单元`并退出",
         [SCC_HINT_EMIT_PP] = "生成`预处理后的词法单元`并退出",
         [SCC_HINT_EMIT_AST] = "生成`抽象语法树`并退出",
@@ -109,6 +118,14 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
                           scc_hints[SCC_HINT_DEFINED_MACRO]);
     scc_argparse_spec_setup_list(&opt_define.spec, &(config->define_macros));
     scc_argparse_cmd_add_opt(root, &opt_define);
+
+    // --entry-point-symbol (设置入口点符号名称)
+    scc_argparse_opt_t opt_entry_point_symbol;
+    scc_argparse_opt_init(&opt_entry_point_symbol, 0, "entry-point-symbol",
+                          scc_hints[SCC_HINT_ENTRY_POINT_SYMBOL]);
+    scc_argparse_spec_setup_string(&opt_entry_point_symbol.spec,
+                                   &(config->entry_point_symbol));
+    scc_argparse_cmd_add_opt(root, &opt_entry_point_symbol);
 
     // --target
     scc_argparse_opt_t opt_target;

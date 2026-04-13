@@ -80,6 +80,7 @@ int main(int argc, const char **argv, const char **envp) {
         .input_file = nullptr,
         .verbose = 0,
         .output_file = nullptr,
+        .entry_point_symbol = nullptr,
         .emit_ast = false,
         .emit_ir = false,
         .target_description = "x86_64-pc-windows-msvc",
@@ -243,6 +244,8 @@ sstream_drop:
     scc_ir2mcode(&ir2mcode_ctx);
     scc_ir2mcode_drop(&ir2mcode_ctx);
 
+    sccf_builder_set_entry_symbol_name(&sccf_builder,
+                                       config.entry_point_symbol);
     const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
     scc_pe_builder_t pe_builder;
     sccf2pe(&pe_builder, sccf);

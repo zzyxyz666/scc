@@ -21,6 +21,11 @@ usize sccf_builder_add_symbol(sccf_builder_t *builder, const char *name,
                               sccf_sym_t *sym);
 usize sccf_builder_get_symbol_idx(sccf_builder_t *builder, const char *name);
 
+static inline void sccf_builder_set_entry_symbol_name(sccf_builder_t *builder,
+                                                      const char *name) {
+    builder->entry_symbol_name = name ? name : "_scc_entry";
+}
+
 static inline sccf_sym_t *
 sccf_builder_get_symbol_unsafe(sccf_builder_t *builder, const char *name) {
     usize idx = sccf_builder_get_symbol_idx(builder, name);

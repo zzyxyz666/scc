@@ -66,7 +66,7 @@ static void pe_idata_lib_init(pe_idata_lib_ctx_t *ctx, const char *find_path) {
                        (scc_hashtable_equal_func_t)scc_strcmp);
     scc_vec_init(ctx->idata_libs);
     ctx->find_path = find_path;
-    load_from_def(ctx, ctx->find_path, "ucrtbase.dll");
+    load_from_def(ctx, ctx->find_path, "msvcrt.dll");
 }
 
 static cbool pe_idata_get(pe_idata_lib_ctx_t *ctx, const char *name) {
@@ -170,6 +170,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         scc_pe_construct_idata(&idata_builder, &idata_range);
 
     u32 entry_point_offset = sccf->header.entry_point;
+    Assert(entry_point_offset < scc_vec_size(*code_data));
     u64 base_address = 0x140000000;
     u32 entry_point = code_range.virual_address + entry_point_offset;
     scc_pe_config_t config = (scc_pe_config_t){

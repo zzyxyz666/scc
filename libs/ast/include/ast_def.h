@@ -188,6 +188,7 @@ struct scc_ast_type {
         } record;
         struct {
             const char *name;
+            /// @brief 指向typedef的声明(可以间接找到typedef的指向的类型)
             scc_ast_decl_t *decl;
         } typedef_type;
     };
@@ -312,7 +313,9 @@ struct scc_ast_expr {
         // 复合字面量
         struct {
             scc_ast_expr_t *base;
+            /// @brief 赋值语句的左值
             scc_ast_expr_vec_t lhs_exprs;
+            /// @brief 赋值语句的右值
             scc_ast_expr_vec_t rhs_exprs;
         } compound;
         // 字面量
@@ -429,10 +432,11 @@ struct scc_ast_decl {
         } param;
         // 结构体/联合/枚举声明
         struct {
+            /// @brief 结构体/联合/枚举的字段
             scc_ast_decl_vec_t fields;
         } record;
-        // typedef 声明
         struct {
+            /// @brief 被 typedef 的类型
             scc_ast_type_t *type;
         } typedef_decl;
     };
