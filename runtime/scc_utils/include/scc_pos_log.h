@@ -4,7 +4,7 @@
 #include "scc_pos.h"
 #include <scc_core.h>
 
-extern logger_t __scc_usr_log;
+extern logger_t __scc_pos_log;
 
 #define SCC_POS_LOG(level, pos, fmt, ...)                                      \
     do {                                                                       \
@@ -13,7 +13,7 @@ extern logger_t __scc_usr_log;
                               scc_pos_pnt_fmt ": ", scc_pos_pnt_val(pos));     \
         scc_snprintf(_full_msg + _n, sizeof(_full_msg) - _n, fmt,              \
                      ##__VA_ARGS__);                                           \
-        __scc_usr_log.handler(&__scc_usr_log, level, nullptr, 0, nullptr,      \
+        __scc_pos_log.handler(&__scc_pos_log, level, nullptr, 0, nullptr,      \
                               "%s", _full_msg);                                \
     } while (0)
 

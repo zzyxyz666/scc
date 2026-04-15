@@ -37,6 +37,8 @@ static void load_from_def(pe_idata_lib_ctx_t *ctx, const char *file_path,
 
     // scc_pe_name_vec_t symbol_names;
     usize line = 0;
+    // FIXME
+    buffer[fsize - 1] = '\0';
     for (usize i = 0; i < fsize; i += 1) {
         if (buffer[i] == '\n') {
             line += 1;
@@ -61,9 +63,7 @@ static void load_from_def(pe_idata_lib_ctx_t *ctx, const char *file_path,
 static void pe_idata_lib_init(pe_idata_lib_ctx_t *ctx, const char *find_path) {
     // Got .dll.def
 
-    scc_hashtable_init(&ctx->str2libsym,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&ctx->str2libsym);
     scc_vec_init(ctx->idata_libs);
     ctx->find_path = find_path;
     load_from_def(ctx, ctx->find_path, "msvcrt.dll");

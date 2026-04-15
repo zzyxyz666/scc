@@ -43,7 +43,7 @@ static void test_parser_unit(void) {
         scc_ast_type_t func_type;
         scc_ast_decl_vec_t func_params;
         scc_ast_decl_t void_decl;
-        scc_ast_decl_param_init(&void_decl, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_decl, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_t *array[] = {&void_decl};
         scc_vec_unsafe_from_static_array(func_params, array);
@@ -67,7 +67,7 @@ static void test_parser_unit(void) {
         scc_ast_type_t func_type;
         scc_ast_decl_vec_t func_params;
         scc_ast_decl_t void_decl;
-        scc_ast_decl_param_init(&void_decl, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_decl, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_t *array[] = {&void_decl};
         scc_vec_unsafe_from_static_array(func_params, array);
@@ -116,7 +116,7 @@ static void test_parser_unit(void) {
         scc_ast_type_t func_type;
         scc_ast_decl_vec_t func_params;
         scc_ast_decl_t void_decl;
-        scc_ast_decl_param_init(&void_decl, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_decl, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_t *array[] = {&void_decl};
         scc_vec_unsafe_from_static_array(func_params, array);
@@ -319,14 +319,14 @@ static void test_parser_unit(void) {
     {
         scc_ast_decl_vec_t params;
         scc_ast_decl_t param0;
-        scc_ast_decl_param_init(&param0, (scc_ast_type_t *)&int_type, "a",
+        scc_ast_decl_param_init(&param0, (scc_ast_type_t *)&int_type, "a", 0,
                                 scc_pos_create());
         scc_ast_decl_t param1;
-        scc_ast_decl_param_init(&param1, (scc_ast_type_t *)&int_type, "b",
+        scc_ast_decl_param_init(&param1, (scc_ast_type_t *)&int_type, "b", 1,
                                 scc_pos_create());
         scc_ast_decl_t param2;
         scc_ast_decl_param_init(&param2, (scc_ast_type_t *)&va_list_type,
-                                nullptr, scc_pos_create());
+                                nullptr, 2, scc_pos_create());
         scc_ast_decl_t *params_array[] = {&param0, &param1, &param2};
         scc_vec_unsafe_from_static_array(params, params_array);
         scc_ast_type_t decl_func_type;
@@ -433,11 +433,11 @@ static void test_parser_unit(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t param1;
-        scc_ast_decl_param_init(&param1, &type_type, "a", scc_pos_create());
+        scc_ast_decl_param_init(&param1, &type_type, "a", 0, scc_pos_create());
         scc_ast_decl_t param2;
-        scc_ast_decl_param_init(&param2, &int_type, "b", scc_pos_create());
+        scc_ast_decl_param_init(&param2, &int_type, "b", 1, scc_pos_create());
         scc_ast_decl_t param3;
-        scc_ast_decl_param_init(&param3, &va_list_type, nullptr,
+        scc_ast_decl_param_init(&param3, &va_list_type, nullptr, 2,
                                 scc_pos_create());
         scc_ast_decl_t *params_array[] = {&param1, &param2, &param3};
         scc_ast_decl_vec_t func_params;
@@ -495,7 +495,7 @@ static void test_parser_unit(void) {
 
         // 2. 参数声明
         scc_ast_decl_t param_decl;
-        scc_ast_decl_param_init(&param_decl, &ptr_to_char, "fmt",
+        scc_ast_decl_param_init(&param_decl, &ptr_to_char, "fmt", 0,
                                 scc_pos_create());
 
         // 3. 返回类型：void *
@@ -814,7 +814,7 @@ static void test_parser_unit(void) {
         scc_ast_type_t func_type;
         scc_ast_decl_vec_t func_params;
         scc_ast_decl_t void_decl;
-        scc_ast_decl_param_init(&void_decl, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_decl, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_t *array[] = {&void_decl};
         scc_vec_unsafe_from_static_array(func_params, array);
@@ -841,12 +841,13 @@ static void test_parser_unit(void) {
         scc_ast_type_t func_hard_type;
 
         scc_ast_decl_t param1;
-        scc_ast_decl_param_init(&param1, &ptr_to_func, "bar", scc_pos_create());
+        scc_ast_decl_param_init(&param1, &ptr_to_func, "bar", 0,
+                                scc_pos_create());
         scc_ast_decl_t param2;
-        scc_ast_decl_param_init(&param2, &typedef_func_type, "a",
+        scc_ast_decl_param_init(&param2, &typedef_func_type, "a", 1,
                                 scc_pos_create());
         scc_ast_decl_t param3;
-        scc_ast_decl_param_init(&param1, &va_list_type, nullptr,
+        scc_ast_decl_param_init(&param1, &va_list_type, nullptr, 2,
                                 scc_pos_create());
         scc_ast_decl_t *func_hard_array[] = {&param1, &param2, &param3};
         scc_ast_decl_vec_t func_hard_params;

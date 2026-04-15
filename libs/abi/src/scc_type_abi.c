@@ -9,6 +9,7 @@ void scc_abi_compute_ast_type_layout(const scc_abi_type_calc_t *ctx, void *type,
     switch (ast_type->builtin.type) {
     case SCC_AST_BUILTIN_TYPE_VOID:
         kind = SCC_ABI_TYPE_VOID;
+        break;
     case SCC_AST_BUILTIN_TYPE_CHAR:
         kind = SCC_ABI_TYPE_CHAR;
         break;

@@ -3,12 +3,8 @@
 void sccf_builder_init(sccf_builder_t *builder) {
     builder->aligned = 64;
     sccf_init(&builder->sccf);
-    scc_hashtable_init(&builder->str2offset,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
-    scc_hashtable_init(&builder->str2sym,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&builder->str2offset);
+    scc_hashtable_cstr_init(&builder->str2sym);
 
     scc_vec_init(builder->strtab);
     scc_vec_init(builder->relocs);

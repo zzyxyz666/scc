@@ -82,7 +82,6 @@ int scc_vfprintf(scc_file_t file, const char *format, va_list args) {
     va_list args_copy;
     va_copy(args_copy, args);
 
-    // 先计算所需长度
     int required_size = vsnprintf_(nullptr, 0, format, args_copy);
     va_end(args_copy);
 
@@ -90,22 +89,20 @@ int scc_vfprintf(scc_file_t file, const char *format, va_list args) {
         return -1;
 
     char *buf = nullptr;
+    char stack_buf[4096]; // 移到外部，作用域为整个函数
     int size = 0;
 
     if (required_size < 4096) {
-        // 小输出使用栈上缓冲区
-        char stack_buf[4096];
         size = vsnprintf_(stack_buf, sizeof(stack_buf), format, args);
         buf = stack_buf;
     } else {
-        // 大输出使用堆分配
         buf = scc_pal_malloc(required_size + 1);
         if (!buf)
             return -1;
         size = vsnprintf_(buf, required_size + 1, format, args);
     }
 
-    // 输出处理...
+    // 输出处理（现在 buf 始终有效）
     if (file == scc_stdout) {
         scc_pal_write(buf, size);
     } else if (file == scc_stderr) {
@@ -114,14 +111,12 @@ int scc_vfprintf(scc_file_t file, const char *format, va_list args) {
         scc_pal_fwrite(file, buf, size);
     }
 
-    // 如果使用了堆分配，释放内存
-    if (buf && required_size >= 4096) {
+    if (required_size >= 4096 && buf) {
         scc_pal_free(buf);
     }
 
     return size;
 }
-
 int scc_snprintf(char *buff, usize buff_size, const char *fmt, ...) {
     int ret;
     va_list args;

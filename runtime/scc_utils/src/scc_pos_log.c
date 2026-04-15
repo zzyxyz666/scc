@@ -1,8 +1,8 @@
 #include <scc_pos_log.h>
 
-static int user_log_handler(logger_t *module, log_level_t level,
-                            const char *file, int line, const char *func,
-                            const char *fmt, ...) {
+static int pos_log_handler(logger_t *module, log_level_t level,
+                           const char *file, int line, const char *func,
+                           const char *fmt, ...) {
 
     /* clang-format off */
     (void) module, (void)file, (void)line, (void)func; // 不再使用
@@ -50,8 +50,8 @@ static int user_log_handler(logger_t *module, log_level_t level,
     return 0;
 }
 
-logger_t __scc_usr_log = {
-    .name = "user",
-    .handler = user_log_handler,
+logger_t __scc_pos_log = {
+    .name = "pos_log",
+    .handler = pos_log_handler,
     .level = LOG_LEVEL_ALL,
 };

@@ -1,7 +1,7 @@
 #include <ir_module.h>
 
-static u32 hash_key(const void *key) { return (u32)(usize)key; }
-static int cmp_key(const void *key1, const void *key2) {
+static u32 hash_key(const void *key, void *userdata) { return (u32)(usize)key; }
+static int cmp_key(const void *key1, const void *key2, void *userdata) {
     return (u32)(usize)key1 != (u32)(usize)key2;
 }
 
@@ -10,11 +10,15 @@ void scc_ir_module_init(scc_ir_module_t *ctx) {
     scc_vec_init(ctx->types);
     scc_vec_init(ctx->bblocks);
     scc_vec_init(ctx->funcs);
-    scc_hashtable_init(&ctx->uid2value, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2type, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2bblock, hash_key, cmp_key);
-    scc_hashtable_init(&ctx->uid2func, hash_key, cmp_key);
+    scc_hashtable_init(&ctx->uid2value, hash_key, cmp_key, nullptr);
+    scc_hashtable_init(&ctx->uid2type, hash_key, cmp_key, nullptr);
+    scc_hashtable_init(&ctx->uid2bblock, hash_key, cmp_key, nullptr);
+    scc_hashtable_init(&ctx->uid2func, hash_key, cmp_key, nullptr);
     // 预留UID 0 作为无效引用
+    scc_vec_push(ctx->values, (scc_ir_value_t){0});
+    scc_vec_push(ctx->types, (scc_ir_type_t){0});
+    scc_vec_push(ctx->bblocks, (scc_ir_bblock_t){0});
+    scc_vec_push(ctx->funcs, (scc_ir_func_t){0});
     ctx->value_uid = 1;
     ctx->type_uid = 1;
     ctx->bblock_uid = 1;
@@ -23,7 +27,7 @@ void scc_ir_module_init(scc_ir_module_t *ctx) {
 
 void scc_ir_module_drop(scc_ir_module_t *ctx) {
     // 释放所有实体的内部内存
-    for (usize i = 0; i < ctx->values.size; i++) {
+    for (usize i = 1; i < ctx->values.size; i++) {
         scc_ir_value_t *node = &ctx->values.data[i];
         scc_vec_free(node->used_by);
         if (node->tag == SCC_IR_VALUE_TAG_CALL) {
@@ -31,19 +35,19 @@ void scc_ir_module_drop(scc_ir_module_t *ctx) {
         }
     }
 
-    for (usize i = 0; i < ctx->types.size; i++) {
+    for (usize i = 1; i < ctx->types.size; i++) {
         scc_ir_type_t *type = &ctx->types.data[i];
         if (type->tag == SCC_IR_TYPE_FUNC) {
             scc_vec_free(type->data.function.params);
         }
     }
 
-    for (usize i = 0; i < ctx->bblocks.size; i++) {
+    for (usize i = 1; i < ctx->bblocks.size; i++) {
         scc_ir_bblock_t *bblock = &ctx->bblocks.data[i];
         scc_vec_free(bblock->instrs);
     }
 
-    for (usize i = 0; i < ctx->funcs.size; i++) {
+    for (usize i = 1; i < ctx->funcs.size; i++) {
         scc_ir_func_t *func = &ctx->funcs.data[i];
         scc_vec_free(func->params);
         scc_vec_free(func->bblocks);
@@ -64,11 +68,11 @@ void scc_ir_module_drop(scc_ir_module_t *ctx) {
     do {                                                                       \
         /* 分配新UID */                                                        \
         unsigned new_uid = (ctx)->uid++;                                       \
-        /* 添加到向量 */                                                       \
-        scc_vec_push((vec), *(data));                                          \
         /* 添加到哈希表 */                                                     \
         scc_hashtable_set(&(ctx)->hashtable, (const void *)(usize)new_uid,     \
-                          (void *)(usize)(scc_vec_size(vec) - 1));             \
+                          (void *)(usize)(scc_vec_size(vec)));                 \
+        /* 添加到向量 */                                                       \
+        scc_vec_push((vec), *(data));                                          \
         return new_uid;                                                        \
     } while (0)
 

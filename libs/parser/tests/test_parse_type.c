@@ -168,7 +168,7 @@ static void test_function_type(void) {
     {
         // int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr, 0,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -189,9 +189,9 @@ static void test_function_type(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t param_int, param_float;
-        scc_ast_decl_param_init(&param_int, &int_type, nullptr,
+        scc_ast_decl_param_init(&param_int, &int_type, nullptr, 0,
                                 scc_pos_create());
-        scc_ast_decl_param_init(&param_float, &float_type, nullptr,
+        scc_ast_decl_param_init(&param_float, &float_type, nullptr, 1,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -213,9 +213,9 @@ static void test_function_type(void) {
                                   scc_pos_create());
 
         scc_ast_decl_t param_int, param_var;
-        scc_ast_decl_param_init(&param_int, &int_type, nullptr,
+        scc_ast_decl_param_init(&param_int, &int_type, nullptr, 0,
                                 scc_pos_create());
-        scc_ast_decl_param_init(&param_var, &va_list_type, "...",
+        scc_ast_decl_param_init(&param_var, &va_list_type, "...", 1,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -242,7 +242,7 @@ static void test_function_type(void) {
     {
         // int (*)(void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr, 0,
                                 scc_pos_create());
 
         scc_ast_decl_vec_t params;
@@ -495,7 +495,7 @@ static void test_hard_type(void) {
     {
         // 1) 函数类型 int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);
@@ -543,7 +543,7 @@ static void test_hard_type(void) {
 
         // 3) 函数类型，返回上述指针，无参数
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);
@@ -566,7 +566,7 @@ static void test_hard_type(void) {
     {
         // 1) 函数类型 int (void)
         scc_ast_decl_t void_param;
-        scc_ast_decl_param_init(&void_param, &void_type, nullptr,
+        scc_ast_decl_param_init(&void_param, &void_type, nullptr, 0,
                                 scc_pos_create());
         scc_ast_decl_vec_t params;
         scc_vec_init(params);

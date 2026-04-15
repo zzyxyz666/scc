@@ -658,7 +658,7 @@ void scc_ir_dump_func_linear(scc_ir_dump_ctx_t *ctx, scc_ir_func_ref_t func_ref,
     scc_ir_func_t *func = scc_ir_module_get_func(GET_MODULE(ctx), func_ref);
     scc_tree_dump_begin_line(ctx->dump_ctx);
     if (!func) {
-        scc_tree_dump_append(ctx->dump_ctx, "<invalid function>\n");
+        scc_tree_dump_append(ctx->dump_ctx, "<invalid function>");
         return;
     }
     scc_tree_dump_append_fmt(ctx->dump_ctx, "func @%s",

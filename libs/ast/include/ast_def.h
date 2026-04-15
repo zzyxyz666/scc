@@ -429,6 +429,7 @@ struct scc_ast_decl {
         // 参数声明
         struct {
             scc_ast_type_t *type;
+            int param_idx;
         } param;
         // 结构体/联合/枚举声明
         struct {

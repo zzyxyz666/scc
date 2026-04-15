@@ -6,14 +6,29 @@
 
 void scc_hashtable_init(scc_hashtable_t *ht,
                         scc_hashtable_hash_func_t hash_func,
-                        scc_hashtable_equal_func_t cmp_func) {
+                        scc_hashtable_equal_func_t cmp_func, void *userdata) {
 
     scc_vec_init(ht->entries);
     ht->count = 0;
     ht->tombstone_count = 0;
     ht->cmp_func = cmp_func;
     ht->hash_func = hash_func;
+    ht->userdata = userdata;
     Assert(ht->cmp_func != nullptr && ht->hash_func != nullptr);
+}
+
+static u32 ht_strhash(const void *key, void *userdata) {
+    (void)userdata;
+    return scc_strhash32(key);
+}
+
+static int ht_strcmp(const void *key1, const void *key2, void *userdata) {
+    (void)userdata;
+    return scc_strcmp(key1, key2);
+}
+
+void scc_hashtable_cstr_init(scc_hashtable_t *ht) {
+    scc_hashtable_init(ht, ht_strhash, ht_strcmp, nullptr);
 }
 
 static int next_power_of_two(int n) {
@@ -45,7 +60,8 @@ static scc_hashtable_entry_t *find_entry(scc_hashtable_t *ht, const void *key,
         if (entry->state == ENTRY_TOMBSTONE) {
             if (!tombstone)
                 tombstone = entry;
-        } else if (entry->hash == hash && ht->cmp_func(entry->key, key) == 0) {
+        } else if (entry->hash == hash &&
+                   ht->cmp_func(entry->key, key, ht->userdata) == 0) {
             return entry;
         }
 
@@ -96,7 +112,7 @@ void *scc_hashtable_set(scc_hashtable_t *ht, const void *key, void *value) {
         adjust_capacity(ht, new_cap);
     }
 
-    u32 hash = ht->hash_func(key);
+    u32 hash = ht->hash_func(key, ht->userdata);
     scc_hashtable_entry_t *entry = find_entry(ht, key, hash);
 
     void *old_value = nullptr;
@@ -119,7 +135,7 @@ void *scc_hashtable_get(scc_hashtable_t *ht, const void *key) {
     if (ht->entries.cap == 0)
         return nullptr;
 
-    u32 hash = ht->hash_func(key);
+    u32 hash = ht->hash_func(key, ht->userdata);
     scc_hashtable_entry_t *entry = find_entry(ht, key, hash);
     return (entry && entry->state == ENTRY_ACTIVE) ? entry->value : nullptr;
 }
@@ -128,7 +144,7 @@ void *scc_hashtable_del(scc_hashtable_t *ht, const void *key) {
     if (ht->entries.cap == 0)
         return nullptr;
 
-    u32 hash = ht->hash_func(key);
+    u32 hash = ht->hash_func(key, ht->userdata);
     scc_hashtable_entry_t *entry = find_entry(ht, key, hash);
 
     if (entry == nullptr || entry->state != ENTRY_ACTIVE)

@@ -120,39 +120,8 @@ void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
         return;
     }
 
-    scc_ir_type_ref_vec_t params = func_type->data.function.params;
     // 释放借用，因为下面要调用 add_value（可能 realloc）
     SCC_IR_BUILDER_END_BORROW(builder); // func_type
-    SCC_IR_BUILDER_END_BORROW(builder); // func_ptr
-
-    // 预先分配所有参数值（临时数组，避免在循环中 push 到 func_ptr->params 时
-    // func_ptr 失效）
-    usize param_count = scc_vec_size(params);
-    scc_ir_value_ref_t *param_refs =
-        scc_malloc(sizeof(scc_ir_value_ref_t) * param_count);
-
-    for (usize i = 0; i < param_count; i++) {
-        scc_ir_type_ref_t param_type = scc_vec_at(params, i);
-        scc_ir_value_t param_node = {0};
-        param_node.tag = SCC_IR_VALUE_TAG_FUNC_ARG_REF;
-        param_node.type = scc_ir_module_add_type(
-            GET_MODULE(builder),
-            &(scc_ir_type_t){.tag = SCC_IR_TYPE_PTR,
-                             .data.pointer.base = param_type});
-        param_node.name = param_names ? param_names[i] : nullptr;
-        param_node.data.arg_ref.idx = i;
-        scc_vec_init(param_node.used_by);
-        param_refs[i] =
-            scc_ir_module_add_value(GET_MODULE(builder), &param_node);
-    }
-
-    // 重新借用 func_ptr 以添加参数到函数
-    SCC_IR_BUILDER_BEGIN_BORROW(
-        builder, func_ptr,
-        scc_ir_module_get_func(GET_MODULE(builder), func_ref));
-    for (usize i = 0; i < param_count; i++) {
-        scc_vec_push(func_ptr->params, param_refs[i]);
-    }
     SCC_IR_BUILDER_END_BORROW(builder); // func_ptr
 }
 

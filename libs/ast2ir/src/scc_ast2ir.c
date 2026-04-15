@@ -10,6 +10,8 @@ static scc_ir_type_ref_t parse_base_type(scc_ast2ir_ctx_t *ctx,
     // 映射内置类型
     ctx->abi->compute_type_layout(ctx->abi, ast_type, &layout);
     switch (layout.size) {
+    case 0:
+        return scc_ir_builder_type_void(&ctx->builder);
     case 1:
         return scc_ir_builder_type_i8(&ctx->builder);
     case 2:
@@ -229,9 +231,9 @@ scc_ir_value_ref_t scc_ast2ir_logical_expr(scc_ast2ir_ctx_t *ctx,
     // scc_ir_bblock_ref_t start_block =
     //     scc_ir_builder_current_bblock(&ctx->builder);
 
-    scc_ir_bblock_ref_t right_block =
+    scc_ir_value_ref_t right_block =
         scc_ir_builder_bblock(&ctx->builder, "logic_right");
-    scc_ir_bblock_ref_t end_block =
+    scc_ir_value_ref_t end_block =
         scc_ir_builder_bblock(&ctx->builder, "logic_end");
 
     // 为结果创建临时存储空间
@@ -248,7 +250,7 @@ scc_ir_value_ref_t scc_ast2ir_logical_expr(scc_ast2ir_ctx_t *ctx,
 
     if (expr->binary.op == SCC_AST_OP_LOGICAL_AND) {
         // a && b
-        scc_ir_bblock_ref_t false_block =
+        scc_ir_value_ref_t false_block =
             scc_ir_builder_bblock(&ctx->builder, "and_false");
 
         // 如果左操作数为0，结果为0（短路）
@@ -276,7 +278,7 @@ scc_ir_value_ref_t scc_ast2ir_logical_expr(scc_ast2ir_ctx_t *ctx,
 
     } else { // SCC_AST_OP_LOGICAL_OR
         // a || b
-        scc_ir_bblock_ref_t true_block =
+        scc_ir_value_ref_t true_block =
             scc_ir_builder_bblock(&ctx->builder, "or_true");
 
         // 如果左操作数非0，结果为1（短路）
@@ -708,13 +710,13 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         \          /
         merge_block
         */
-        scc_ir_bblock_ref_t true_block =
+        scc_ir_value_ref_t true_block =
             scc_ir_builder_bblock(&ctx->builder, "if_true");
 
-        scc_ir_bblock_ref_t false_block =
+        scc_ir_value_ref_t false_block =
             scc_ir_builder_bblock(&ctx->builder, "if_false");
 
-        scc_ir_bblock_ref_t merge_block =
+        scc_ir_value_ref_t merge_block =
             scc_ir_builder_bblock(&ctx->builder, "if_merge");
 
         scc_ir_value_ref_t cond_node =
@@ -738,11 +740,11 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         break;
     }
     case SCC_AST_STMT_WHILE: {
-        scc_ir_bblock_ref_t cond_block =
+        scc_ir_value_ref_t cond_block =
             scc_ir_builder_bblock(&ctx->builder, "while_cond");
-        scc_ir_bblock_ref_t body_block =
+        scc_ir_value_ref_t body_block =
             scc_ir_builder_bblock(&ctx->builder, "while_body");
-        scc_ir_bblock_ref_t exit_block =
+        scc_ir_value_ref_t exit_block =
             scc_ir_builder_bblock(&ctx->builder, "while_exit");
 
         scc_ir_builder_jump(&ctx->builder, cond_block);
@@ -760,11 +762,11 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         break;
     }
     case SCC_AST_STMT_DO_WHILE: {
-        scc_ir_bblock_ref_t cond_block =
+        scc_ir_value_ref_t cond_block =
             scc_ir_builder_bblock(&ctx->builder, "do_while_cond");
-        scc_ir_bblock_ref_t body_block =
+        scc_ir_value_ref_t body_block =
             scc_ir_builder_bblock(&ctx->builder, "do_while_body");
-        scc_ir_bblock_ref_t exit_block =
+        scc_ir_value_ref_t exit_block =
             scc_ir_builder_bblock(&ctx->builder, "do_while_exit");
 
         scc_ir_builder_jump(&ctx->builder, body_block);
@@ -782,11 +784,11 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         break;
     }
     case SCC_AST_STMT_FOR: {
-        scc_ir_bblock_ref_t cond_block =
+        scc_ir_value_ref_t cond_block =
             scc_ir_builder_bblock(&ctx->builder, "for_while_cond");
-        scc_ir_bblock_ref_t body_block =
+        scc_ir_value_ref_t body_block =
             scc_ir_builder_bblock(&ctx->builder, "for_while_body");
-        scc_ir_bblock_ref_t exit_block =
+        scc_ir_value_ref_t exit_block =
             scc_ir_builder_bblock(&ctx->builder, "for_while_exit");
 
         if (stmt->for_stmt.init) {
@@ -928,7 +930,7 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
         scc_ir_type_ref_t func_type_ref = scc_ast2ir_type(ctx, decl->func.type);
         scc_ir_func_ref_t func_ref =
             (usize)scc_hashtable_get(&ctx->symtab, decl->name);
-        if (func_ref == 0) {
+        if (func_ref == SCC_IR_REF_nullptr) {
             func_ref =
                 scc_ir_builder_func(&ctx->builder, func_type_ref, decl->name);
             scc_hashtable_set(&ctx->symtab, decl->name,
@@ -941,22 +943,14 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
         }
 
         scc_ir_builder_begin_func(&ctx->builder, func_ref, nullptr);
-        scc_ir_func_t *func =
-            scc_ir_module_get_func(ctx->builder.ctx.module, func_ref);
-        Assert(func != nullptr);
         scc_ir_builder_begin_bblock(&ctx->builder, "entry");
+
         scc_vec_foreach(decl->func.type->function.params, i) {
             scc_ast_decl_t *param =
                 scc_vec_at(decl->func.type->function.params, i);
-
-            scc_ir_value_ref_t param_node_ref = scc_vec_at(func->params, i);
-            scc_ir_value_t *param_node = scc_ir_module_get_value(
-                ctx->builder.ctx.module, param_node_ref);
-            Assert(param_node != nullptr);
-            param_node->name = param->name;
-            scc_hashtable_set(&ctx->ast2ir_cache, param,
-                              (void *)(usize)param_node_ref);
+            scc_ast2ir_decl(ctx, param, false);
         }
+
         scc_ast2ir_stmt(ctx, decl->func.body);
         // FIXME need ret for none return or other default ret
         scc_ir_builder_ret_void(&ctx->builder);
@@ -973,6 +967,23 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
         break;
     }
     case SCC_AST_DECL_PARAM: {
+        if (decl->param.type->base.type == SCC_AST_TYPE_BUILTIN &&
+            decl->param.type->builtin.type == SCC_AST_BUILTIN_TYPE_VOID) {
+            break;
+        }
+        scc_ir_type_ref_t parma_type_ref =
+            scc_ast2ir_type(ctx, decl->param.type);
+        scc_ir_value_ref_t param_ref = scc_ir_builder_func_arg_ref(
+            &ctx->builder, parma_type_ref, decl->name, decl->param.param_idx);
+
+        if (!ctx->hint_using_value) {
+            scc_ir_value_ref_t val_ref = scc_ir_builder_alloca(
+                &ctx->builder, parma_type_ref, decl->name);
+            scc_ir_builder_store(&ctx->builder, val_ref, param_ref);
+            scc_hashtable_set(&ctx->ast2ir_cache, decl, (void *)(usize)val_ref);
+        } else {
+            Panic("using value is not supported");
+        }
         break;
     }
     case SCC_AST_DECL_STRUCT:
@@ -1022,8 +1033,10 @@ void scc_ast2ir_translation_unit(scc_ast2ir_ctx_t *ctx,
     }
 }
 
-static u32 scc_hash_node(const void *key) { return (u32)(usize)key; }
-static int scc_cmp_node(const void *key1, const void *key2) {
+static u32 scc_hash_node(const void *key, void *userdata) {
+    return (u32)(usize)key;
+}
+static int scc_cmp_node(const void *key1, const void *key2, void *userdata) {
     return (u32)(usize)key1 - (u32)(usize)key2;
 }
 
@@ -1032,9 +1045,10 @@ void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
     Assert(ctx != nullptr);
     ctx->abi = abi;
     scc_ir_builder_init(&ctx->builder, cprog);
-    scc_hashtable_init(&ctx->ast2ir_cache, scc_hash_node, scc_cmp_node);
-    scc_hashtable_init(&ctx->symtab, (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_init(&ctx->ast2ir_cache, scc_hash_node, scc_cmp_node,
+                       nullptr);
+    scc_hashtable_cstr_init(&ctx->symtab);
+    ctx->hint_using_value = false;
 }
 
 void scc_ast2ir_ctx_drop(scc_ast2ir_ctx_t *ctx) {

@@ -947,9 +947,12 @@ static void parse_parameter_type_list(scc_parser_t *parser,
         }
 
         // TODO Check validation
-        param = SCC_AST_CAST_TO(scc_ast_decl_t, decl);
-        Assert(param->base.type = SCC_AST_DECL_VAR);
-        param->base.type = SCC_AST_DECL_PARAM;
+        param = scc_malloc(sizeof(scc_ast_decl_t));
+        Assert(param != nullptr);
+        scc_ast_decl_param_init(param, decl->var.type, decl->name,
+                                scc_vec_size(*params), decl->base.loc);
+        // FIXME free all node
+        scc_free(decl);
 
         scc_vec_push(*params, param);
 
@@ -968,7 +971,8 @@ static void parse_parameter_type_list(scc_parser_t *parser,
             Assert(type != nullptr);
             scc_ast_type_builtin_init(type, SCC_AST_BUILTIN_TYPE_VA_LIST,
                                       tok_ptr->loc);
-            scc_ast_decl_param_init(param, type, nullptr, tok_ptr->loc);
+            scc_ast_decl_param_init(param, type, nullptr, scc_vec_size(*params),
+                                    tok_ptr->loc);
             scc_parser_next_consume(parser, nullptr);
             scc_vec_push(*params, param);
             break;

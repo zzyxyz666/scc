@@ -18,9 +18,7 @@ static void scc_winpe_hnt_builder_push(scc_pe_hnt_builder_t *builder,
 static void scc_winpe_hnt_builder_init(scc_pe_hnt_builder_t *builder) {
     scc_vec_init(builder->data);
     builder->section_offset = 0;
-    scc_hashtable_init(&builder->str_map,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&builder->str_map);
 }
 
 static void scc_winpe_hnt_builder_push(scc_pe_hnt_builder_t *builder,
@@ -61,9 +59,7 @@ void scc_pe_idata_builder_init(scc_pe_idata_builder_t *builder,
 
     scc_winpe_hnt_builder_init(&builder->hnt_builder);
 
-    scc_hashtable_init(&builder->iat_map,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&builder->iat_map);
 }
 
 u32 scc_pe_reserve_idata(scc_pe_idata_builder_t *builder) {

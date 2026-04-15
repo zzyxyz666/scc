@@ -126,12 +126,14 @@ cbool scc_pproc_macro_table_remove(scc_pproc_macro_table_t *pp,
     return true;
 }
 
-static u32 hash_func(const void *key) {
+static u32 hash_func(const void *key, void *userdata) {
+    (void)userdata;
     const scc_str_t *string = (const scc_str_t *)key;
     return scc_strhash32(scc_str_as_cstr(string));
 }
 
-static int hash_cmp(const void *key1, const void *key2) {
+static int hash_cmp(const void *key1, const void *key2, void *userdata) {
+    (void)userdata;
     const scc_str_t *str1 = (const scc_str_t *)key1;
     const scc_str_t *str2 = (const scc_str_t *)key2;
 
@@ -143,7 +145,7 @@ static int hash_cmp(const void *key1, const void *key2) {
 
 void scc_pproc_marco_table_init(scc_pproc_macro_table_t *macros) {
     Assert(macros != nullptr);
-    scc_hashtable_init(&macros->table, hash_func, hash_cmp);
+    scc_hashtable_init(&macros->table, hash_func, hash_cmp, nullptr);
 }
 
 static int macro_free(const void *key, void *value, void *context) {

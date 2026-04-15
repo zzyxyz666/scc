@@ -74,12 +74,14 @@ static inline void scc_ast_decl_func_init(scc_ast_decl_t *decl,
 // name can be nullptr
 static inline void scc_ast_decl_param_init(scc_ast_decl_t *decl,
                                            scc_ast_type_t *type,
-                                           const char *name, scc_pos_t loc) {
+                                           const char *name, int idx,
+                                           scc_pos_t loc) {
     Assert(decl != nullptr && type != nullptr);
     decl->base.loc = loc;
     decl->base.type = SCC_AST_DECL_PARAM;
     decl->name = name;
     decl->param.type = type;
+    decl->param.param_idx = idx;
 }
 
 static inline void _scc_ast_decl_record_init(scc_ast_decl_t *decl,

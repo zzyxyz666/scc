@@ -1,8 +1,7 @@
 #include <scc_strpool.h>
 
 void scc_strpool_init(scc_strpool_t *pool) {
-    scc_hashtable_init(&pool->ht, (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&pool->ht);
 }
 
 const char *scc_strpool_intern(scc_strpool_t *pool, const char *str) {

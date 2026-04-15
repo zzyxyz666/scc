@@ -155,6 +155,7 @@ int main(int argc, const char **argv, const char **envp) {
     scc_str_t pproc_predefined_macros[] = {
         scc_str_from_cstr("__SCC__"),
         scc_str_from_cstr("_WIN64"),
+        scc_str_from_cstr("_WIN32"),
         scc_str_from_cstr("__x86_64__"),
     };
     for (usize i = 0; i < SCC_ARRLEN(pproc_predefined_macros); i += 1) {

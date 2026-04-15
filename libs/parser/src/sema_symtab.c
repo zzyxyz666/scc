@@ -3,9 +3,7 @@
 void scc_sema_symtab_init(scc_sema_symtab_t *symtab) {
     symtab->root_scope.parent = nullptr;
 
-    scc_hashtable_init(&symtab->root_scope.symbols,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&symtab->root_scope.symbols);
     symtab->current_scope = &symtab->root_scope;
 }
 
@@ -23,9 +21,7 @@ void scc_sema_symtab_enter_scope(scc_sema_symtab_t *symtab) {
         return;
     }
     scope->parent = symtab->current_scope;
-    scc_hashtable_init(&scope->symbols,
-                       (scc_hashtable_hash_func_t)scc_strhash32,
-                       (scc_hashtable_equal_func_t)scc_strcmp);
+    scc_hashtable_cstr_init(&scope->symbols);
     symtab->current_scope = scope;
 }
 

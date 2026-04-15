@@ -33,8 +33,9 @@ typedef struct scc_hashtable_entry {
     scc_hashtable_entry_state_t state; /**< 当前条目状态 */
 } scc_hashtable_entry_t;
 
-typedef u32 (*scc_hashtable_hash_func_t)(const void *key);
-typedef int (*scc_hashtable_equal_func_t)(const void *key1, const void *key2);
+typedef u32 (*scc_hashtable_hash_func_t)(const void *key, void *userdata);
+typedef int (*scc_hashtable_equal_func_t)(const void *key1, const void *key2,
+                                          void *userdata);
 
 /**
  * @struct scc_hashtable_t
@@ -43,6 +44,7 @@ typedef int (*scc_hashtable_equal_func_t)(const void *key1, const void *key2);
  * 使用开放寻址法实现，采用墓碑标记处理删除操作
  */
 typedef struct scc_hashtable {
+    void *userdata;
     SCC_VEC(scc_hashtable_entry_t) entries; /**< 条目存储容器 */
     u32 count;                              /**< 有效条目数量（不含墓碑） */
     u32 tombstone_count;                    /**< 墓碑条目数量 */
@@ -69,7 +71,9 @@ typedef struct scc_hashtable {
  */
 void scc_hashtable_init(scc_hashtable_t *ht,
                         scc_hashtable_hash_func_t hash_func,
-                        scc_hashtable_equal_func_t cmp_func);
+                        scc_hashtable_equal_func_t cmp_func, void *userdata);
+
+void scc_hashtable_cstr_init(scc_hashtable_t *ht);
 
 /**
  * @brief 插入/更新键值对
