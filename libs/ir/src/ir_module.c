@@ -1,19 +1,14 @@
 #include <ir_module.h>
 
-static u32 hash_key(const void *key, void *userdata) { return (u32)(usize)key; }
-static int cmp_key(const void *key1, const void *key2, void *userdata) {
-    return (u32)(usize)key1 != (u32)(usize)key2;
-}
-
 void scc_ir_module_init(scc_ir_module_t *ctx) {
     scc_vec_init(ctx->values);
     scc_vec_init(ctx->types);
     scc_vec_init(ctx->bblocks);
     scc_vec_init(ctx->funcs);
-    scc_hashtable_init(&ctx->uid2value, hash_key, cmp_key, nullptr);
-    scc_hashtable_init(&ctx->uid2type, hash_key, cmp_key, nullptr);
-    scc_hashtable_init(&ctx->uid2bblock, hash_key, cmp_key, nullptr);
-    scc_hashtable_init(&ctx->uid2func, hash_key, cmp_key, nullptr);
+    scc_hashtable_usize_init(&ctx->uid2value);
+    scc_hashtable_usize_init(&ctx->uid2type);
+    scc_hashtable_usize_init(&ctx->uid2bblock);
+    scc_hashtable_usize_init(&ctx->uid2func);
     // 预留UID 0 作为无效引用
     scc_vec_push(ctx->values, (scc_ir_value_t){0});
     scc_vec_push(ctx->types, (scc_ir_type_t){0});

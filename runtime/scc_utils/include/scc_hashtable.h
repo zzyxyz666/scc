@@ -74,6 +74,7 @@ void scc_hashtable_init(scc_hashtable_t *ht,
                         scc_hashtable_equal_func_t cmp_func, void *userdata);
 
 void scc_hashtable_cstr_init(scc_hashtable_t *ht);
+void scc_hashtable_usize_init(scc_hashtable_t *ht);
 
 /**
  * @brief 插入/更新键值对

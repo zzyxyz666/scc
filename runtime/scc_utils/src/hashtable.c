@@ -31,6 +31,19 @@ void scc_hashtable_cstr_init(scc_hashtable_t *ht) {
     scc_hashtable_init(ht, ht_strhash, ht_strcmp, nullptr);
 }
 
+static u32 ht_usizehash(const void *key, void *userdata) {
+    (void)userdata;
+    return (u32)(usize)key;
+}
+
+static int ht_usizecmp(const void *key1, const void *key2, void *userdata) {
+    (void)userdata;
+    return (usize)key1 - (usize)key2;
+}
+void scc_hashtable_usize_init(scc_hashtable_t *ht) {
+    scc_hashtable_init(ht, ht_usizehash, ht_usizecmp, nullptr);
+}
+
 static int next_power_of_two(int n) {
     n--;
     n |= n >> 1;

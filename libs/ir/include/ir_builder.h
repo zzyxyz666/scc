@@ -153,8 +153,7 @@ scc_ir_value_ref_t scc_ir_builder_const_string(scc_ir_builder_t *builder,
  * @return void
  */
 void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
-                               scc_ir_func_ref_t func_ref,
-                               const char **param_names);
+                               scc_ir_func_ref_t func_ref);
 
 /**
  * @brief 结束当前函数的构建

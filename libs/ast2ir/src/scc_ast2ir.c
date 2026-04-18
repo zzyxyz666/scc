@@ -8,7 +8,7 @@ static scc_ir_type_ref_t parse_base_type(scc_ast2ir_ctx_t *ctx,
                                          const scc_ast_type_t *ast_type) {
     scc_abi_type_layout_t layout;
     // 映射内置类型
-    ctx->abi->compute_type_layout(ctx->abi, ast_type, &layout);
+    ctx->abi->compute_type_layout(ctx->abi, (void *)ast_type, &layout);
     switch (layout.size) {
     case 0:
         return scc_ir_builder_type_void(&ctx->builder);
@@ -668,6 +668,7 @@ scc_ir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         LOG_FATAL("Unsupported expression type: %d", expr->base.type);
         return 0;
     }
+    UNREACHABLE();
 }
 
 /**
@@ -942,7 +943,7 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
             break;
         }
 
-        scc_ir_builder_begin_func(&ctx->builder, func_ref, nullptr);
+        scc_ir_builder_begin_func(&ctx->builder, func_ref);
         scc_ir_builder_begin_bblock(&ctx->builder, "entry");
 
         scc_vec_foreach(decl->func.type->function.params, i) {
@@ -1033,20 +1034,12 @@ void scc_ast2ir_translation_unit(scc_ast2ir_ctx_t *ctx,
     }
 }
 
-static u32 scc_hash_node(const void *key, void *userdata) {
-    return (u32)(usize)key;
-}
-static int scc_cmp_node(const void *key1, const void *key2, void *userdata) {
-    return (u32)(usize)key1 - (u32)(usize)key2;
-}
-
 void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
                          scc_ir_cprog_t *cprog) {
     Assert(ctx != nullptr);
     ctx->abi = abi;
     scc_ir_builder_init(&ctx->builder, cprog);
-    scc_hashtable_init(&ctx->ast2ir_cache, scc_hash_node, scc_cmp_node,
-                       nullptr);
+    scc_hashtable_usize_init(&ctx->ast2ir_cache);
     scc_hashtable_cstr_init(&ctx->symtab);
     ctx->hint_using_value = false;
 }

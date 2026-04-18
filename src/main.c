@@ -6,8 +6,11 @@
 #include <ast_dump.h>
 #include <ir_dump.h>
 #include <scc_ast2ir.h>
-#include <scc_ir2mcode.h>
-#include <sccf2pe.h>
+
+#include <scc_ir2lir.h>
+#include <scc_lir_dump.h>
+// #include <scc_ir2mcode.h>
+// #include <sccf2pe.h>
 
 #include "config.h"
 
@@ -238,24 +241,47 @@ sstream_drop:
         return 0;
     }
 
-    scc_ir2mcode_ctx_t ir2mcode_ctx;
-    sccf_builder_t sccf_builder;
-    scc_ir2mcode_init(&ir2mcode_ctx, &cprog, &sccf_builder,
-                      SCC_MCODE_ARCH_AMD64);
-    scc_ir2mcode(&ir2mcode_ctx);
-    scc_ir2mcode_drop(&ir2mcode_ctx);
+    scc_lir_builder_t lir_builder;
+    scc_lir_module_t lir_module;
+    scc_lir_module_init(&lir_module);
+    scc_lir_builder_init(&lir_builder, &lir_module);
+    scc_ir2lir(&lir_builder, &cprog);
+    if (config.emit_lir) {
+        scc_lir_dump_ctx_t lir_dump_ctx;
+        scc_tree_dump_t tree_dump;
+        if (fp == nullptr) {
+            scc_tree_dump_init(&tree_dump, true);
+        } else {
+            scc_tree_dump_init(&tree_dump, false);
+        }
+        scc_lir_dump_init(&lir_dump_ctx, &tree_dump);
+        // scc_ir_dump_cprog(&ir_dump_ctx);
+        scc_lir_dump_module(&lir_dump_ctx, &lir_module);
 
-    sccf_builder_set_entry_symbol_name(&sccf_builder,
-                                       config.entry_point_symbol);
-    const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
-    scc_pe_builder_t pe_builder;
-    sccf2pe(&pe_builder, sccf);
-
-    if (fp == nullptr) {
-        scc_printf("output exe at %s\n", config.output_file);
-    } else {
-        scc_pe_dump_to_file(&pe_builder, config.output_file);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output,
+                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_drop(&tree_dump);
+        return 0;
     }
+
+    // scc_ir2mcode_ctx_t ir2mcode_ctx;
+    // sccf_builder_t sccf_builder;
+    // scc_ir2mcode_init(&ir2mcode_ctx, &cprog, &sccf_builder,
+    //                   SCC_MCODE_ARCH_AMD64);
+    // scc_ir2mcode(&ir2mcode_ctx);
+    // scc_ir2mcode_drop(&ir2mcode_ctx);
+
+    // sccf_builder_set_entry_symbol_name(&sccf_builder,
+    //                                    config.entry_point_symbol);
+    // const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
+    // scc_pe_builder_t pe_builder;
+    // sccf2pe(&pe_builder, sccf);
+
+    // if (fp == nullptr) {
+    //     scc_printf("output exe at %s\n", config.output_file);
+    // } else {
+    //     scc_pe_dump_to_file(&pe_builder, config.output_file);
+    // }
 
     return 0;
 }

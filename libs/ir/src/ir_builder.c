@@ -85,8 +85,7 @@ scc_ir_value_ref_t scc_ir_builder_const_string(scc_ir_builder_t *builder,
 }
 
 void scc_ir_builder_begin_func(scc_ir_builder_t *builder,
-                               scc_ir_func_ref_t func_ref,
-                               const char **param_names) {
+                               scc_ir_func_ref_t func_ref) {
     SCC_IR_BUILDER_CHECK_NO_BORROW(builder);
     builder->current_func = func_ref;
 
@@ -480,7 +479,12 @@ scc_ir_value_ref_t scc_ir_builder_ret_void(scc_ir_builder_t *builder) {
     SCC_IR_BUILDER_CHECK_NO_BORROW(builder);
     scc_ir_value_t ret_node = {0};
     ret_node.tag = SCC_IR_VALUE_TAG_RET;
-    ret_node.data.ret.ret_val = 0;
+
+    scc_ir_value_t ret_val_node;
+    scc_ir_value_init(&ret_val_node, nullptr, SCC_IR_VALUE_TAG_NULLPTR);
+    ret_val_node.type = scc_ir_builder_type_void(builder);
+    ret_node.data.ret.ret_val =
+        scc_ir_module_add_value(GET_MODULE(builder), &ret_val_node);
 
     scc_ir_value_ref_t value_ref =
         scc_ir_module_add_value(GET_MODULE(builder), &ret_node);
