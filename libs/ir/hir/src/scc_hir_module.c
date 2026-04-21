@@ -1,4 +1,4 @@
-#include <hir_module.h>
+#include <scc_hir_module.h>
 
 void scc_hir_module_init(scc_hir_module_t *ctx) {
     scc_cfg_module_init(&ctx->cfg_module);
@@ -89,7 +89,7 @@ scc_hir_bblock_ref_t scc_hir_module_add_bblock(scc_hir_module_t *ctx,
 scc_hir_func_ref_t scc_hir_module_add_func(scc_hir_module_t *ctx,
                                            const scc_hir_func_t *func) {
     scc_hir_func_ref_t ref = scc_cfg_module_add_func(&ctx->cfg_module, func);
-    scc_vec_push(ctx->funcs_meta, func->attribute);
+    scc_vec_push(ctx->funcs_meta, func->meta);
     return ref;
 }
 

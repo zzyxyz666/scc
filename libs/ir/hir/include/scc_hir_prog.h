@@ -1,8 +1,8 @@
 #ifndef __SCC_HIR_PROG_H__
 #define __SCC_HIR_PROG_H__
 
-#include "hir_def.h"
-#include "hir_module.h"
+#include "scc_hir_def.h"
+#include "scc_hir_module.h"
 
 typedef struct scc_hir_cprog {
     scc_hir_module_t module;

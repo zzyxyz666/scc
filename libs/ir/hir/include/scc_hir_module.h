@@ -1,7 +1,7 @@
 #ifndef __SCC_HIR_MODULE_H__
 #define __SCC_HIR_MODULE_H__
 
-#include "hir_def.h"
+#include "scc_hir_def.h"
 #include <scc_cfg.h>
 #include <scc_hashtable.h>
 

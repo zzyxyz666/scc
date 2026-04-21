@@ -1,5 +1,5 @@
-#include <hir_dump.h>
-#include <hir_prog.h>
+#include <scc_hir_dump.h>
+#include <scc_hir_prog.h>
 #include <scc_tree_dump.h>
 
 #define GET_MODULE(ctx) (&(ctx->cprog->module))
@@ -192,10 +192,10 @@ static void dump_ret_node(scc_hir_dump_t *ctx, const scc_hir_value_t *value) {
         dump_child_node_ref(ctx, value->data.ret.ret_val, true);
 }
 
-void scc_hir_dump_ctx_init(scc_hir_dump_t *ctx, scc_tree_dump_t *td,
-                           scc_hir_cprog_t *cprog) {
-    ctx->cprog = cprog;
+void scc_hir_dump_init(scc_hir_dump_t *ctx, scc_tree_dump_t *td,
+                       scc_hir_cprog_t *cprog) {
     ctx->dump_ctx = td;
+    ctx->cprog = cprog;
 }
 
 void scc_hir_dump_value(scc_hir_dump_t *ctx, scc_hir_value_ref_t value_ref) {
@@ -327,10 +327,11 @@ void scc_hir_dump_bblock(scc_hir_dump_t *ctx, scc_hir_bblock_ref_t bblock_ref) {
                         bblock->name ? bblock->name : "<unnamed>");
     scc_tree_dump_append(ctx->dump_ctx, "\n");
 
-    for (usize i = 0; i < scc_vec_size(SCC_HIR_BBLOCK_VALUES(*bblock)); i++) {
-        cbool is_last = (i + 1 == scc_vec_size(SCC_HIR_BBLOCK_VALUES(*bblock)));
+    scc_hir_value_ref_vec_t *values = SCC_HIR_BBLOCK_VALUES(bblock);
+    scc_vec_foreach(*values, i) {
+        cbool is_last = (i + 1 == scc_vec_size(*values));
         scc_tree_dump_push(ctx->dump_ctx, is_last);
-        scc_hir_dump_value(ctx, scc_vec_at(SCC_HIR_BBLOCK_VALUES(*bblock), i));
+        scc_hir_dump_value(ctx, scc_vec_at(*values, i));
         scc_tree_dump_pop(ctx->dump_ctx);
     }
 }
@@ -347,17 +348,16 @@ void scc_hir_dump_func(scc_hir_dump_t *ctx, scc_hir_func_ref_t func_ref) {
                         func->name ? func->name : "<unnamed>");
     scc_tree_dump_append(ctx->dump_ctx, "\n");
 
-    if (SCC_HIR_FUNC_META(*func)->type) {
+    if (SCC_HIR_FUNC_META(func)->type) {
         scc_tree_dump_push(ctx->dump_ctx, false);
-        scc_hir_dump_type(ctx, SCC_HIR_FUNC_META(*func)->type);
+        scc_hir_dump_type(ctx, SCC_HIR_FUNC_META(func)->type);
         scc_tree_dump_pop(ctx->dump_ctx);
     }
-    for (usize i = 0; i < scc_vec_size(SCC_HIR_FUNC_META(*func)->params); i++) {
+    for (usize i = 0; i < scc_vec_size(SCC_HIR_FUNC_META(func)->params); i++) {
         cbool is_last =
-            (i + 1 == scc_vec_size(SCC_HIR_FUNC_META(*func)->params));
+            (i + 1 == scc_vec_size(SCC_HIR_FUNC_META(func)->params));
         scc_tree_dump_push(ctx->dump_ctx, is_last);
-        scc_hir_dump_value(ctx,
-                           scc_vec_at(SCC_HIR_FUNC_META(*func)->params, i));
+        scc_hir_dump_value(ctx, scc_vec_at(SCC_HIR_FUNC_META(func)->params, i));
         scc_tree_dump_pop(ctx->dump_ctx);
     }
     for (usize i = 0; i < scc_vec_size(func->bblocks); i++) {
@@ -630,11 +630,11 @@ void scc_hir_dump_bblock_linear(scc_hir_dump_t *ctx,
     else
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%%L%d <unnamed>:", bblock_ref);
 
-    for (usize i = 0; i < scc_vec_size(SCC_HIR_BBLOCK_VALUES(*bblock)); i++) {
+    scc_hir_value_ref_vec_t *values = SCC_HIR_BBLOCK_VALUES(bblock);
+    for (usize i = 0; i < scc_vec_size(*values); i++) {
         scc_tree_dump_begin_line(ctx->dump_ctx);
         scc_tree_dump_append(ctx->dump_ctx, "  ");
-        scc_hir_dump_value_linear(
-            ctx, scc_vec_at(SCC_HIR_BBLOCK_VALUES(*bblock), i));
+        scc_hir_dump_value_linear(ctx, scc_vec_at(*values, i));
     }
 }
 
@@ -650,14 +650,14 @@ void scc_hir_dump_func_linear(scc_hir_dump_t *ctx, scc_hir_func_ref_t func_ref,
                              (func->name && func->name[0]) ? func->name
                                                            : "<unnamed>");
 
-    if (scc_vec_size(SCC_HIR_FUNC_META(*func)->params) > 0) {
+    if (scc_vec_size(SCC_HIR_FUNC_META(func)->params) > 0) {
         scc_tree_dump_append(ctx->dump_ctx, "(");
-        for (usize i = 0; i < scc_vec_size(SCC_HIR_FUNC_META(*func)->params);
+        for (usize i = 0; i < scc_vec_size(SCC_HIR_FUNC_META(func)->params);
              i++) {
             if (i > 0)
                 scc_tree_dump_append(ctx->dump_ctx, ", ");
             scc_hir_value_ref_t param_ref =
-                scc_vec_at(SCC_HIR_FUNC_META(*func)->params, i);
+                scc_vec_at(SCC_HIR_FUNC_META(func)->params, i);
             scc_hir_value_t *param_node =
                 scc_hir_module_get_value(GET_MODULE(ctx), param_ref);
             scc_tree_dump_append(ctx->dump_ctx, "%");
@@ -673,7 +673,7 @@ void scc_hir_dump_func_linear(scc_hir_dump_t *ctx, scc_hir_func_ref_t func_ref,
     }
 
     scc_tree_dump_append(ctx->dump_ctx, ": ");
-    scc_hir_dump_type_linear(ctx, SCC_HIR_FUNC_META(*func)->type);
+    scc_hir_dump_type_linear(ctx, SCC_HIR_FUNC_META(func)->type);
 
     if (is_decl) {
         scc_tree_dump_append(ctx->dump_ctx, ";");

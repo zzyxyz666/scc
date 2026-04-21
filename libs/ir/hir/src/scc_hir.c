@@ -54,7 +54,7 @@ void scc_hir_func_init(scc_hir_func_t *in, const char *name) {
     Assert(in != nullptr);
     Assert(name != nullptr);
     in->name = name;
-    scc_hir_func_meta_t *meta = SCC_HIR_FUNC_META(*in);
+    scc_hir_func_meta_t *meta = SCC_HIR_FUNC_META(in);
     meta->type = SCC_HIR_REF_nullptr;
     scc_vec_init(in->bblocks);
     scc_vec_init(meta->params);

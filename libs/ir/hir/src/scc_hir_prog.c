@@ -1,4 +1,4 @@
-#include <hir_prog.h>
+#include <scc_hir_prog.h>
 
 void scc_hir_cprog_init(scc_hir_cprog_t *in) {
     scc_vec_init(in->func_decls);

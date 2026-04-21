@@ -3,7 +3,7 @@
  * @brief AST dump 实现
  */
 
-#include <ast_dump.h>
+#include <scc_ast_dump.h>
 #include <scc_tree_dump.h>
 
 static const char *node_type_names[] = {

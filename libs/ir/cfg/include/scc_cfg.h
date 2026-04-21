@@ -8,6 +8,7 @@
 typedef usize scc_cfg_id_t;
 typedef scc_cfg_id_t scc_cfg_bblock_id_t;
 typedef scc_cfg_id_t scc_cfg_func_id_t;
+typedef scc_cfg_id_t scc_cfg_symbol_id_t;
 
 typedef SCC_VEC(scc_cfg_bblock_id_t) scc_cfg_bblock_id_vec_t;
 typedef SCC_VEC(void *) scc_cfg_value_vec_t;
@@ -22,7 +23,7 @@ struct scc_cfg_bblock {
     scc_cfg_bblock_id_vec_t preds; // 前驱
     scc_cfg_bblock_id_vec_t succs; // 后继
     scc_cfg_value_vec_t values;    // using cast
-    void *attribute;
+    void *meta;
 };
 
 struct scc_cfg_func {
@@ -33,7 +34,7 @@ struct scc_cfg_func {
     scc_hashtable_t bblock_map; // id -> index
 
     scc_cfg_bblock_id_t entry_bblock_id; // maybe it will always 0
-    void *attribute;
+    void *meta;
 };
 
 typedef enum {
@@ -42,10 +43,16 @@ typedef enum {
     SCC_CFG_SYMBOL_KIND_EXTERN,
 } scc_cfg_symbol_kind_t;
 
+typedef enum {
+    SCC_CFG_SYMBOL_LINK_GLOABL,
+    SCC_CFG_SYMBOL_LINK_LOCAL,
+} scc_cfg_symbol_linkage_t;
+
 struct scc_cfg_symbol {
     const char *name;
     scc_cfg_symbol_kind_t kind;
-    void *attribute;
+    scc_cfg_symbol_linkage_t linkage;
+    void *meta;
 };
 
 typedef SCC_VEC(scc_cfg_bblock_t) scc_cfg_bblock_vec_t;
@@ -74,10 +81,12 @@ scc_cfg_bblock_id_t scc_cfg_module_add_bblock(scc_cfg_module_t *module,
                                               const scc_cfg_bblock_t *bblock);
 scc_cfg_bblock_t *scc_cfg_module_unsafe_get_bblock(scc_cfg_module_t *module,
                                                    scc_cfg_bblock_id_t id);
-void scc_cfg_module_add_symbol(scc_cfg_module_t *module,
-                               const scc_cfg_symbol_t *symbol);
-scc_cfg_id_t scc_cfg_module_lookup_symbol(const scc_cfg_module_t *module,
-                                          const char *name);
+scc_cfg_symbol_id_t scc_cfg_module_add_symbol(scc_cfg_module_t *module,
+                                              const scc_cfg_symbol_t *symbol);
+scc_cfg_symbol_t *scc_cfg_module_unsafe_get_symbol(scc_cfg_module_t *module,
+                                                   scc_cfg_symbol_id_t id);
+scc_cfg_symbol_id_t scc_cfg_module_lookup_symbol(const scc_cfg_module_t *module,
+                                                 const char *name);
 
 static inline const scc_cfg_symbol_t *
 scc_cfg_module_unsafe_lookup_symbol(const scc_cfg_module_t *module,

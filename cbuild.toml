@@ -10,7 +10,7 @@ dependencies = [
     { name = "ast", path = "./libs/ast" },
     { name = "ast2ir", path = "./libs/ast2ir" },
     { name = "hir", path = "./libs/ir/hir" },
-    # { name = "lir", path = "./libs/ir/lir" },
+    { name = "lir", path = "./libs/ir/lir" },
 
     # { name = "ir2mcode", path = "./libs/ir2mcode" },
     # { name = "sccf2target", path = "./libs/target/sccf2target" },

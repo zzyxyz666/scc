@@ -1,6 +1,6 @@
-#include <hir_builder.h>
-#include <hir_def.h>
-#include <hir_prog.h>
+#include <scc_hir_builder.h>
+#include <scc_hir_def.h>
+#include <scc_hir_prog.h>
 
 #define GET_MODULE(builder) (&(builder->cprog->module))
 
@@ -175,7 +175,7 @@ scc_hir_func_ref_t scc_hir_builder_func(scc_hir_builder_t *builder,
     scc_hir_func_t func;
     scc_hir_func_meta_t *meta = scc_malloc(sizeof(scc_hir_func_meta_t));
     Assert(meta != nullptr);
-    func.attribute = meta;
+    func.meta = meta;
     scc_hir_func_init(&func, name);
     meta->type = type_ref;
 
@@ -197,8 +197,8 @@ scc_hir_bblock_ref_t scc_hir_builder_bblock(scc_hir_builder_t *builder,
     }
     // scc_hir_bblock_meta_t bblock_meta = {0};
     // FIXME 当前没有bblock meta
-    bblock.attribute = nullptr;
-    scc_vec_init(SCC_HIR_BBLOCK_VALUES(bblock));
+    bblock.meta = nullptr;
+    scc_vec_init(*SCC_HIR_BBLOCK_VALUES(&bblock));
 
     scc_hir_bblock_ref_t bblock_ref =
         scc_hir_module_add_bblock(GET_MODULE(builder), &bblock);
@@ -298,7 +298,7 @@ void scc_hir_builder_begin_func(scc_hir_builder_t *builder,
     SCC_HIR_BUILDER_BEGIN_BORROW(
         builder, func_type,
         scc_hir_module_get_type(GET_MODULE(builder),
-                                SCC_HIR_FUNC_META(*func_ptr)->type));
+                                SCC_HIR_FUNC_META(func_ptr)->type));
 
     if (func_type == nullptr || func_type->tag != SCC_HIR_TYPE_FUNC) {
         LOG_ERROR("Invalid function type");
@@ -313,7 +313,7 @@ void scc_hir_builder_begin_func(scc_hir_builder_t *builder,
         return;
     }
     if (scc_vec_size(func_ptr->bblocks) != 0 ||
-        scc_vec_size(SCC_HIR_FUNC_META(*func_ptr)->params) != 0) {
+        scc_vec_size(SCC_HIR_FUNC_META(func_ptr)->params) != 0) {
         LOG_FATAL("Multiple function definitions");
         SCC_HIR_BUILDER_END_BORROW(builder); // func_type
         SCC_HIR_BUILDER_END_BORROW(builder); // func_ptr
@@ -381,7 +381,7 @@ void scc_hir_builder_add_instr(scc_hir_builder_t *builder,
         scc_hir_module_get_bblock(GET_MODULE(builder),
                                   builder->current_bblock));
     if (current_bblock) {
-        scc_vec_push(SCC_HIR_BBLOCK_VALUES(*current_bblock), instr);
+        scc_vec_push(*SCC_HIR_BBLOCK_VALUES(current_bblock), instr);
     } else {
         LOG_ERROR("Current basic block is not set");
     }
@@ -628,7 +628,7 @@ scc_hir_value_ref_t scc_hir_builder_call(scc_hir_builder_t *builder,
         SCC_HIR_BUILDER_BEGIN_BORROW(
             builder, func_type,
             scc_hir_module_get_type(GET_MODULE(builder),
-                                    SCC_HIR_FUNC_META(*callee_func)->type));
+                                    SCC_HIR_FUNC_META(callee_func)->type));
         if (func_type && func_type->tag == SCC_HIR_TYPE_FUNC) {
             call_node.type = func_type->data.function.ret_type;
         }

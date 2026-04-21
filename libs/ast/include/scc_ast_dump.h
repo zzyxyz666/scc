@@ -6,7 +6,7 @@
 #ifndef __SCC_AST_DUMP_H__
 #define __SCC_AST_DUMP_H__
 
-#include "ast_def.h"
+#include "scc_ast_def.h"
 #include <scc_tree_dump.h>
 
 /**

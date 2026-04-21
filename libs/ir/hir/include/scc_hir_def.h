@@ -246,10 +246,9 @@ typedef struct scc_hir_func_meta {
 } scc_hir_func_meta_t;
 
 #define SCC_HIR_BBLOCK_VALUES(bblock)                                          \
-    (*(scc_hir_value_ref_vec_t *)&((bblock).values))
+    ((scc_hir_value_ref_vec_t *)&((bblock)->values))
 
-#define SCC_HIR_BBLOCK_META(bblock)                                            \
-    ((scc_hir_bblock_meta_t *)((bblock).attribute))
-#define SCC_HIR_FUNC_META(func) ((scc_hir_func_meta_t *)((func).attribute))
+#define SCC_HIR_BBLOCK_META(bblock) ((scc_hir_bblock_meta_t *)((bblock)->meta))
+#define SCC_HIR_FUNC_META(func) ((scc_hir_func_meta_t *)((func)->meta))
 
 #endif /* __SCC_HIR_DEF_H__ */

@@ -1,7 +1,7 @@
-#include <ast_def.h>
-#include <hir_builder.h>
-#include <hir_def.h>
 #include <scc_ast2ir.h>
+#include <scc_ast_def.h>
+#include <scc_hir_builder.h>
+#include <scc_hir_def.h>
 
 static scc_hir_type_ref_t parse_base_type(scc_ast2ir_ctx_t *ctx,
                                           const scc_ast_type_t *ast_type) {

@@ -1,8 +1,8 @@
 #ifndef __SCC_AST2IR_H__
 #define __SCC_AST2IR_H__
 
-#include <hir_builder.h>
 #include <scc_ast.h>
+#include <scc_hir_builder.h>
 #include <scc_type_abi.h>
 
 typedef struct {

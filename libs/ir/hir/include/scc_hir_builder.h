@@ -1,8 +1,8 @@
 #ifndef __SCC_HIR_BUILDER_H__
 #define __SCC_HIR_BUILDER_H__
 
-#include "hir_prog.h"
 #include "scc_hir.h"
+#include "scc_hir_prog.h"
 
 typedef struct scc_hir_builder scc_hir_builder_t;
 

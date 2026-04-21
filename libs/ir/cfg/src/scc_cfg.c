@@ -40,8 +40,10 @@ scc_cfg_func_t *scc_cfg_module_unsafe_get_func(scc_cfg_module_t *module,
 
 scc_cfg_bblock_id_t scc_cfg_module_add_bblock(scc_cfg_module_t *module,
                                               const scc_cfg_bblock_t *bblock) {
-    scc_cfg_func_id_t id = scc_vec_size(module->bblocks);
-    scc_vec_push(module->bblocks, *bblock);
+    scc_cfg_bblock_id_t id = scc_vec_size(module->bblocks);
+    scc_cfg_bblock_t bblock_ = *bblock;
+    bblock_.id = id;
+    scc_vec_push(module->bblocks, bblock_);
     Assert(id != SCC_CFG_ID_nullptr);
     return id;
 }
@@ -57,11 +59,30 @@ scc_cfg_bblock_t *scc_cfg_module_unsafe_get_bblock(scc_cfg_module_t *module,
     return &scc_vec_at(module->bblocks, id);
 }
 
-void scc_cfg_module_add_symbol(scc_cfg_module_t *module,
-                               const scc_cfg_symbol_t *symbol) {}
-scc_cfg_id_t scc_cfg_module_lookup_symbol(const scc_cfg_module_t *module,
-                                          const char *name) {
-    return 0;
+scc_cfg_symbol_id_t scc_cfg_module_add_symbol(scc_cfg_module_t *module,
+                                              const scc_cfg_symbol_t *symbol) {
+    scc_cfg_func_id_t id = scc_vec_size(module->symbols);
+    scc_vec_push(module->symbols, *symbol);
+    Assert(id != SCC_CFG_ID_nullptr);
+    scc_hashtable_set(&module->symbol_map, symbol->name, (void *)(usize)id);
+    return id;
+}
+
+scc_cfg_symbol_t *scc_cfg_module_unsafe_get_symbol(scc_cfg_module_t *module,
+                                                   scc_cfg_symbol_id_t id) {
+    if (id == SCC_CFG_ID_nullptr) {
+        Panic("nullptr symbol id");
+    }
+    if (id >= scc_vec_size(module->bblocks)) {
+        Panic("invalid symbol id");
+    }
+    return &scc_vec_at(module->symbols, id);
+}
+
+scc_cfg_symbol_id_t scc_cfg_module_lookup_symbol(const scc_cfg_module_t *module,
+                                                 const char *name) {
+    return (scc_cfg_symbol_id_t)(usize)scc_hashtable_get(&module->symbol_map,
+                                                         name);
 }
 
 void scc_cfg_bblock_add_pred(scc_cfg_bblock_t *bb,

@@ -1,8 +1,8 @@
 #ifndef __SCC_HIR_H__
 #define __SCC_HIR_H__
 
-#include "hir_def.h"
-#include "hir_prog.h"
+#include "scc_hir_def.h"
+#include "scc_hir_prog.h"
 
 void scc_hir_type_init(scc_hir_type_t *in, scc_hir_type_tag_t tag);
 void scc_hir_bblock_init(scc_hir_bblock_t *in, const char *label);
