@@ -1,5 +1,5 @@
 [package]
-name = "scc"
+name    = "scc"
 version = "0.1.0"
 
 dependencies = [
@@ -9,8 +9,8 @@ dependencies = [
     { name = "parser", path = "./libs/parser" },
     { name = "ast", path = "./libs/ast" },
     { name = "ast2ir", path = "./libs/ast2ir" },
-    { name = "ir", path = "./libs/ir" },
-    { name = "lir", path = "./libs/lir" },
+    { name = "hir", path = "./libs/ir/hir" },
+    # { name = "lir", path = "./libs/ir/lir" },
 
     # { name = "ir2mcode", path = "./libs/ir2mcode" },
     # { name = "sccf2target", path = "./libs/target/sccf2target" },

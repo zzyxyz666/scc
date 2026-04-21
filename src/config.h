@@ -14,7 +14,7 @@ typedef struct {
     cbool emit_lex;
     cbool emit_pp;
     cbool emit_ast;
-    cbool emit_ir;
+    cbool emit_hir;
     cbool emit_lir;
 } scc_config_t;
 
@@ -35,8 +35,9 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         SCC_HINT_EMIT_LEX,
         SCC_HINT_EMIT_PP,
         SCC_HINT_EMIT_AST,
-        SCC_HINT_EMIT_IR,
+        SCC_HINT_EMIT_HIR,
         SCC_HINT_EMIT_LIR,
+        SCC_HINT_EMIT_MIR,
     };
     static const char *scc_hints_en[] = {
         [SCC_HINT_PROG_NAME] = "scc",
@@ -55,8 +56,9 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_EMIT_LEX] = "Generate lexer sources tokens and exit",
         [SCC_HINT_EMIT_PP] = "Generate preprocessed tokens and exit",
         [SCC_HINT_EMIT_AST] = "Generate AST and exit",
-        [SCC_HINT_EMIT_IR] = "Generate IR and exit",
-        [SCC_HINT_EMIT_LIR] = "Generate LIR and exit",
+        [SCC_HINT_EMIT_HIR] = "Generate High-level IR and exit",
+        [SCC_HINT_EMIT_LIR] = "Generate Low-level IR and exit",
+        [SCC_HINT_EMIT_MIR] = "Generate Machine IR and exit",
 
     };
     static const char *scc_hints_zh[] = {
@@ -74,8 +76,9 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_EMIT_LEX] = "生成`源代码的词法单元`并退出",
         [SCC_HINT_EMIT_PP] = "生成`预处理后的词法单元`并退出",
         [SCC_HINT_EMIT_AST] = "生成`抽象语法树`并退出",
-        [SCC_HINT_EMIT_IR] = "生成`中间代码`并退出",
+        [SCC_HINT_EMIT_HIR] = "生成`高级中间代码`并退出",
         [SCC_HINT_EMIT_LIR] = "生成`低级中间代码`并退出",
+        [SCC_HINT_EMIT_MIR] = "生成`机器中间代码`并退出",
     };
 
     const char **scc_hints;
@@ -167,11 +170,12 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     scc_argparse_spec_setup_bool(&opt_ast.spec, &(config->emit_ast));
     scc_argparse_cmd_add_opt(root, &opt_ast);
 
-    // -R, --emit-ir
-    scc_argparse_opt_t opt_ir;
-    scc_argparse_opt_init(&opt_ir, 'R', "emit-ir", scc_hints[SCC_HINT_EMIT_IR]);
-    scc_argparse_spec_setup_bool(&opt_ir.spec, &(config->emit_ir));
-    scc_argparse_cmd_add_opt(root, &opt_ir);
+    // -H, --emit-hir
+    scc_argparse_opt_t opt_hir;
+    scc_argparse_opt_init(&opt_hir, 'H', "emit-hir",
+                          scc_hints[SCC_HINT_EMIT_HIR]);
+    scc_argparse_spec_setup_bool(&opt_hir.spec, &(config->emit_hir));
+    scc_argparse_cmd_add_opt(root, &opt_hir);
 
     // -L, --emit-lir
     scc_argparse_opt_t opt_lir;

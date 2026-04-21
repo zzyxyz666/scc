@@ -1,12 +1,12 @@
 [package]
-name = ""
-version = "0.1.0"
-authors = []
+name        = "scc_ast2ir"
+version     = "0.1.0"
+authors     = []
 description = ""
 
 dependencies = [
     { name = "scc_ast", path = "../ast" },
-    { name = "scc_ir", path = "../ir" },
+    { name = "scc_hir", path = "../ir/hir" },
     { name = "scc_abi", path = "../abi" },
 ]
 # features = {}
