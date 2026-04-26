@@ -31,9 +31,9 @@ typedef enum scc_lir_attr {
 } scc_lir_attr_t;
 
 typedef enum {
-    SCC_LIR_INSTR_KIND_NONE,   // 无操作数
-    SCC_LIR_INSTR_KIND_VREG,   // 虚拟寄存器
-    SCC_LIR_INSTR_KIND_PREG,   // 物理寄存器 (后端定义编号)
+    SCC_LIR_INSTR_KIND_NONE, // 无操作数
+    SCC_LIR_INSTR_KIND_VREG, // 虚拟寄存器
+    // SCC_LIR_INSTR_KIND_PREG,   // 物理寄存器 (后端定义编号)
     SCC_LIR_INSTR_KIND_IMM,    // 整数立即数
     SCC_LIR_INSTR_KIND_FIMM,   // 浮点立即数
     SCC_LIR_INSTR_KIND_SYMBOL, // 全局符号 (函数名、全局变量、字符串常量)

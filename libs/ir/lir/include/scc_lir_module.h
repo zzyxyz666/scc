@@ -22,12 +22,12 @@ typedef struct scc_lir_module {
 /**
  * @brief 初始化 LIR 模块
  */
-void scc_lir_module_init(scc_lir_module_t *module);
+void scc_lir_module_init(scc_lir_module_t *lir_module);
 
 /**
  * @brief 销毁 LIR 模块，释放所有函数和符号资源
  */
-void scc_lir_module_drop(scc_lir_module_t *module);
+void scc_lir_module_drop(scc_lir_module_t *lir_module);
 
 /**
  * @brief 添加一个函数声明（外部或未定义）
@@ -36,7 +36,7 @@ void scc_lir_module_drop(scc_lir_module_t *module);
  * @param attr 属性
  * @return 符号指针
  */
-scc_lir_symbol_id_t scc_lir_module_add_func_decl(scc_lir_module_t *module,
+scc_lir_symbol_id_t scc_lir_module_add_func_decl(scc_lir_module_t *lir_module,
                                                  const char *name);
 
 /**
@@ -50,7 +50,7 @@ scc_lir_symbol_id_t scc_lir_module_add_func_decl(scc_lir_module_t *module,
  * @param attr      属性
  * @return 符号指针
  */
-scc_lir_symbol_id_t scc_lir_module_add_data(scc_lir_module_t *module,
+scc_lir_symbol_id_t scc_lir_module_add_data(scc_lir_module_t *lir_module,
                                             const char *name,
                                             scc_cfg_symbol_kind_t kind,
                                             const u8 *init_data, usize size,

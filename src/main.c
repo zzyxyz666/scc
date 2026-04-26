@@ -7,8 +7,9 @@
 #include <scc_ast_dump.h>
 #include <scc_hir2lir.h>
 #include <scc_hir_dump.h>
+#include <scc_lir2mir.h>
 #include <scc_lir_dump.h>
-
+#include <scc_mir_dump.h>
 // #include <scc_ir2mcode.h>
 // #include <sccf2pe.h>
 
@@ -255,6 +256,26 @@ sstream_drop:
         scc_lir_dump_init(&lir_dump_ctx, &tree_dump, &lir_module);
         // scc_ir_dump_cprog(&ir_dump_ctx);
         scc_lir_dump_module(&lir_dump_ctx);
+
+        scc_tree_dump_flush(&tree_dump, tree_dump_output,
+                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_drop(&tree_dump);
+        return 0;
+    }
+
+    scc_mir_module_t mir_module;
+    scc_mir_module_init(&mir_module);
+    scc_lir2mir(&mir_module, &lir_module);
+    if (config.emit_mir) {
+        scc_mir_dump_ctx_t mir_dump_ctx;
+        scc_tree_dump_t tree_dump;
+        if (fp == nullptr) {
+            scc_tree_dump_init(&tree_dump, true);
+        } else {
+            scc_tree_dump_init(&tree_dump, false);
+        }
+        scc_mir_dump_init(&mir_dump_ctx, &tree_dump, &mir_module);
+        scc_mir_dump_module(&mir_dump_ctx);
 
         scc_tree_dump_flush(&tree_dump, tree_dump_output,
                             fp == nullptr ? scc_stdout : fp);

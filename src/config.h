@@ -16,6 +16,7 @@ typedef struct {
     cbool emit_ast;
     cbool emit_hir;
     cbool emit_lir;
+    cbool emit_mir;
 } scc_config_t;
 
 static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
@@ -183,6 +184,13 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
                           scc_hints[SCC_HINT_EMIT_LIR]);
     scc_argparse_spec_setup_bool(&opt_lir.spec, &(config->emit_lir));
     scc_argparse_cmd_add_opt(root, &opt_lir);
+
+    // -M, --emit-mir
+    scc_argparse_opt_t opt_mir;
+    scc_argparse_opt_init(&opt_mir, 'M', "emit-mir",
+                          scc_hints[SCC_HINT_EMIT_MIR]);
+    scc_argparse_spec_setup_bool(&opt_mir.spec, &(config->emit_mir));
+    scc_argparse_cmd_add_opt(root, &opt_mir);
 }
 
 #endif /* __SCC_CONFIG_H___ */
