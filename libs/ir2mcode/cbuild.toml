@@ -1,0 +1,14 @@
+[package]
+name        = "ir2mcode"
+version     = "0.1.0"
+authors     = []
+description = ""
+
+dependencies = [
+    { name = "scc_utils", path = "../../runtime/scc_utils" },
+    { name = "scc_mir", path = "../ir/mir" },
+    { name = "scc_mcode", path = "../mcode" },
+    { name = "sccf", path = "../sccf" },
+]
+# features = {}
+# default_features = []

@@ -1,28 +1,65 @@
+# lexer
 
-lexer 词法分析
+> (Lexical Analysis) 词法分析
 
-pproc 预处理器
+# pproc
 
-parser 语法分析 sema 语义分析
+> (Preprocessor) 预处理器
 
-ast 抽象语法树
+# parser
 
-ir 中间代码标识
+> (Syntax analysis) 语法分析
 
-- ast2ir
+## sema
 
-- ir2mcode
+> (Semantic Analysis) 语义分析
 
-opt 优化器
+# ast
 
-asm 汇编器
+> (Abstract Syntax Tree) 抽象语法树
 
-mcode 机器码
+# ast2ir
 
-sccf 统一输出格式
+> 抽象语法树到中间代码
 
-target 目标平台支持
+# ir
 
-- pe
+> (Intermediate Representation) 中间代码标识
+
+## cfg
+
+> (Control Flow Graph) 控制流图
+
+## hir
+
+> (High-Level Intermediate Representation) 高级中间代码标识
+
+## lir
+
+> (Low-Level Intermediate Representation) 低级中间代码标识
+
+## mir
+
+> (Machine Intermediate Representation) 机器中间代码标识
+
+# ir2mcode
+
+> 中间代码到机器码
+
+<!-- asm 汇编器 -->
+
+# mcode
+
+> (Machine Code) 机器码
+
+# sccf
+
+> 统一输出格式
+
+# target
+
+> 目标平台支持
+
+## Windows Portable Executable Format
 [Windows Portable Executable Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#archive-library-file-format)
 [中文文档](https://learn.microsoft.com/zh-cn/windows/win32/debug/pe-format#archive-library-file-format)

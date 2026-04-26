@@ -20,6 +20,8 @@ docs
 *.lib
 *.dll
 *.exe
+*.pdb
+*.dmp
 
 # developed notes
 note.md
