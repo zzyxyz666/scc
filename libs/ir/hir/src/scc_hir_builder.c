@@ -123,9 +123,23 @@ static int cmp_type(const void *_key1, const void *_key2, void *userdata) {
             key2->data.function.params.size) {
             return 1;
         }
-        for (usize i = 0; i < key1->data.function.params.size; i++) {
+        scc_vec_foreach(key1->data.function.params, i) {
             if (key1->data.function.params.data[i] !=
                 key2->data.function.params.data[i]) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+    case SCC_HIR_TYPE_STRUCT:
+    case SCC_HIR_TYPE_UNION: {
+        if (key1->data.aggregate.fields.size !=
+            key2->data.aggregate.fields.size) {
+            return 1;
+        }
+        scc_vec_foreach(key1->data.aggregate.fields, i) {
+            if (key1->data.aggregate.fields.data[i] !=
+                key2->data.aggregate.fields.data[i]) {
                 return 1;
             }
         }

@@ -106,6 +106,7 @@ A.2.1 Expressions
 */
 
 #include <parser_utils.h>
+#include <scc_ast_utils.h>
 #include <scc_parser.h>
 
 /**
@@ -370,7 +371,7 @@ static scc_ast_expr_t *parse_expression_with_precedence(scc_parser_t *parser,
             return nullptr;
         }
 
-        scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         // FIXME pos
         scc_ast_expr_binary_init(expr, op, left, right, left->base.loc);
@@ -409,7 +410,7 @@ scc_ast_expr_t *scc_parse_assignment_expression(scc_parser_t *parser) {
             return nullptr;
         }
 
-        scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_binary_init(expr, op, left, right, pos);
         left = expr;
@@ -455,7 +456,7 @@ static scc_ast_expr_t *parse_conditional_expression(scc_parser_t *parser) {
             return nullptr;
         }
 
-        scc_ast_expr_t *cond = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *cond = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(cond != nullptr);
         scc_ast_expr_cond_init(cond, cond_expr, then_expr, else_expr, pos);
         cond_expr = cond;
@@ -466,7 +467,7 @@ static scc_ast_expr_t *parse_conditional_expression(scc_parser_t *parser) {
 // 类型转换表达式 (type-name) cast-expression
 static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
-    scc_ast_type_t *type = nullptr;
+    scc_ast_qual_type_t *type = nullptr;
     if (tok_ptr && tok_ptr->type == SCC_TOK_L_PAREN) {
         // 尝试解析类型名
         scc_parser_store(parser);
@@ -480,13 +481,13 @@ static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
                 scc_ast_expr_t *operand = parse_cast_expression(parser);
                 if (!operand) {
                     // FIXME postfix-expression
-                    scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+                    scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
                     // FIXME pos
                     scc_ast_expr_lvalue_init(expr, type, type->base.loc);
                     operand = scc_parse_initializer(parser, expr);
                     return operand;
                 }
-                scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+                scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
                 Assert(expr != nullptr);
                 // FIXME pos
                 scc_ast_expr_cast_init(expr, type, operand, type->base.loc);
@@ -558,7 +559,7 @@ static scc_ast_expr_t *parse_unary_expression(scc_parser_t *parser) {
             return nullptr;
         }
 
-        scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_unary_init(expr, op, operand, pos);
         return expr;
@@ -587,12 +588,12 @@ static scc_ast_expr_t *parse_sizeof_expression(scc_parser_t *parser) {
         return nullptr;
     }
 
-    scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+    scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
 
     if (next->type == SCC_TOK_L_PAREN) {
         scc_parser_store(parser);
         scc_parser_next(parser);
-        scc_ast_type_t *type_name = scc_parse_type_name(parser);
+        scc_ast_qual_type_t *type_name = scc_parse_type_name(parser);
         if (type_name == nullptr) {
             scc_parser_restore(parser);
             goto next;
@@ -633,7 +634,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
 
         scc_parser_store(parser);
         scc_parser_next(parser);
-        scc_ast_type_t *type = scc_parse_type_name(parser);
+        scc_ast_qual_type_t *type = scc_parse_type_name(parser);
         if (!type) {
             scc_parser_restore(parser);
             return nullptr;
@@ -642,7 +643,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
             SCC_ERROR(scc_parser_got_current_pos(parser), "Expected ')'");
         }
-        scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         scc_ast_expr_lvalue_init(expr, type, pos);
         left = scc_parse_initializer(parser, expr);
         return left;
@@ -671,7 +672,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
                 parser_sync(parser);
                 return nullptr;
             }
-            scc_ast_expr_t *subscript = scc_malloc(sizeof(scc_ast_expr_t));
+            scc_ast_expr_t *subscript = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
             Assert(subscript != nullptr);
             scc_ast_expr_array_subscript_init(subscript, left, index, pos);
             left = subscript;
@@ -708,7 +709,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
                     return nullptr;
                 }
             }
-            scc_ast_expr_t *call = scc_malloc(sizeof(scc_ast_expr_t));
+            scc_ast_expr_t *call = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
             Assert(call != nullptr);
             scc_ast_expr_call_init(call, left, &args, pos);
             left = call;
@@ -730,7 +731,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
             }
             const char *name = scc_str_as_cstr(&ident_tok.lexeme);
 
-            scc_ast_expr_t *member = scc_malloc(sizeof(scc_ast_expr_t));
+            scc_ast_expr_t *member = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
             Assert(member != nullptr);
             if (op_tok.type == SCC_TOK_DOT) {
                 scc_ast_expr_member_init(member, left, name, ident_tok.loc);
@@ -749,7 +750,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
             if (!scc_parser_next_consume(parser, &op_tok))
                 return left;
             scc_ast_expr_op_t op = map_token_to_unary_op(op_tok.type, false);
-            scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+            scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
             Assert(expr != nullptr);
             scc_ast_expr_unary_init(expr, op, left, op_tok.loc);
             scc_lexer_tok_drop(&op_tok);
@@ -784,7 +785,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     case SCC_TOK_IDENT: {
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
-        expr = scc_malloc(sizeof(scc_ast_expr_t));
+        expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_identifier_init(expr, scc_str_as_cstr(&tok.lexeme),
                                      tok.loc);
@@ -793,7 +794,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     case SCC_TOK_INT_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
-        expr = scc_malloc(sizeof(scc_ast_expr_t));
+        expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_literal_int_init(expr, scc_str_as_cstr(&tok.lexeme), false,
                                       tok.loc);
@@ -802,7 +803,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     case SCC_TOK_FLOAT_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
-        expr = scc_malloc(sizeof(scc_ast_expr_t));
+        expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_literal_float_init(expr, scc_str_as_cstr(&tok.lexeme),
                                         false, tok.loc);
@@ -811,7 +812,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     case SCC_TOK_CHAR_LITERAL: {
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
-        expr = scc_malloc(sizeof(scc_ast_expr_t));
+        expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_literal_char_init(expr, scc_str_as_cstr(&tok.lexeme),
                                        false, tok.loc);
@@ -834,7 +835,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             scc_str_append(&string, &tmp);
         }
 
-        expr = scc_malloc(sizeof(scc_ast_expr_t));
+        expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         // FIXME loc
         scc_ast_expr_literal_string_init(expr, scc_str_as_cstr(&string), true,
@@ -879,7 +880,7 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
             parser_sync(parser);
             return nullptr;
         }
-        scc_ast_expr_t *expr = scc_malloc(sizeof(scc_ast_expr_t));
+        scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_ctx);
         Assert(expr != nullptr);
         scc_ast_expr_binary_init(expr, SCC_AST_OP_COMMA, left, right, pos);
         left = expr;

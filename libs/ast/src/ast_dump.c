@@ -53,7 +53,7 @@ static const char *node_type_names[] = {
     [SCC_AST_EXPR_STRING_LITERAL] = "StringLiteralExpr",
     [SCC_AST_EXPR_IDENTIFIER] = "IdentifierExpr",
     [scc_ast_expr_t_END] = "ERROR",
-    [scc_ast_type_t_BEGIN] = "ERROR",
+    [scc_ast_qual_type_t_BEGIN] = "ERROR",
     [SCC_AST_TYPE_BUILTIN] = "BuiltinType",
     [SCC_AST_TYPE_POINTER] = "PointerType",
     [SCC_AST_TYPE_ARRAY] = "ArrayType",
@@ -62,7 +62,7 @@ static const char *node_type_names[] = {
     [SCC_AST_TYPE_UNION] = "UnionType",
     [SCC_AST_TYPE_ENUM] = "EnumType",
     [SCC_AST_TYPE_TYPEDEF] = "TypedefType",
-    [scc_ast_type_t_END] = "ERROR",
+    [scc_ast_qual_type_t_END] = "ERROR",
     [scc_ast_translation_unit_t_BEGIN] = "ERROR",
     [SCC_AST_TRANSLATION_UNIT] = "TranslationUnit",
     [scc_ast_translation_unit_t_END] = "ERROR",
@@ -200,8 +200,8 @@ static inline void dump_child_node(scc_tree_dump_t *td, scc_ast_node_t *child,
     scc_tree_dump_pop(td);
 }
 
-static inline void dump_quals(scc_ast_decl_specifier_t quals,
-                              scc_tree_dump_t *td) {
+static inline void dump_quals(scc_tree_dump_t *td,
+                              scc_ast_decl_specifier_t quals) {
     if (quals.is_atomic)
         scc_tree_dump_value(td, " atomic");
     if (quals.is_restrict)
@@ -216,18 +216,20 @@ static inline void dump_quals(scc_ast_decl_specifier_t quals,
         scc_tree_dump_value(td, " extern");
 }
 
-static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_t *td) {
+static void dump_type_impl(scc_tree_dump_t *td,
+                           const scc_ast_qual_type_t *type) {
     if (!type)
         return;
 
     scc_tree_dump_begin_line(td);
     scc_tree_dump_node(td, "%s", get_node_type_str(type->base.type));
-    dump_quals(type->quals, td);
+    dump_quals(td, type->quals);
 
     switch (type->base.type) {
     case SCC_AST_TYPE_BUILTIN:
-        scc_tree_dump_value(td, " '%s'",
-                            get_builtin_type_str(type->builtin.type));
+        scc_tree_dump_value(
+            td, " '%s'",
+            get_builtin_type_str(scc_ast_canon_type(type)->builtin.type));
         break;
     case SCC_AST_TYPE_POINTER:
         scc_tree_dump_value(td, " pointer");
@@ -239,25 +241,29 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_t *td) {
         scc_tree_dump_value(td, " function");
         break;
     case SCC_AST_TYPE_STRUCT:
-        if (type->record.name)
-            scc_tree_dump_value(td, " 'struct %s'", type->record.name);
+        if (scc_ast_canon_type(type)->record.name)
+            scc_tree_dump_value(td, " 'struct %s'",
+                                scc_ast_canon_type(type)->record.name);
         else
             scc_tree_dump_value(td, " <anonymous struct>");
         break;
     case SCC_AST_TYPE_UNION:
-        if (type->record.name)
-            scc_tree_dump_value(td, " 'union %s'", type->record.name);
+        if (scc_ast_canon_type(type)->record.name)
+            scc_tree_dump_value(td, " 'union %s'",
+                                scc_ast_canon_type(type)->record.name);
         else
             scc_tree_dump_value(td, " <anonymous union>");
         break;
     case SCC_AST_TYPE_ENUM:
-        if (type->record.name)
-            scc_tree_dump_value(td, " 'enum %s'", type->record.name);
+        if (scc_ast_canon_type(type)->record.name)
+            scc_tree_dump_value(td, " 'enum %s'",
+                                scc_ast_canon_type(type)->record.name);
         else
             scc_tree_dump_value(td, " anonymous enum");
         break;
     case SCC_AST_TYPE_TYPEDEF:
-        scc_tree_dump_value(td, " '%s'", type->typedef_type.name);
+        scc_tree_dump_value(td, " '%s'",
+                            scc_ast_canon_type(type)->typedef_type.name);
         break;
     default:
         break;
@@ -265,26 +271,35 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_t *td) {
 
     switch (type->base.type) {
     case SCC_AST_TYPE_POINTER:
-        dump_child_node(td, (scc_ast_node_t *)type->pointer.pointee, true);
+        dump_child_node(
+            td, (scc_ast_node_t *)scc_ast_canon_type(type)->pointer.pointee,
+            true);
         break;
     case SCC_AST_TYPE_ARRAY:
-        dump_child_node(td, (scc_ast_node_t *)type->array.element,
-                        type->array.size == nullptr);
-        if (type->array.size)
-            dump_child_node(td, (scc_ast_node_t *)type->array.size, true);
+        dump_child_node(
+            td, (scc_ast_node_t *)scc_ast_canon_type(type)->array.element,
+            scc_ast_canon_type(type)->array.size == nullptr);
+        if (scc_ast_canon_type(type)->array.size)
+            dump_child_node(
+                td, (scc_ast_node_t *)scc_ast_canon_type(type)->array.size,
+                true);
         break;
     case SCC_AST_TYPE_FUNCTION:
         scc_tree_dump_push(td, false);
         scc_tree_dump_begin_line(td);
         scc_tree_dump_node(td, "%s", "ReturnType");
-        dump_child_node(td, (scc_ast_node_t *)type->function.return_type, true);
+        dump_child_node(
+            td,
+            (scc_ast_node_t *)scc_ast_canon_type(type)->function.return_type,
+            true);
         scc_tree_dump_pop(td);
 
         scc_tree_dump_push(td, true);
-        if (scc_vec_size(type->function.params) != 0) {
-            scc_vec_foreach(type->function.params, i) {
-                scc_ast_decl_t *param = scc_vec_at(type->function.params, i);
-                dump_type_impl(param->param.type, td);
+        if (scc_vec_size(scc_ast_canon_type(type)->function.params) != 0) {
+            scc_vec_foreach(scc_ast_canon_type(type)->function.params, i) {
+                scc_ast_decl_t *param =
+                    scc_vec_at(scc_ast_canon_type(type)->function.params, i);
+                dump_type_impl(td, param->param.type);
             }
         } else {
             scc_tree_dump_begin_line(td);
@@ -297,7 +312,7 @@ static void dump_type_impl(scc_ast_type_t *type, scc_tree_dump_t *td) {
     }
 }
 
-static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_t *td) {
+static void dump_expr_impl(scc_tree_dump_t *td, const scc_ast_expr_t *expr) {
     if (!expr)
         return;
 
@@ -401,7 +416,7 @@ static void dump_expr_impl(scc_ast_expr_t *expr, scc_tree_dump_t *td) {
     }
 }
 
-static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_t *td) {
+static void dump_stmt_impl(scc_tree_dump_t *td, const scc_ast_stmt_t *stmt) {
     if (!stmt)
         return;
 
@@ -479,7 +494,7 @@ static void dump_stmt_impl(scc_ast_stmt_t *stmt, scc_tree_dump_t *td) {
     }
 }
 
-static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_t *td) {
+static void dump_decl_impl(scc_tree_dump_t *td, const scc_ast_decl_t *decl) {
     if (!decl)
         return;
 
@@ -535,8 +550,8 @@ static void dump_decl_impl(scc_ast_decl_t *decl, scc_tree_dump_t *td) {
     }
 }
 
-static void dump_unit_impl(scc_ast_translation_unit_t *unit,
-                           scc_tree_dump_t *td) {
+static void dump_unit_impl(scc_tree_dump_t *td,
+                           const scc_ast_translation_unit_t *unit) {
     if (!unit)
         return;
 
@@ -552,13 +567,13 @@ void scc_ast_dump_node(scc_tree_dump_t *td, const scc_ast_node_t *node) {
     if (!node)
         return;
     if (SCC_AST_IS_A(scc_ast_expr_t, node))
-        dump_expr_impl(SCC_AST_CAST_TO(scc_ast_expr_t, node), td);
+        dump_expr_impl(td, SCC_AST_CAST_TO(scc_ast_expr_t, node));
     else if (SCC_AST_IS_A(scc_ast_stmt_t, node))
-        dump_stmt_impl(SCC_AST_CAST_TO(scc_ast_stmt_t, node), td);
+        dump_stmt_impl(td, SCC_AST_CAST_TO(scc_ast_stmt_t, node));
     else if (SCC_AST_IS_A(scc_ast_decl_t, node))
-        dump_decl_impl(SCC_AST_CAST_TO(scc_ast_decl_t, node), td);
-    else if (SCC_AST_IS_A(scc_ast_type_t, node))
-        dump_type_impl(SCC_AST_CAST_TO(scc_ast_type_t, node), td);
+        dump_decl_impl(td, SCC_AST_CAST_TO(scc_ast_decl_t, node));
+    else if (SCC_AST_IS_A(scc_ast_qual_type_t, node))
+        dump_type_impl(td, SCC_AST_CAST_TO(scc_ast_qual_type_t, node));
     else if (SCC_AST_IS_A(scc_ast_translation_unit_t, node))
-        dump_unit_impl(SCC_AST_CAST_TO(scc_ast_translation_unit_t, node), td);
+        dump_unit_impl(td, SCC_AST_CAST_TO(scc_ast_translation_unit_t, node));
 }

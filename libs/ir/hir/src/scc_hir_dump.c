@@ -429,6 +429,18 @@ void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
             scc_tree_dump_append(ctx->dump_ctx, ")");
         }
         break;
+    case SCC_HIR_TYPE_STRUCT:
+    case SCC_HIR_TYPE_UNION:
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "%s {",
+                                 type->tag == SCC_HIR_TYPE_STRUCT ? "struct"
+                                                                  : "union");
+        scc_vec_foreach(type->data.aggregate.fields, i) {
+            scc_hir_dump_type_linear(
+                ctx, scc_vec_at(type->data.aggregate.fields, i));
+            scc_tree_dump_append(ctx->dump_ctx, ";");
+        }
+        scc_tree_dump_append(ctx->dump_ctx, "}");
+        break;
     default:
         LOG_ERROR("invalid type tag");
         break;

@@ -18,8 +18,8 @@ void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
                          scc_hir_cprog_t *cprog);
 void scc_ast2ir_ctx_drop(scc_ast2ir_ctx_t *ctx);
 
-void scc_ast2ir_translation_unit(scc_ast2ir_ctx_t *ctx,
-                                 const scc_ast_translation_unit_t *tu);
+void scc_ast2ir_run(scc_ast2ir_ctx_t *ctx,
+                    const scc_ast_translation_unit_t *tu);
 void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
                      cbool is_global);
 scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
@@ -27,6 +27,6 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
                                     cbool is_lvalue);
 void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt);
 scc_hir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
-                                   const scc_ast_type_t *ast_type);
+                                   const scc_ast_qual_type_t *ast_type);
 
 #endif /* __SCC_AST2IR_H__ */

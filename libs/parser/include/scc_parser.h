@@ -14,12 +14,13 @@ typedef struct scc_parser {
     scc_lexer_tok_ring_t *ring;
     usize checkpoint;
 
-    scc_sema_callbacks_t sema_callbacks;
+    scc_ast_ctx_t *ast_ctx;
+    scc_sema_ctx_t sema_callbacks;
     scc_ast_translation_unit_t *translation_unit;
     int errcode;
 } scc_parser_t;
 
-// static inline scc_ast_type_t *scc_parser_
+// static inline scc_ast_qual_type_t *scc_parser_
 
 /**
  * @brief 初始化解析器
@@ -28,7 +29,7 @@ typedef struct scc_parser {
  * @param callbacks 语义分析回调(可为 nullptr)
  */
 void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
-                     scc_sema_callbacks_t *callbacks);
+                     scc_ast_ctx_t *ast_ctx, scc_sema_ctx_t *callbacks);
 
 /**
  * @brief 销毁解析器
@@ -74,9 +75,9 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser);
  * @return 类型 AST 节点
  */
 scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
-                                     scc_ast_type_t *type);
-scc_ast_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser);
-scc_ast_type_t *scc_parse_type_name(scc_parser_t *parser);
+                                     scc_ast_qual_type_t *type);
+scc_ast_qual_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser);
+scc_ast_qual_type_t *scc_parse_type_name(scc_parser_t *parser);
 
 static inline void scc_parse_decl_sema(scc_parser_t *parser,
                                        scc_ast_decl_t *decl) {
@@ -100,14 +101,14 @@ static inline void scc_parse_stmt_sema(scc_parser_t *parser,
 }
 
 static inline void scc_parse_type_sema(scc_parser_t *parser,
-                                       scc_ast_type_t *type) {
+                                       scc_ast_qual_type_t *type) {
     parser->sema_callbacks.on_type(parser->sema_callbacks.context,
                                    type ? type->base.type : SCC_AST_UNKNOWN,
                                    type);
 }
 
-static inline scc_ast_type_t *scc_parse_got_type(scc_parser_t *parser,
-                                                 const char *name) {
+static inline const scc_ast_qual_type_t *
+scc_parse_got_type(scc_parser_t *parser, const char *name) {
     return parser->sema_callbacks.got_type(parser->sema_callbacks.context,
                                            name);
 }

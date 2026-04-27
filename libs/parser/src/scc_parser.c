@@ -9,8 +9,8 @@ static void dummy_sema_callback(void *context, scc_ast_node_kind_t node_type,
     return;
 }
 
-static scc_ast_type_t *dummy_got_type_callback(void *context,
-                                               const char *name) {
+static const scc_ast_qual_type_t *dummy_got_type_callback(void *context,
+                                                          const char *name) {
     (void)context;
     (void)name;
     return nullptr;
@@ -20,8 +20,11 @@ static scc_ast_type_t *dummy_got_type_callback(void *context,
     assigned_val = value ? value : default
 
 void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
-                     scc_sema_callbacks_t *callbacks) {
+                     scc_ast_ctx_t *ast_ctx, scc_sema_ctx_t *callbacks) {
     Assert(parser != nullptr && tok_ring != nullptr);
+    Assert(ast_ctx != nullptr);
+    parser->ast_ctx = ast_ctx;
+
     parser->ring = tok_ring;
     parser->errcode = 0;
     parser->translation_unit = nullptr;

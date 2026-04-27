@@ -184,9 +184,11 @@ int main(int argc, const char **argv, const char **envp) {
     scc_lexer_tok_ring_t *tok_ring =
         scc_pproc_to_ring(&pproc, 1024, false, false);
     scc_parser_t parser;
-    scc_sema_callbacks_t sema_callbacks;
-    scc_sema_init(&sema_callbacks);
-    scc_parser_init(&parser, tok_ring, &sema_callbacks);
+    scc_ast_ctx_t ast_ctx;
+    scc_ast_ctx_init(&ast_ctx);
+    scc_sema_ctx_t sema_callbacks;
+    scc_sema_init(&sema_callbacks, &ast_ctx);
+    scc_parser_init(&parser, tok_ring, &ast_ctx, &sema_callbacks);
     scc_ast_translation_unit_t *translation_unit =
         scc_parse_translation_unit(&parser);
 
@@ -221,7 +223,7 @@ sstream_drop:
     scc_hir_cprog_t cprog;
     scc_hir_cprog_init(&cprog);
     scc_ast2ir_ctx_init(&ast2ir_ctx, &scc_ast_abi_impl, &cprog);
-    scc_ast2ir_translation_unit(&ast2ir_ctx, translation_unit);
+    scc_ast2ir_run(&ast2ir_ctx, translation_unit);
     scc_ast2ir_ctx_drop(&ast2ir_ctx);
 
     if (config.emit_hir) {
