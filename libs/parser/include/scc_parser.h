@@ -15,7 +15,8 @@ typedef struct scc_parser {
     usize checkpoint;
 
     scc_ast_ctx_t *ast_ctx;
-    scc_sema_ctx_t sema_callbacks;
+    scc_sema_ctx_t *sema_ctx;
+    int owned_sema;
     scc_ast_translation_unit_t *translation_unit;
     int errcode;
 } scc_parser_t;
@@ -79,38 +80,49 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
 scc_ast_qual_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser);
 scc_ast_qual_type_t *scc_parse_type_name(scc_parser_t *parser);
 
+static inline void scc_sema_decl(scc_parser_t *parser, scc_ast_node_kind_t kind,
+                                 scc_ast_decl_t *decl) {
+    parser->sema_ctx->on_decl(parser->sema_ctx, kind, decl);
+}
+
+static inline void scc_sema_expr(scc_parser_t *parser, scc_ast_node_kind_t kind,
+                                 scc_ast_expr_t *expr) {
+    parser->sema_ctx->on_expr(parser->sema_ctx, kind, expr);
+}
+
+static inline void scc_sema_stmt(scc_parser_t *parser, scc_ast_node_kind_t kind,
+                                 scc_ast_stmt_t *stmt) {
+    parser->sema_ctx->on_stmt(parser->sema_ctx, kind, stmt);
+}
+
+static inline void scc_sema_type(scc_parser_t *parser, scc_ast_node_kind_t kind,
+                                 scc_ast_qual_type_t *type) {
+    parser->sema_ctx->on_type(parser->sema_ctx, kind, type);
+}
+
 static inline void scc_parse_decl_sema(scc_parser_t *parser,
                                        scc_ast_decl_t *decl) {
-    parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
-                                   decl ? decl->base.type : SCC_AST_UNKNOWN,
-                                   decl);
+    scc_sema_decl(parser, decl ? decl->base.type : SCC_AST_UNKNOWN, decl);
 }
 
 static inline void scc_parse_expr_sema(scc_parser_t *parser,
                                        scc_ast_expr_t *expr) {
-    parser->sema_callbacks.on_expr(parser->sema_callbacks.context,
-                                   expr ? expr->base.type : SCC_AST_UNKNOWN,
-                                   expr);
+    scc_sema_expr(parser, expr ? expr->base.type : SCC_AST_UNKNOWN, expr);
 }
 
 static inline void scc_parse_stmt_sema(scc_parser_t *parser,
                                        scc_ast_stmt_t *stmt) {
-    parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   stmt ? stmt->base.type : SCC_AST_UNKNOWN,
-                                   stmt);
+    scc_sema_stmt(parser, stmt ? stmt->base.type : SCC_AST_UNKNOWN, stmt);
 }
 
 static inline void scc_parse_type_sema(scc_parser_t *parser,
                                        scc_ast_qual_type_t *type) {
-    parser->sema_callbacks.on_type(parser->sema_callbacks.context,
-                                   type ? type->base.type : SCC_AST_UNKNOWN,
-                                   type);
+    scc_sema_type(parser, type ? type->base.type : SCC_AST_UNKNOWN, type);
 }
 
 static inline const scc_ast_qual_type_t *
 scc_parse_got_type(scc_parser_t *parser, const char *name) {
-    return parser->sema_callbacks.got_type(parser->sema_callbacks.context,
-                                           name);
+    return parser->sema_ctx->got_type(parser->sema_ctx, name);
 }
 
 #endif /* __SCC_PARSER_H__ */

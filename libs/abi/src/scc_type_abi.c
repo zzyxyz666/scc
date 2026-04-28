@@ -7,6 +7,12 @@ void scc_abi_compute_ast_type_layout(const scc_abi_type_calc_t *ctx, void *type,
     scc_ast_qual_type_t *ast_type = type;
     scc_abi_base_type_kind_t kind = SCC_ABI_TYPE_VOID;
     switch (scc_ast_canon_type(ast_type)->builtin.type) {
+    case SCC_AST_BUILTIN_TYPE_VA_LIST:
+        kind = SCC_ABI_TYPE_VA_LIST;
+        break;
+    case SCC_AST_BUILTIN_TYPE_BOOL:
+        kind = SCC_ABI_TYPE_I_INT;
+        break;
     case SCC_AST_BUILTIN_TYPE_VOID:
         kind = SCC_ABI_TYPE_VOID;
         break;

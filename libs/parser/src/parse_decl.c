@@ -290,8 +290,7 @@ CONTINUE:
         decl->var.init = scc_parse_initializer(parser, lvalue);
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
         scc_parse_decl_sema(parser, decl);
-        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
-                                       scc_ast_decl_t_BEGIN, nullptr);
+        scc_sema_decl(parser, scc_ast_decl_t_BEGIN, nullptr);
         // FIXME hack struct
         scc_vec_foreach(decl->func.type->type->function.params, i) {
             scc_ast_decl_t *param =
@@ -300,8 +299,7 @@ CONTINUE:
             scc_parse_decl_sema(parser, param);
         }
         scc_ast_stmt_t *body = scc_parse_statement(parser);
-        parser->sema_callbacks.on_decl(parser->sema_callbacks.context,
-                                       scc_ast_decl_t_END, nullptr);
+        scc_sema_decl(parser, scc_ast_decl_t_END, nullptr);
         Assert(decl->base.type == SCC_AST_DECL_FUNC);
         decl->func.body = body;
         Assert(decl->func.type != nullptr);

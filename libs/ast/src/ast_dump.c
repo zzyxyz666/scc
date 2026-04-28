@@ -511,14 +511,22 @@ static void dump_decl_impl(scc_tree_dump_t *td, const scc_ast_decl_t *decl) {
                             i + 1 == scc_vec_size(decl->list.vars));
         }
         break;
-    case SCC_AST_DECL_VAR:
+    case SCC_AST_DECL_VAR: {
         if (decl->var.type) {
-            dump_child_node(td, (scc_ast_node_t *)decl->var.type,
-                            decl->var.init == nullptr);
+            scc_ast_qual_type_t *type = decl->var.type;
+            dump_child_node(td, &type->base, decl->var.init == nullptr);
+            // if ((type->base.type == SCC_AST_TYPE_STRUCT ||
+            //      type->base.type == SCC_AST_TYPE_ENUM ||
+            //      type->base.type == SCC_AST_TYPE_UNION) &&
+            //     scc_ast_canon_type(type)->record.decl) {
+            //     dump_child_node(
+            //         td, (scc_ast_node_t
+            //         *)scc_ast_canon_type(type)->record.decl, true);
+            // }
             if (decl->var.init)
                 dump_child_node(td, (scc_ast_node_t *)decl->var.init, true);
         }
-        break;
+    } break;
     case SCC_AST_DECL_FUNC:
         if (decl->func.type) {
             dump_child_node(td, (scc_ast_node_t *)decl->func.type,

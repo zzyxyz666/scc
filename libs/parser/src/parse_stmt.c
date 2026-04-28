@@ -149,8 +149,7 @@ static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser,
     scc_ast_block_item_vec_t block_items;
     scc_vec_init(block_items);
 
-    parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   scc_ast_stmt_t_BEGIN, nullptr);
+    scc_sema_stmt(parser, scc_ast_stmt_t_BEGIN, nullptr);
     while (!scc_parser_consume_if(parser, SCC_TOK_R_BRACE)) {
         /// TODO
         // scc_parse_is_decl();
@@ -167,8 +166,7 @@ static scc_ast_stmt_t *parse_compound_statement(scc_parser_t *parser,
         }
         scc_vec_push(block_items, ret);
     }
-    parser->sema_callbacks.on_stmt(parser->sema_callbacks.context,
-                                   scc_ast_stmt_t_END, nullptr);
+    scc_sema_stmt(parser, scc_ast_stmt_t_END, nullptr);
 
     scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
     scc_ast_stmt_compound_init(stmt, &block_items, pos);
@@ -200,11 +198,15 @@ static scc_ast_stmt_t *parse_switch_statement(scc_parser_t *parser,
     if (!scc_parser_consume_if(parser, SCC_TOK_SWITCH)) {
         return nullptr;
     }
+    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    stmt->base.type = SCC_AST_STMT_SWITCH;
 
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
-    scc_ast_stmt_t *statement = scc_parse_statement(parser);
 
-    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    scc_sema_stmt(parser, scc_ast_stmt_t_BEGIN, stmt);
+    scc_ast_stmt_t *statement = scc_parse_statement(parser);
+    scc_sema_stmt(parser, scc_ast_stmt_t_END, stmt);
+
     scc_ast_stmt_switch_init(stmt, expression, statement, pos);
     return stmt;
 }
@@ -214,11 +216,15 @@ static scc_ast_stmt_t *parse_while_statement(scc_parser_t *parser,
     if (!scc_parser_consume_if(parser, SCC_TOK_WHILE)) {
         return nullptr;
     }
+    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    stmt->base.type = SCC_AST_STMT_WHILE;
 
     scc_ast_expr_t *expression = ast_parse_paren_expression(parser);
-    scc_ast_stmt_t *statement = scc_parse_statement(parser);
 
-    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    scc_sema_stmt(parser, scc_ast_stmt_t_BEGIN, stmt);
+    scc_ast_stmt_t *statement = scc_parse_statement(parser);
+    scc_sema_stmt(parser, scc_ast_stmt_t_END, stmt);
+
     scc_ast_stmt_while_init(stmt, expression, statement, pos);
     return stmt;
 }
@@ -228,8 +234,12 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
     if (!scc_parser_consume_if(parser, SCC_TOK_DO)) {
         return nullptr;
     }
+    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    stmt->base.type = SCC_AST_STMT_DO_WHILE;
 
+    scc_sema_stmt(parser, scc_ast_stmt_t_BEGIN, stmt);
     scc_ast_stmt_t *statement = scc_parse_statement(parser);
+    scc_sema_stmt(parser, scc_ast_stmt_t_END, stmt);
 
     if (!scc_parser_consume_if(parser, SCC_TOK_WHILE)) {
         SCC_ERROR(scc_parser_got_current_pos(parser),
@@ -243,7 +253,6 @@ static scc_ast_stmt_t *parse_do_while_statement(scc_parser_t *parser,
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected semicolon after jump statement.");
     }
-    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
     scc_ast_stmt_do_while_init(stmt, expression, statement, pos);
     return stmt;
 }
@@ -263,6 +272,8 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser,
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected '(' before like `( expression )` .");
     }
+    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
+    stmt->base.type = SCC_AST_STMT_FOR;
 
     scc_ast_node_t *init = nullptr;
     scc_ast_expr_t *cond = nullptr;
@@ -293,9 +304,10 @@ static scc_ast_stmt_t *parse_for_statement(scc_parser_t *parser,
                   "Expected ')' after like `( expression )` .");
     }
 
+    scc_sema_stmt(parser, scc_ast_stmt_t_BEGIN, stmt);
     body = scc_parse_statement(parser);
+    scc_sema_stmt(parser, scc_ast_stmt_t_END, stmt);
 
-    scc_ast_stmt_t *stmt = SCC_AST_ALLOC_STMT(parser->ast_ctx);
     scc_ast_stmt_for_init(stmt, init, cond, incr, body, pos);
     return stmt;
 }

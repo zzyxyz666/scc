@@ -17,6 +17,7 @@
  */
 typedef enum scc_abi_base_type_kind {
     SCC_ABI_TYPE_VOID,
+    SCC_ABI_TYPE_VA_LIST,
     SCC_ABI_TYPE_CHAR,
     SCC_ABI_TYPE_I_CHAR,
     SCC_ABI_TYPE_U_CHAR,

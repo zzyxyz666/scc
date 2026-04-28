@@ -575,22 +575,32 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
     }
     const scc_ast_qual_type_t *type = nullptr;
     if (name == nullptr) {
-        scc_ast_canon_type_t *canon = scc_ast_ctx_alloc_type(parser->ast_ctx);
-        scc_ast_decl_t *decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
-        _scc_ast_decl_record_init(decl, type_kind, name, nullptr, *pos);
-
-        const scc_ast_qual_type_t *type =
-            SCC_AST_ALLOC_QUAL_TYPE(parser->ast_ctx);
-        _scc_ast_type_record_init(type, canon, type_kind, name, decl, *pos);
-        return type;
+        name = "<anonymous>";
     }
     scc_str_append_cstr(&symbol_name, name, scc_strlen(name));
 
     type = scc_parse_got_type(parser, scc_str_as_cstr(&symbol_name));
     if (type == nullptr) {
+    new_type:
         scc_ast_canon_type_t *canon = scc_ast_ctx_alloc_type(parser->ast_ctx);
         scc_ast_decl_t *decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
-        _scc_ast_decl_record_init(decl, type_kind, name, nullptr, *pos);
+
+        scc_ast_node_kind_t decl_kind;
+        switch (type_kind) {
+        case SCC_AST_TYPE_ENUM:
+            decl_kind = SCC_AST_DECL_ENUM;
+            break;
+        case SCC_AST_TYPE_STRUCT:
+            decl_kind = SCC_AST_DECL_STRUCT;
+            break;
+        case SCC_AST_TYPE_UNION:
+            decl_kind = SCC_AST_DECL_UNION;
+            break;
+        default:
+            UNREACHABLE();
+            break;
+        }
+        _scc_ast_decl_record_init(decl, decl_kind, name, nullptr, *pos);
 
         const scc_ast_qual_type_t *qual_type =
             SCC_AST_ALLOC_QUAL_TYPE(parser->ast_ctx);
@@ -1264,36 +1274,21 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
                                      decl_name_tok.loc);
     }
 
-    if (decl_name_tok.type != SCC_TOK_IDENT) {
-        // TODO();
-        // if (decl_type->base.type == SCC_AST_TYPE_STRUCT ||
-        //     decl_type->base.type == SCC_AST_TYPE_UNION ||
-        //     decl_type->base.type == SCC_AST_TYPE_ENUM) {
-        //     if (scc_ast_canon_type(decl_type)->record.decl == nullptr) {
-        //         decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
-        //         Assert(decl != nullptr);
-        //         if (decl_type->base.type == SCC_AST_TYPE_STRUCT) {
-        //             scc_ast_decl_struct_init(
-        //                 decl, scc_ast_canon_type(decl_type)->record.name,
-        //                 nullptr, decl_type->base.loc);
-        //         } else if (decl_type->base.type == SCC_AST_TYPE_UNION) {
-        //             scc_ast_decl_union_init(
-        //                 decl, scc_ast_canon_type(decl_type)->record.name,
-        //                 nullptr, decl_type->base.loc);
-        //         } else {
-        //             scc_ast_decl_enum_init(
-        //                 decl, scc_ast_canon_type(decl_type)->record.name,
-        //                 nullptr, decl_type->base.loc);
-        //         }
-        //     } else {
-        //         decl = scc_ast_canon_type(decl_type)->record.decl;
-        //     }
-        // } else {
-        //     decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
-        //     scc_ast_decl_unsafe_val_init(decl, type, nullptr, nullptr,
-        //                                  decl_type->base.loc);
-        // }
-    }
+    // if (decl_name_tok.type != SCC_TOK_IDENT) {
+    //     if (decl_type->base.type == SCC_AST_TYPE_STRUCT ||
+    //         decl_type->base.type == SCC_AST_TYPE_UNION ||
+    //         decl_type->base.type == SCC_AST_TYPE_ENUM) {
+    //         if (scc_ast_canon_type(decl_type)->record.decl == nullptr) {
+    //             Panic("Expected a struct/union/enum declaration name");
+    //         }
+    //         decl = scc_ast_canon_type(decl_type)->record.decl;
+    //     } else {
+    //         // TODO();
+    //         // decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
+    //         // scc_ast_decl_unsafe_val_init(decl, type, nullptr, nullptr,
+    //         //                              decl_type->base.loc);
+    //     }
+    // }
     return decl;
 }
 

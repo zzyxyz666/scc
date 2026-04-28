@@ -7,8 +7,10 @@
 
 typedef struct {
     scc_hir_builder_t builder;
-    scc_hashtable_t ast2ir_cache; ///< ast node to ir ref cache
-    scc_hashtable_t symtab;       ///< symbol to ir_ref
+    scc_hashtable_t ast2ir_cache;   ///< ast node to ir ref cache
+    scc_hashtable_t break_cache;    ///< break cache
+    scc_hashtable_t continue_cache; ///< continue cache
+    scc_hashtable_t symtab;         ///< symbol to ir_ref
     // scc_strpool_t strpool;   ///< string pool
     const scc_abi_type_calc_t *abi;
     cbool hint_using_value; // 转换时尽可能使用value而不是alloc

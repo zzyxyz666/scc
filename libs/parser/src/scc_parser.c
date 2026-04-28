@@ -1,16 +1,16 @@
 #include <parser_utils.h>
 #include <scc_parser.h>
 
-static void dummy_sema_callback(void *context, scc_ast_node_kind_t node_type,
-                                void *node) {
+static void dummy_sema_callback(scc_sema_ctx_t *context,
+                                scc_ast_node_kind_t node_type, void *node) {
     (void)context;
     (void)node_type;
     (void)node;
     return;
 }
 
-static const scc_ast_qual_type_t *dummy_got_type_callback(void *context,
-                                                          const char *name) {
+static const scc_ast_qual_type_t *
+dummy_got_type_callback(scc_sema_ctx_t *context, const char *name) {
     (void)context;
     (void)name;
     return nullptr;
@@ -20,7 +20,7 @@ static const scc_ast_qual_type_t *dummy_got_type_callback(void *context,
     assigned_val = value ? value : default
 
 void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
-                     scc_ast_ctx_t *ast_ctx, scc_sema_ctx_t *callbacks) {
+                     scc_ast_ctx_t *ast_ctx, scc_sema_ctx_t *sema_ctx) {
     Assert(parser != nullptr && tok_ring != nullptr);
     Assert(ast_ctx != nullptr);
     parser->ast_ctx = ast_ctx;
@@ -28,32 +28,30 @@ void scc_parser_init(scc_parser_t *parser, scc_lexer_tok_ring_t *tok_ring,
     parser->ring = tok_ring;
     parser->errcode = 0;
     parser->translation_unit = nullptr;
-    if (callbacks) {
-        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_decl,
-                              callbacks->on_decl, dummy_sema_callback);
-        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_stmt,
-                              callbacks->on_stmt, dummy_sema_callback);
-        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_expr,
-                              callbacks->on_expr, dummy_sema_callback);
-        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.on_type,
-                              callbacks->on_type, dummy_sema_callback);
-        ASSIGN_PTR_OR_DEFAULT(parser->sema_callbacks.got_type,
-                              callbacks->got_type, dummy_got_type_callback);
-        parser->sema_callbacks.context = callbacks->context;
+    if (sema_ctx == nullptr) {
+        parser->sema_ctx = scc_malloc(sizeof(scc_sema_ctx_t));
+        Assert(parser->sema_ctx != nullptr);
+        parser->sema_ctx->on_decl = dummy_sema_callback;
+        parser->sema_ctx->on_stmt = dummy_sema_callback;
+        parser->sema_ctx->on_expr = dummy_sema_callback;
+        parser->sema_ctx->on_type = dummy_sema_callback;
+        parser->sema_ctx->got_type = dummy_got_type_callback;
+        parser->sema_ctx->context = nullptr;
+        parser->owned_sema = true;
     } else {
-        parser->sema_callbacks.on_decl = dummy_sema_callback;
-        parser->sema_callbacks.on_stmt = dummy_sema_callback;
-        parser->sema_callbacks.on_expr = dummy_sema_callback;
-        parser->sema_callbacks.on_type = dummy_sema_callback;
-        parser->sema_callbacks.got_type = dummy_got_type_callback;
-        parser->sema_callbacks.context = nullptr;
+        parser->owned_sema = false;
+        parser->sema_ctx = sema_ctx;
     }
 }
 
 void scc_parser_drop(scc_parser_t *parser) {
     // TODO: 释放 AST 内存
     scc_ring_free(*parser->ring);
-    scc_sema_drop(&parser->sema_callbacks);
+    if (parser->owned_sema) {
+        scc_free(parser->sema_ctx);
+    } else {
+        scc_sema_drop(parser->sema_ctx);
+    }
 }
 
 scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
