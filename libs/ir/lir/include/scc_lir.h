@@ -66,8 +66,6 @@ typedef struct scc_lir_instr {
 #define SCC_LIR_NONE() ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_NONE})
 #define SCC_LIR_VREG(n)                                                        \
     ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_VREG, .data.reg = (n)})
-#define SCC_LIR_PREG(r)                                                        \
-    ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_PREG, .data.reg = (r)})
 #define SCC_LIR_IMM(v)                                                         \
     ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_IMM, .data.imm = (v)})
 #define SCC_LIR_FIMM(v)                                                        \

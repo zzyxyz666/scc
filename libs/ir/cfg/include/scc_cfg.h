@@ -75,16 +75,18 @@ void scc_cfg_module_init(scc_cfg_module_t *module);
 void scc_cfg_module_drop(scc_cfg_module_t *module);
 scc_cfg_func_id_t scc_cfg_module_add_func(scc_cfg_module_t *module,
                                           const scc_cfg_func_t *func);
-scc_cfg_func_t *scc_cfg_module_unsafe_get_func(scc_cfg_module_t *module,
+scc_cfg_func_t *scc_cfg_module_unsafe_get_func(const scc_cfg_module_t *module,
                                                scc_cfg_func_id_t id);
 scc_cfg_bblock_id_t scc_cfg_module_add_bblock(scc_cfg_module_t *module,
                                               const scc_cfg_bblock_t *bblock);
-scc_cfg_bblock_t *scc_cfg_module_unsafe_get_bblock(scc_cfg_module_t *module,
-                                                   scc_cfg_bblock_id_t id);
+scc_cfg_bblock_t *
+scc_cfg_module_unsafe_get_bblock(const scc_cfg_module_t *module,
+                                 scc_cfg_bblock_id_t id);
 scc_cfg_symbol_id_t scc_cfg_module_add_symbol(scc_cfg_module_t *module,
                                               const scc_cfg_symbol_t *symbol);
-scc_cfg_symbol_t *scc_cfg_module_unsafe_get_symbol(scc_cfg_module_t *module,
-                                                   scc_cfg_symbol_id_t id);
+scc_cfg_symbol_t *
+scc_cfg_module_unsafe_get_symbol(const scc_cfg_module_t *module,
+                                 scc_cfg_symbol_id_t id);
 scc_cfg_symbol_id_t scc_cfg_module_lookup_symbol(const scc_cfg_module_t *module,
                                                  const char *name);
 

@@ -47,14 +47,27 @@ typedef struct scc_mir_bblock_meta {
 #define SCC_MIR_BBLOCK_VALUES(bblock)                                          \
     ((scc_mir_instr_vec_t *)&((bblock)->values))
 
+typedef struct scc_mir_stack_slot {
+    int slot_id;
+    int size;      // 通常是 8 字节 (指针大小)
+    int alignment; // 对齐要求
+    int offset;    // 相对于 RSP 的偏移 (最终确定)
+} scc_mir_stack_slot_t;
+typedef SCC_VEC(scc_mir_stack_slot_t) scc_mir_stack_slot_vec_t;
+
 typedef scc_cfg_func_t scc_mir_func_t;
 typedef struct scc_mir_func_meta {
     // 栈帧信息 (由 FrameLayout Pass 填充)
     int frame_size;
     int stack_alignment;
+
     // 寄存器分配信息
-    SCC_VEC(int) vreg_alloc; // vreg -> phys reg 映射
+    scc_mir_stack_slot_vec_t stack_slots;
+    scc_hashtable_t vreg2preg; // vreg -> phys reg，-1 表示溢出
+    scc_hashtable_t vreg2slot; // vreg -> stack slot index
 } scc_mir_func_meta_t;
 #define SCC_MIR_FUNC_META(func) ((scc_mir_func_meta_t *)(func)->meta)
+
+void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta);
 
 #endif /* __SCC_MIR_H__ */

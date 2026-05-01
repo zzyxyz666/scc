@@ -27,7 +27,7 @@ scc_cfg_func_id_t scc_cfg_module_add_func(scc_cfg_module_t *module,
     return id;
 }
 
-scc_cfg_func_t *scc_cfg_module_unsafe_get_func(scc_cfg_module_t *module,
+scc_cfg_func_t *scc_cfg_module_unsafe_get_func(const scc_cfg_module_t *module,
                                                scc_cfg_func_id_t id) {
     if (id == SCC_CFG_ID_nullptr) {
         Panic("nullptr func id");
@@ -48,8 +48,9 @@ scc_cfg_bblock_id_t scc_cfg_module_add_bblock(scc_cfg_module_t *module,
     return id;
 }
 
-scc_cfg_bblock_t *scc_cfg_module_unsafe_get_bblock(scc_cfg_module_t *module,
-                                                   scc_cfg_bblock_id_t id) {
+scc_cfg_bblock_t *
+scc_cfg_module_unsafe_get_bblock(const scc_cfg_module_t *module,
+                                 scc_cfg_bblock_id_t id) {
     if (id == SCC_CFG_ID_nullptr) {
         Panic("nullptr bblocks id");
     }
@@ -68,8 +69,9 @@ scc_cfg_symbol_id_t scc_cfg_module_add_symbol(scc_cfg_module_t *module,
     return id;
 }
 
-scc_cfg_symbol_t *scc_cfg_module_unsafe_get_symbol(scc_cfg_module_t *module,
-                                                   scc_cfg_symbol_id_t id) {
+scc_cfg_symbol_t *
+scc_cfg_module_unsafe_get_symbol(const scc_cfg_module_t *module,
+                                 scc_cfg_symbol_id_t id) {
     if (id == SCC_CFG_ID_nullptr) {
         Panic("nullptr symbol id");
     }

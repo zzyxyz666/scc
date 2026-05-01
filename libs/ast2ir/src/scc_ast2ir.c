@@ -27,7 +27,7 @@ static scc_hir_type_ref_t parse_base_type(scc_ast2ir_ctx_t *ctx,
     return SCC_HIR_REF_nullptr;
 }
 
-static inline void parse_struct_union_layout(scc_ast_qual_type_t *type) {}
+// static inline void parse_struct_union_layout(scc_ast_qual_type_t *type) {}
 
 // 辅助函数：计算数组实际长度（如果原长度为0）
 static void resolve_array_length(scc_ast2ir_ctx_t *ctx,
@@ -163,8 +163,7 @@ scc_hir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
             // FIXME hack
             ir_type.data.array.len = value.data.digit;
         }
-        break;
-    }
+    } break;
     case SCC_AST_TYPE_FUNCTION: {
         scc_hir_type_init(&ir_type, SCC_HIR_TYPE_FUNC);
 
@@ -187,8 +186,7 @@ scc_hir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
             scc_vec_push(params, tmp_type);
         }
         ir_type.data.function.params = params;
-        break;
-    }
+    } break;
     case SCC_AST_TYPE_STRUCT:
     case SCC_AST_TYPE_UNION: {
         scc_hir_type_init(&ir_type, ast_type->base.type == SCC_AST_TYPE_STRUCT
@@ -207,15 +205,13 @@ scc_hir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
                 scc_ast2ir_type(ctx, decl_field->var.type);
             scc_vec_push(ir_type.data.aggregate.fields, field_type);
         }
-        break;
-    }
+    } break;
     case SCC_AST_TYPE_ENUM:
-        scc_ast_canon_type_t int_canon_type = {
-            .builtin = SCC_AST_BUILTIN_TYPE_INT,
-        };
+        scc_ast_canon_type_t *int_canon_type = scc_ast_ctx_get_builtin_type(
+            ctx->ast_ctx, SCC_AST_BUILTIN_TYPE_INT);
         scc_ast_qual_type_t int_type = {
             .base.type = SCC_AST_TYPE_BUILTIN,
-            .type = &int_canon_type,
+            .type = int_canon_type,
         };
         return parse_base_type(ctx, &int_type);
     case SCC_AST_TYPE_TYPEDEF:
@@ -883,7 +879,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         if (stmt->for_stmt.incr) {
             scc_ast2ir_expr(ctx, stmt->for_stmt.incr, false);
         }
-        scc_hir_builder_jump(&ctx->builder, exit_block);
+        scc_hir_builder_jump(&ctx->builder, cond_block);
 
         scc_hir_builder_set_current_bblock(&ctx->builder, exit_block);
         break;
@@ -1124,9 +1120,13 @@ void scc_ast2ir_run(scc_ast2ir_ctx_t *ctx,
 }
 
 void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
-                         scc_hir_cprog_t *cprog) {
+                         scc_ast_ctx_t *ast_ctx, scc_hir_cprog_t *cprog) {
     Assert(ctx != nullptr);
+    Assert(abi != nullptr);
+    Assert(ast_ctx != nullptr);
+    Assert(cprog != nullptr);
     ctx->abi = abi;
+    ctx->ast_ctx = ast_ctx;
     scc_hir_builder_init(&ctx->builder, cprog);
     scc_hashtable_usize_init(&ctx->ast2ir_cache);
     scc_hashtable_usize_init(&ctx->break_cache);

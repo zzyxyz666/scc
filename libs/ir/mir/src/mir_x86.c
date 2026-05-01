@@ -8,7 +8,7 @@
 static const char *preg_name(int preg_id) {
     if (preg_id < 1 || preg_id >= SCC_X86_REG_COUNT)
         return "???";
-    return scc_x86_reg_table[preg_id].name;
+    return scc_x86_reg_table[preg_id].display_str;
 }
 
 void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_instr_t *instr) {
@@ -130,7 +130,8 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
     // case SCC_LIR_FNEG:
     // case SCC_LIR_FCVT:
     case SCC_LIR_ALLOCA: {
-        add_instr_2(isel, SCC_MIR_PSUEDO_ALLOCA, lir_val_to_mir_op(&instr->to),
+        add_instr_2(isel, (scc_x86_iform_t)SCC_MIR_PSUEDO_ALLOCA,
+                    lir_val_to_mir_op(&instr->to),
                     (scc_mir_operand_t){
                         .kind = SCC_MIR_OP_IMM,
                         .imm = instr->size,
@@ -310,7 +311,7 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
                         lir_val_to_mir_op(&instr->metadata.ret_val));
         }
 
-        add_instr_0(isel, SCC_X86_IFORM_RET_FAR);
+        add_instr_0(isel, SCC_X86_IFORM_RET_NEAR);
     } break;
 
     // case SCC_LIR_PARALLEL_COPY: {
@@ -362,7 +363,8 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
         break;
     }
 }
-static void sel_func(scc_lir_module_t *lir_module, const scc_lir_func_t *func) {
+static void sel_func(const scc_lir_module_t *lir_module,
+                     const scc_lir_func_t *func) {
     x86_isel_t isel;
 
     scc_vec_foreach(func->bblocks, i) {
@@ -383,11 +385,18 @@ static void sel_func(scc_lir_module_t *lir_module, const scc_lir_func_t *func) {
 }
 
 void scc_isel_x86_64(scc_mir_module_t *mir_module,
-                     scc_lir_module_t *lir_module) {
+                     const scc_lir_module_t *lir_module) {
     scc_vec_foreach(lir_module->cfg_module.funcs, i) {
         if (i == 0)
             continue;
         scc_lir_func_t *func = &scc_vec_at(lir_module->cfg_module.funcs, i);
+
+        scc_mir_func_meta_t *func_meta =
+            scc_malloc(sizeof(scc_mir_func_meta_t));
+        Assert(func_meta != nullptr);
+        scc_mir_func_meta_init(func_meta);
+        scc_vec_push(mir_module->func_metas, func_meta);
+        func->meta = func_meta;
         sel_func(lir_module, func);
     }
 }

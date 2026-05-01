@@ -136,7 +136,10 @@ static scc_lir_val_t ir_value_to_lir_operand(ir2lir_ctx_t *ctx,
         return SCC_LIR_VREG(vreg);
     }
     case SCC_HIR_VALUE_TAG_NULLPTR: {
-        return SCC_LIR_IMM(0);
+        scc_ap_t ap;
+        ap.data.digit = 0;
+        ap.capacity = -1;
+        return SCC_LIR_IMM(ap);
     }
     default: {
         // 其他所有产生值的指令：确保其指令已生成，然后返回 vreg

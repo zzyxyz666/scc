@@ -1,7 +1,7 @@
 #include <scc_lir2mir.h>
 
 extern void scc_isel_x86_64(scc_mir_module_t *mir_module,
-                            scc_lir_module_t *lir_module);
+                            const scc_lir_module_t *lir_module);
 
 void scc_lir2mir(scc_mir_module_t *mir_module,
                  const scc_lir_module_t *lir_module) {

@@ -186,13 +186,16 @@ int main(int argc, const char **argv, const char **envp) {
     scc_parser_t parser;
     scc_ast_ctx_t ast_ctx;
     scc_ast_ctx_init(&ast_ctx);
-    scc_sema_ctx_t sema_callbacks;
-    scc_sema_init(&sema_callbacks, &ast_ctx);
-    scc_parser_init(&parser, tok_ring, &ast_ctx, &sema_callbacks);
+    scc_sema_ctx_t sema_ctx;
+    scc_sema_init(&sema_ctx, &ast_ctx);
+    scc_parser_init(&parser, tok_ring, &ast_ctx, &sema_ctx);
     scc_ast_translation_unit_t *translation_unit =
         scc_parse_translation_unit(&parser);
+    if (parser.errcode != 0) {
+        return parser.errcode;
+    }
 
-    scc_sema_drop(&sema_callbacks);
+    scc_sema_drop(&sema_ctx);
     scc_parser_drop(&parser);
 pproc_drop:
     scc_pproc_drop(&pproc);
@@ -222,7 +225,7 @@ sstream_drop:
 #include <target/scc_abi_win_x64_pc.h>
     scc_hir_cprog_t cprog;
     scc_hir_cprog_init(&cprog);
-    scc_ast2ir_ctx_init(&ast2ir_ctx, &scc_ast_abi_impl, &cprog);
+    scc_ast2ir_ctx_init(&ast2ir_ctx, &scc_ast_abi_impl, &ast_ctx, &cprog);
     scc_ast2ir_run(&ast2ir_ctx, translation_unit);
     scc_ast2ir_ctx_drop(&ast2ir_ctx);
 

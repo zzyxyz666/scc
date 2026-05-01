@@ -17,6 +17,10 @@ typedef struct {
     cbool emit_hir;
     cbool emit_lir;
     cbool emit_mir;
+
+    cbool emit_mir_pass_reg_alloc;
+    cbool emit_mir_pass_stack_layout;
+    cbool emit_mir_pass_prolog_epilog;
 } scc_config_t;
 
 static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
