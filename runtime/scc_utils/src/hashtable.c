@@ -144,7 +144,7 @@ void *scc_hashtable_set(scc_hashtable_t *ht, const void *key, void *value) {
     return old_value;
 }
 
-void *scc_hashtable_get(scc_hashtable_t *ht, const void *key) {
+void *scc_hashtable_get(const scc_hashtable_t *ht, const void *key) {
     if (ht->entries.cap == 0)
         return nullptr;
 

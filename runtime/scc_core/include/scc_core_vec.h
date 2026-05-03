@@ -89,7 +89,7 @@ typedef size_t usize;
 #define scc_vec_size(vec) ((vec).size)
 #define scc_vec_cap(vec) ((vec).cap)
 #define scc_vec_foreach(vec, idx)                                              \
-    for (usize idx = 0; idx < scc_vec_size(vec); ++idx)
+    for (usize idx = 0; idx < scc_vec_size(vec); idx += 1)
 
 /**
  * @def scc_vec_push(vec, value)
@@ -146,6 +146,8 @@ typedef size_t usize;
  */
 #define scc_vec_free(vec)                                                      \
     do {                                                                       \
+        if ((vec).data == nullptr)                                             \
+            break;                                                             \
         __scc_vec_free((vec).data);                                            \
         (vec).data = nullptr;                                                  \
         (vec).size = (vec).cap = 0;                                            \

@@ -91,7 +91,7 @@ void *scc_hashtable_set(scc_hashtable_t *ht, const void *key, void *value);
  * @param key 查找键指针
  * @return 找到返回值指针，未找到返回nullptr
  */
-void *scc_hashtable_get(scc_hashtable_t *ht, const void *key);
+void *scc_hashtable_get(const scc_hashtable_t *ht, const void *key);
 
 /**
  * @brief 删除键值对

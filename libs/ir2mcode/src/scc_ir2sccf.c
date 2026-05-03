@@ -34,7 +34,7 @@ static inline void scc_ir_symbol_to_sect_data(const scc_cfg_symbol_t *symbol,
     // }
 }
 
-void scc_mir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
+void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
     // mir_module->symbol_metas
     // mir_module->cfg_module.funcs
     sccf_builder_init(builder);
