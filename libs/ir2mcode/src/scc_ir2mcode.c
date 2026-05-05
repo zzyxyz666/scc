@@ -7,14 +7,37 @@
 #include <x86/scc_x86_reg.h>
 
 void mir_x86_to_mcode(scc_mcode_t *mcode, const scc_mir_instr_t *ins) {
-    // scc_x86_operand_value_t ops[8] = {0};
-    // for (int i = 0; i < ins->num_operands; i += 1) {
-    // }
-    scc_x86_encode_inst(mcode, ins->opcode, (void *)&ins->operands);
+    scc_x86_operand_value_t ops[8] = {0};
+    for (int i = 0; i < ins->num_operands; i += 1) {
+        switch (ins->operands[i].kind) {
+        case SCC_MIR_OP_VREG:
+            Panic("can't convert vreg to mcode");
+            break;
+        case SCC_MIR_OP_PREG:
+            ops[i].kind = SCC_X86_OPR_REG;
+            ops[i].reg = ins->operands[i].preg;
+            break;
+        case SCC_MIR_OP_MEM:
+            Panic("can't convert mem to mcode");
+            break;
+        case SCC_MIR_OP_IMM:
+            ops[i].kind = SCC_X86_OPR_IMM;
+            ops[i].imm = ins->operands[i].imm;
+            break;
+        case SCC_MIR_OP_SYMBOL:
+        case SCC_MIR_OP_BLOCK:
+            ops[i].kind = SCC_X86_OPR_RELBR;
+            ops[i].imm = 0;
+            break;
+        default:
+            Panic("unsupported operand kind");
+        };
+    }
+    scc_x86_encode_inst(mcode, ins->opcode, ops);
 }
 
-static void scc_emit_mcode(scc_mcode_t *mcode,
-                           const scc_mir_instr_t *mir_instr) {
+void scc_ir2mcode_emit_instr(scc_mcode_t *mcode,
+                             const scc_mir_instr_t *mir_instr) {
     // TODO
     mir_x86_to_mcode(mcode, mir_instr);
 }
@@ -31,7 +54,7 @@ void scc_ir2mcode(scc_mcode_t *mcode, const scc_mir_module_t *mir_module) {
             scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES(bb);
             scc_vec_foreach(*instrs, i) {
                 const scc_mir_instr_t *ins = &scc_vec_at(*instrs, i);
-                scc_emit_mcode(mcode, ins);
+                scc_ir2mcode_emit_instr(mcode, ins);
             }
         }
     }

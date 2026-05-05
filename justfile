@@ -9,20 +9,20 @@ docs: build_docs
 
 count:
 	# you need download `tokei` it can download by cargo
-	tokei libs runtime src -e tests
+	tokei libs runtime src -e tests -e libs/mcode
 
 count-file:
 	# you need download `tokei` it can download by cargo
-	tokei libs runtime src -e tests --files
+	tokei libs runtime src -e tests -e libs/mcode --files
 
 clean:
 	cbuild clean
 
 build:
-	cbuild build -cclang --dev
+	cbuild build -cclang --release
 
 build-install: build
-	cp ./build/dev/scc ./scc
+	cp ./build/release/scc ./scc
 
 test-scc:
 	# windows: (Get-Content a.txt -Raw) -replace '\x1b\[[0-9;]*[a-zA-Z]', '' | Set-Content clean.txt

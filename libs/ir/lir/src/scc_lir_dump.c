@@ -159,7 +159,7 @@ static void dump_operand(scc_lir_dump_ctx_t *ctx, const scc_lir_val_t *op) {
         scc_tree_dump_append_fmt(td, "@%s",
                                  op->data.symbol ? op->data.symbol : "<null>");
         break;
-    case SCC_LIR_INSTR_KIND_ADDR: {
+    case SCC_LIR_INSTR_KIND_MEM: {
         const scc_lir_addr_t *addr = &op->data.addr;
         scc_tree_dump_append(td, "[");
         if (addr->base != -1) {

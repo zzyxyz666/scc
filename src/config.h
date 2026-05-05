@@ -18,6 +18,9 @@ typedef struct {
     cbool emit_lir;
     cbool emit_mir;
 
+    cbool emit_flatbin;
+    cbool emit_sccf;
+    cbool emit_target;
     cbool emit_mir_pass_reg_alloc;
     cbool emit_mir_pass_stack_layout;
     cbool emit_mir_pass_prolog_epilog;
@@ -43,6 +46,10 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         SCC_HINT_EMIT_HIR,
         SCC_HINT_EMIT_LIR,
         SCC_HINT_EMIT_MIR,
+
+        SCC_HINT_EMIT_FLATBIN,
+        SCC_HINT_EMIT_SCCF,
+        SCC_HINT_EMIT_TARGET,
     };
     static const char *scc_hints_en[] = {
         [SCC_HINT_PROG_NAME] = "scc",
@@ -65,6 +72,10 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_EMIT_LIR] = "Generate Low-level IR and exit",
         [SCC_HINT_EMIT_MIR] = "Generate Machine IR and exit",
 
+        [SCC_HINT_EMIT_FLATBIN] = "Generate flat binary and exit",
+        [SCC_HINT_EMIT_SCCF] = "Generate SCCF and exit",
+        [SCC_HINT_EMIT_TARGET] = "Generate target description and exit",
+
     };
     static const char *scc_hints_zh[] = {
         [SCC_HINT_PROG_NAME] = "scc",
@@ -84,6 +95,10 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_EMIT_HIR] = "生成`高级中间代码`并退出",
         [SCC_HINT_EMIT_LIR] = "生成`低级中间代码`并退出",
         [SCC_HINT_EMIT_MIR] = "生成`机器中间代码`并退出",
+
+        [SCC_HINT_EMIT_FLATBIN] = "生成`flat binary`并退出",
+        [SCC_HINT_EMIT_SCCF] = "生成`SCCF`并退出",
+        [SCC_HINT_EMIT_TARGET] = "生成`目标代码`并退出",
     };
 
     const char **scc_hints;
@@ -195,6 +210,26 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
                           scc_hints[SCC_HINT_EMIT_MIR]);
     scc_argparse_spec_setup_bool(&opt_mir.spec, &(config->emit_mir));
     scc_argparse_cmd_add_opt(root, &opt_mir);
+
+    // --emit-flatbin
+    scc_argparse_opt_t opt_flatbin;
+    scc_argparse_opt_init(&opt_flatbin, 0, "emit-flatbin",
+                          scc_hints[SCC_HINT_EMIT_FLATBIN]);
+    scc_argparse_spec_setup_bool(&opt_flatbin.spec, &(config->emit_flatbin));
+    scc_argparse_cmd_add_opt(root, &opt_flatbin);
+    // --emit-sccf
+    scc_argparse_opt_t opt_sccf;
+    scc_argparse_opt_init(&opt_sccf, 0, "emit-sccf",
+                          scc_hints[SCC_HINT_EMIT_SCCF]);
+    scc_argparse_spec_setup_bool(&opt_sccf.spec, &(config->emit_sccf));
+    scc_argparse_cmd_add_opt(root, &opt_sccf);
+    // --emit-target
+    scc_argparse_opt_t opt_emit_target;
+    scc_argparse_opt_init(&opt_emit_target, 0, "emit-target",
+                          scc_hints[SCC_HINT_EMIT_TARGET]);
+    scc_argparse_spec_setup_string(&opt_emit_target.spec,
+                                   &(config->emit_target));
+    scc_argparse_cmd_add_opt(root, &opt_emit_target);
 }
 
 #endif /* __SCC_CONFIG_H___ */

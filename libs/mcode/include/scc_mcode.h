@@ -4,7 +4,8 @@
 #include <scc_core.h>
 
 typedef enum {
-    SCC_MCODE_ARCH_AMD64,
+    SCC_MCODE_ARCH_NONE,
+    SCC_MCODE_ARCH_X86_64,
 } scc_mcode_arch_t;
 
 typedef SCC_VEC(u8) scc_mcode_buff_t;
@@ -17,6 +18,20 @@ typedef struct {
 static inline void scc_mcode_init(scc_mcode_t *mcode, scc_mcode_arch_t arch) {
     scc_vec_init(mcode->mcode);
     mcode->arch = arch;
+    mcode->is_littel_endian = true;
+}
+
+static inline char *scc_mcode_unsafe_data(scc_mcode_t *mcode) {
+    return (char *)scc_vec_unsafe_get_data(mcode->mcode);
+}
+
+static inline usize scc_mcode_size(scc_mcode_t *mcode) {
+    return scc_vec_size(mcode->mcode);
+}
+
+static inline void scc_mcode_drop(scc_mcode_t *mcode) {
+    scc_vec_free(mcode->mcode);
+    mcode->arch = SCC_MCODE_ARCH_NONE;
     mcode->is_littel_endian = true;
 }
 

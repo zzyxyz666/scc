@@ -37,7 +37,7 @@ typedef enum {
     SCC_LIR_INSTR_KIND_IMM,    // 整数立即数
     SCC_LIR_INSTR_KIND_FIMM,   // 浮点立即数
     SCC_LIR_INSTR_KIND_SYMBOL, // 全局符号 (函数名、全局变量、字符串常量)
-    SCC_LIR_INSTR_KIND_ADDR    // 复杂地址表达式 (base + index*scale + offset)
+    SCC_LIR_INSTR_KIND_MEM,    // 复杂地址表达式 (base + index*scale + offset)
 } scc_lir_instr_kind_t;
 
 /**
@@ -73,8 +73,7 @@ typedef struct scc_lir_instr {
 #define SCC_LIR_SYMBOL(s)                                                      \
     ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_SYMBOL, .data.symbol = (s)})
 #define SCC_LIR_ADDR(b, i, s, o)                                               \
-    ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_ADDR,                          \
-                     .data.addr = {b, i, s, o}})
+    ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_MEM, .data.addr = {b, i, s, o}})
 
 #define SCC_LIR_SIZE_8 1
 #define SCC_LIR_SIZE_16 2

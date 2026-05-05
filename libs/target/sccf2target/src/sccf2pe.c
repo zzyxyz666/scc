@@ -170,7 +170,8 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         scc_pe_construct_idata(&idata_builder, &idata_range);
 
     u32 entry_point_offset = sccf->header.entry_point;
-    Assert(entry_point_offset < scc_vec_size(*code_data));
+    Assert(code_data != nullptr &&
+           entry_point_offset < scc_vec_size(*code_data));
     u64 base_address = 0x140000000;
     u32 entry_point = code_range.virual_address + entry_point_offset;
     scc_pe_config_t config = (scc_pe_config_t){

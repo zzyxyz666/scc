@@ -12,7 +12,6 @@ dependencies = [
     { name = "hir", path = "./libs/ir/hir" },
     { name = "lir", path = "./libs/ir/lir" },
     { name = "mir", path = "./libs/ir/mir" },
-
-    # { name = "ir2mcode", path = "./libs/ir2mcode" },
-    # { name = "sccf2target", path = "./libs/target/sccf2target" },
+    { name = "ir2mcode", path = "./libs/ir2mcode" },
+    { name = "sccf2target", path = "./libs/target/sccf2target" },
 ]

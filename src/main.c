@@ -10,8 +10,10 @@
 #include <scc_lir2mir.h>
 #include <scc_lir_dump.h>
 #include <scc_mir_dump.h>
-// #include <scc_ir2mcode.h>
-// #include <sccf2pe.h>
+
+#include <scc_ir2mcode.h>
+#include <scc_ir2sccf.h>
+#include <sccf2pe.h>
 
 #include "config.h"
 
@@ -64,6 +66,8 @@ static void tree_dump_output(const char *str, usize len, void *user) {
 }
 
 void init_platform(void);
+
+#define GET_VALID_FP(fp) (fp == nullptr ? scc_stdout : fp)
 
 int main(int argc, const char **argv, const char **envp) {
     init_platform();
@@ -215,8 +219,7 @@ sstream_drop:
             scc_tree_dump_init(&tree_dump, false);
         }
         scc_ast_dump_node(&tree_dump, (scc_ast_node_t *)translation_unit);
-        scc_tree_dump_flush(&tree_dump, tree_dump_output,
-                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
         scc_tree_dump_drop(&tree_dump);
         return 0;
     }
@@ -241,8 +244,7 @@ sstream_drop:
         // scc_ir_dump_cprog(&ir_dump_ctx);
         scc_hir_dump_cprog_linear(&ir_dump_ctx);
 
-        scc_tree_dump_flush(&tree_dump, tree_dump_output,
-                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
         scc_tree_dump_drop(&tree_dump);
         return 0;
     }
@@ -262,8 +264,7 @@ sstream_drop:
         // scc_ir_dump_cprog(&ir_dump_ctx);
         scc_lir_dump_module(&lir_dump_ctx);
 
-        scc_tree_dump_flush(&tree_dump, tree_dump_output,
-                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
         scc_tree_dump_drop(&tree_dump);
         return 0;
     }
@@ -282,30 +283,46 @@ sstream_drop:
         scc_mir_dump_init(&mir_dump_ctx, &tree_dump, &mir_module);
         scc_mir_dump_module(&mir_dump_ctx);
 
-        scc_tree_dump_flush(&tree_dump, tree_dump_output,
-                            fp == nullptr ? scc_stdout : fp);
+        scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
         scc_tree_dump_drop(&tree_dump);
         return 0;
     }
 
-    // scc_ir2mcode_ctx_t ir2mcode_ctx;
-    // sccf_builder_t sccf_builder;
-    // scc_ir2mcode_init(&ir2mcode_ctx, &cprog, &sccf_builder,
-    //                   SCC_MCODE_ARCH_AMD64);
-    // scc_ir2mcode(&ir2mcode_ctx);
-    // scc_ir2mcode_drop(&ir2mcode_ctx);
+    if (config.emit_flatbin) {
+        scc_mcode_t mcode = {0};
+        scc_mcode_init(&mcode, SCC_MCODE_ARCH_X86_64);
+        scc_ir2mcode(&mcode, &mir_module);
+        if (fp == nullptr) {
+            LOG_WARN("emit flatbin can't write to stdout");
+            return 0;
+        }
+        usize ret = scc_fwrite(fp, scc_vec_unsafe_get_data(mcode.mcode),
+                               scc_vec_size(mcode.mcode));
+        if (ret != scc_vec_size(mcode.mcode)) {
+            LOG_ERROR("write flatbin failed, write %zu but need write %zu\n",
+                      ret, scc_vec_size(mcode.mcode));
+            return 1;
+        }
+        return 0;
+    }
 
-    // sccf_builder_set_entry_symbol_name(&sccf_builder,
-    //                                    config.entry_point_symbol);
-    // const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
-    // scc_pe_builder_t pe_builder;
-    // sccf2pe(&pe_builder, sccf);
+    sccf_builder_t sccf_builder = {0};
+    sccf_builder_init(&sccf_builder);
+    scc_ir2sccf(&sccf_builder, &mir_module);
+    sccf_builder_set_entry_symbol_name(&sccf_builder,
+                                       config.entry_point_symbol);
+    if (config.emit_sccf) {
+        return 0;
+    }
 
-    // if (fp == nullptr) {
-    //     scc_printf("output exe at %s\n", config.output_file);
-    // } else {
-    //     scc_pe_dump_to_file(&pe_builder, config.output_file);
-    // }
+    const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
+    scc_pe_builder_t pe_builder;
+    sccf2pe(&pe_builder, sccf);
+    if (fp == nullptr) {
+        scc_printf("output exe at %s\n", config.output_file);
+    } else {
+        scc_pe_dump_to_file(&pe_builder, config.output_file);
+    }
 
     return 0;
 }
