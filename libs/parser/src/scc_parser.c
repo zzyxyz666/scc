@@ -9,8 +9,8 @@ static void dummy_sema_callback(scc_sema_ctx_t *context,
     return;
 }
 
-static const scc_ast_qual_type_t *
-dummy_got_type_callback(scc_sema_ctx_t *context, const char *name) {
+static scc_ast_qual_type_t *dummy_got_type_callback(scc_sema_ctx_t *context,
+                                                    const char *name) {
     (void)context;
     (void)name;
     return nullptr;
@@ -61,6 +61,7 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
         return nullptr;
     unit->base.type = SCC_AST_TRANSLATION_UNIT;
     scc_vec_init(unit->declarations);
+    parser->translation_unit = unit;
 
     /**
      * Program := (Declaration | Definition)*

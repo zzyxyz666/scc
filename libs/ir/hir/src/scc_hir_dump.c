@@ -455,12 +455,12 @@ static void format_ref_or_value(scc_hir_dump_t *ctx,
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%%%u", value_ref);
         return;
     }
-    // FIXME
-    // if (value->tag == SCC_HIR_VALUE_TAG_INTEGER) {
-    //     scc_tree_dump_append_fmt(ctx->dump_ctx, "%d",
-    //                              value->data.const_int.int32);
-    //     return;
-    // }
+    if (value->tag == SCC_HIR_VALUE_TAG_INTEGER) {
+        // FIXME hack ap
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "%d",
+                                 value->data.integer.data.digit);
+        return;
+    }
     if (value->name && value->name[0] != '\0') {
         scc_tree_dump_node(ctx->dump_ctx, "%%%u[%s]", value_ref, value->name);
     } else {

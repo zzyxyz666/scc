@@ -71,7 +71,7 @@ scc_lir_symbol_id_t scc_lir_module_add_data(scc_lir_module_t *lir_module,
     scc_vec_push(lir_module->symbol_metas, meta);
     scc_cfg_symbol_id_t id =
         scc_cfg_module_add_symbol(&lir_module->cfg_module, &sym);
-    if (id = SCC_CFG_ID_nullptr) {
+    if (id == SCC_CFG_ID_nullptr) {
         /* 冲突时释放已分配的数据 */
         scc_free(meta->data.init_data);
         return SCC_CFG_ID_nullptr;

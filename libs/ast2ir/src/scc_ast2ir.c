@@ -609,8 +609,9 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         else
             return scc_hir_builder_load(&ctx->builder, field_ptr);
     }
-    case SCC_AST_EXPR_CAST:
-        break;
+    case SCC_AST_EXPR_CAST: {
+        TODO();
+    } break;
     case SCC_AST_EXPR_SIZE_OF: {
         TODO();
         // return scc_hir_builder_integer(
@@ -622,10 +623,14 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         //     &ctx->builder, scc_hir_builder_type_u64(&ctx->builder), val);
     }
     case SCC_AST_EXPR_COMPOUND: {
+        TODO();
     } break;
-    case SCC_AST_EXPR_LVALUE:
-        break;
-        // SCC_AST_EXPR_BUILTIN,// 内置表达式 ... directive map to ir builtin
+    case SCC_AST_EXPR_LVALUE: {
+        TODO();
+    } break;
+    case SCC_AST_EXPR_BUILTIN: {
+        TODO();
+    } break;
     case SCC_AST_EXPR_INT_LITERAL: {
         // FIXME maybe using some array to int;
         scc_hir_type_ref_t type_ref = scc_hir_builder_type_i32(&ctx->builder);
@@ -884,9 +889,17 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         scc_hir_builder_set_current_bblock(&ctx->builder, exit_block);
         break;
     }
-        // SCC_AST_STMT_SWITCH,   // switch 语句
-        // SCC_AST_STMT_CASE,     // case 语句
-        // SCC_AST_STMT_DEFAULT,  // default 语句
+    case SCC_AST_STMT_SWITCH: {
+        scc_hir_value_ref_t exit_block =
+            scc_hir_builder_bblock(&ctx->builder, "switch_exit");
+        scc_hashtable_set(&ctx->break_cache, stmt, (void *)exit_block);
+
+        // TODO:
+    } break;
+    case SCC_AST_STMT_CASE:
+    case SCC_AST_STMT_DEFAULT:
+        UNREACHABLE();
+        break;
     case SCC_AST_STMT_BREAK: {
         scc_hir_bblock_ref_t target =
             (usize)scc_hashtable_get(&ctx->break_cache, stmt->jump._target);
@@ -1098,7 +1111,11 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
                 &ctx->builder, scc_hir_builder_type_i32(&ctx->builder), &val);
             scc_hashtable_set(&ctx->ast2ir_cache, item,
                               (void *)(usize)item_val_ref);
-            scc_ap_set_int(&val, ++idx);
+            // FIXME hack ap
+            idx = val.data.digit;
+            idx += 1;
+            // scc_ap_add 1 ();
+            scc_ap_set_int(&val, idx);
         }
     } break;
     case SCC_AST_DECL_TYPEDEF:

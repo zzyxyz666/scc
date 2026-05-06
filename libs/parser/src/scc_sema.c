@@ -3,8 +3,8 @@
 #include <scc_sema.h>
 #include <sema_symtab.h>
 
-static const scc_ast_qual_type_t *got_type_callback(scc_sema_ctx_t *sema_ctx,
-                                                    const char *name);
+static scc_ast_qual_type_t *got_type_callback(scc_sema_ctx_t *sema_ctx,
+                                              const char *name);
 
 static void gen_symbol_name(const scc_ast_decl_t *decl, scc_str_t *name) {
     switch (decl->base.type) {
@@ -219,8 +219,8 @@ static void decl_callback(scc_sema_ctx_t *sema_ctx,
     return;
 }
 
-static const scc_ast_qual_type_t *got_type_callback(scc_sema_ctx_t *sema_ctx,
-                                                    const char *name) {
+static scc_ast_qual_type_t *got_type_callback(scc_sema_ctx_t *sema_ctx,
+                                              const char *name) {
     scc_sema_symtab_t *sema_symtab = sema_ctx->context;
     scc_ast_node_t *node = scc_sema_symtab_lookup_symbol(sema_symtab, name);
     if (SCC_AST_IS_A(scc_ast_qual_type_t, node)) {

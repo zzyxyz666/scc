@@ -227,8 +227,7 @@ static void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     scc_argparse_opt_t opt_emit_target;
     scc_argparse_opt_init(&opt_emit_target, 0, "emit-target",
                           scc_hints[SCC_HINT_EMIT_TARGET]);
-    scc_argparse_spec_setup_string(&opt_emit_target.spec,
-                                   &(config->emit_target));
+    scc_argparse_spec_setup_bool(&opt_emit_target.spec, &(config->emit_target));
     scc_argparse_cmd_add_opt(root, &opt_emit_target);
 }
 

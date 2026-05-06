@@ -573,7 +573,7 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
         UNREACHABLE();
         break;
     }
-    const scc_ast_qual_type_t *type = nullptr;
+    scc_ast_qual_type_t *type = nullptr;
     if (name == nullptr) {
         name = "<anonymous>";
     }
@@ -581,7 +581,6 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
 
     type = scc_parse_got_type(parser, scc_str_as_cstr(&symbol_name));
     if (type == nullptr) {
-    new_type:
         scc_ast_canon_type_t *canon = scc_ast_ctx_alloc_type(parser->ast_ctx);
         scc_ast_decl_t *decl = SCC_AST_ALLOC_DECL(parser->ast_ctx);
 
@@ -602,7 +601,12 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
         }
         _scc_ast_decl_record_init(decl, decl_kind, name, nullptr, *pos);
 
-        const scc_ast_qual_type_t *qual_type =
+        // FIXME 必须立即挂载到AST但是需要hack
+        {
+            scc_vec_push(parser->translation_unit->declarations, decl);
+        }
+
+        scc_ast_qual_type_t *qual_type =
             SCC_AST_ALLOC_QUAL_TYPE(parser->ast_ctx);
         _scc_ast_type_record_init(qual_type, canon, type_kind, name, decl,
                                   *pos);

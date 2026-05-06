@@ -46,6 +46,7 @@ void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_instr_t *instr) {
 
 typedef struct x86_isel {
     scc_mir_instr_vec_t instrs;
+    scc_lir_func_meta_t *func_meta;
 } x86_isel_t;
 
 static void add_instr(x86_isel_t *isel, const scc_mir_instr_t *instr) {
@@ -103,15 +104,14 @@ static scc_mir_operand_t lir_val_to_mir_op(const scc_lir_val_t *val) {
 
 // 虚拟临时寄存器分配（简单递增）
 static scc_mir_operand_t new_vreg_temp(x86_isel_t *isel) {
-    // FIXME
-    static int next_temp = 10000; // 避免与常规 vreg 冲突
-    return (scc_mir_operand_t){.kind = SCC_MIR_OP_VREG, .vreg = next_temp++};
+    return (scc_mir_operand_t){.kind = SCC_MIR_OP_VREG,
+                               .vreg = isel->func_meta->vregs_count++};
 }
 
 static void emit_move(x86_isel_t *isel, scc_mir_operand_t dst,
                       scc_mir_operand_t src, u8 size) {
     if (dst.kind == SCC_MIR_OP_VREG || dst.kind == SCC_MIR_OP_PREG) {
-        if (src.kind == SCC_MIR_OP_VREG) {
+        if (src.kind == SCC_MIR_OP_VREG || src.kind == SCC_MIR_OP_PREG) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_GPRV_GPRV_89, dst, src);
         } else if (src.kind == SCC_MIR_OP_IMM) {
             add_instr_2(isel,
@@ -126,7 +126,7 @@ static void emit_move(x86_isel_t *isel, scc_mir_operand_t dst,
             UNREACHABLE();
         }
     } else if (dst.kind == SCC_MIR_OP_MEM) {
-        if (src.kind == SCC_MIR_OP_VREG) {
+        if (src.kind == SCC_MIR_OP_VREG || src.kind == SCC_MIR_OP_PREG) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_GPRV, dst, src);
         } else if (src.kind == SCC_MIR_OP_IMM) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_IMMZ, dst, src);
@@ -158,49 +158,32 @@ static void emit_compare(x86_isel_t *isel, scc_mir_operand_t op0,
     }
 }
 
-static scc_x86_iform_t cond_to_jcc(scc_lir_cond_t cond) {
+/* 条件码到 setcc 指令的映射 */
+static scc_x86_iform_t cond_to_setcc(scc_lir_cond_t cond) {
     switch (cond) {
     case SCC_LIR_COND_EQ:
-        return SCC_X86_IFORM_JZ_RELBRZ;
+        return SCC_X86_IFORM_SETZ_GPR8;
     case SCC_LIR_COND_NE:
-        return SCC_X86_IFORM_JNZ_RELBRZ;
+        return SCC_X86_IFORM_SETNZ_GPR8;
     case SCC_LIR_COND_SLT:
-        return SCC_X86_IFORM_JL_RELBRZ;
+        return SCC_X86_IFORM_SETL_GPR8;
     case SCC_LIR_COND_SLE:
-        return SCC_X86_IFORM_JLE_RELBRZ;
+        return SCC_X86_IFORM_SETLE_GPR8;
     case SCC_LIR_COND_SGT:
-        return SCC_X86_IFORM_JNLE_RELBRZ; // JNLE = JG
+        return SCC_X86_IFORM_SETNLE_GPR8; // SETG
     case SCC_LIR_COND_SGE:
-        return SCC_X86_IFORM_JNL_RELBRZ; // JNL  = JGE
+        return SCC_X86_IFORM_SETNL_GPR8; // SETGE
     case SCC_LIR_COND_ULT:
-        return SCC_X86_IFORM_JB_RELBRZ;
+        return SCC_X86_IFORM_SETB_GPR8;
     case SCC_LIR_COND_ULE:
-        return SCC_X86_IFORM_JBE_RELBRZ;
+        return SCC_X86_IFORM_SETBE_GPR8;
     case SCC_LIR_COND_UGT:
-        return SCC_X86_IFORM_JNBE_RELBRZ; // JNBE = JA
+        return SCC_X86_IFORM_SETNBE_GPR8; // SETA
     case SCC_LIR_COND_UGE:
-        return SCC_X86_IFORM_JNB_RELBRZ; // JNB  = JAE
-    // 浮点比较暂不处理（需要 fcomi + jcc）
+        return SCC_X86_IFORM_SETNB_GPR8; // SETAE
     default:
         UNREACHABLE();
     }
-}
-
-static void emit_compare_and_branch(x86_isel_t *isel, scc_lir_cond_t cond,
-                                    scc_mir_operand_t lhs,
-                                    scc_mir_operand_t rhs,
-                                    scc_mir_operand_t true_bb,
-                                    scc_mir_operand_t false_bb, u8 size) {
-    if (lhs.kind == SCC_MIR_OP_VREG && rhs.kind == SCC_MIR_OP_IMM)
-        add_instr_2(isel, SCC_X86_IFORM_CMP_GPRV_IMMZ, lhs, rhs);
-    else if (lhs.kind == SCC_MIR_OP_VREG && rhs.kind == SCC_MIR_OP_VREG)
-        add_instr_2(isel, SCC_X86_IFORM_CMP_GPRV_GPRV_39, lhs, rhs);
-    else
-        UNREACHABLE();
-
-    scc_x86_iform_t jcc = cond_to_jcc(cond);
-    add_instr_1(isel, jcc, true_bb);
-    add_instr_1(isel, SCC_X86_IFORM_JMP_RELBRZ, false_bb);
 }
 
 static void emit_ret(x86_isel_t *isel, scc_lir_val_t ret_val) {
@@ -212,12 +195,19 @@ static void emit_ret(x86_isel_t *isel, scc_lir_val_t ret_val) {
     add_instr_0(isel, SCC_X86_IFORM_RET_NEAR);
 }
 
+static void emit_copy_if_needed(x86_isel_t *isel, scc_mir_operand_t dst,
+                                scc_mir_operand_t src0, u8 size) {
+    if (dst.kind == SCC_MIR_OP_VREG && src0.kind == SCC_MIR_OP_VREG &&
+        dst.vreg == src0.vreg) {
+        return;
+    }
+    emit_move(isel, dst, src0, size);
+}
+
 static void emit_binary_op(x86_isel_t *isel, scc_lir_op_t op,
                            scc_mir_operand_t dst, scc_mir_operand_t src0,
                            scc_mir_operand_t src1, u8 size) {
-    if (dst.kind == SCC_MIR_OP_VREG && src0.kind == SCC_MIR_OP_VREG &&
-        dst.vreg != src0.vreg)
-        emit_move(isel, dst, src0, size);
+    emit_copy_if_needed(isel, dst, src0, size);
 
     bool is_imm = (src1.kind == SCC_MIR_OP_IMM);
     scc_x86_iform_t iform;
@@ -297,6 +287,9 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
         add_instr_2(isel, SCC_X86_IFORM_MOV_GPRV_MEMV, dst, src0);
         break;
 
+    case SCC_LIR_STORE_ADDR:
+        TODO();
+        break;
     case SCC_LIR_STORE:
         // 将 src0 存入 [src1]
         add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_GPRV, src1, src0);
@@ -327,9 +320,7 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
 
     case SCC_LIR_MUL:
         // imul dst, src0, src1  → 需要 mov + imul
-        if (src0.kind == SCC_MIR_OP_VREG && dst.kind == SCC_MIR_OP_VREG &&
-            src0.vreg != dst.vreg)
-            emit_move(isel, dst, src0, size);
+        emit_copy_if_needed(isel, dst, src0, size);
         add_instr_2(isel, SCC_X86_IFORM_IMUL_GPRV_GPRV, dst, src1);
         break;
 
@@ -337,9 +328,7 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
     case SCC_LIR_SHR:
     case SCC_LIR_SAR:
         // 双地址：dst = dst op count
-        if (src0.kind == SCC_MIR_OP_VREG && dst.kind == SCC_MIR_OP_VREG &&
-            src0.vreg != dst.vreg)
-            emit_move(isel, dst, src0, size);
+        emit_copy_if_needed(isel, dst, src0, size);
 
         if (src1.kind == SCC_MIR_OP_IMM) {
             scc_x86_iform_t iform;
@@ -415,25 +404,46 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
         break;
     }
 
-    /* ---- 比较与分支 ---- */
-    case SCC_LIR_CMP:
-        // 比较并设置标志位，结果通过后续 BR 使用。
-        // 当前 LIR 中 CMP 不直接生成 setcc，需要配合分支。
-        emit_compare(isel, src0, src1, size);
-        // 如果有需要将比较结果写入 to（即 bool 值），可后续添加 SETcc
-        break;
+    /* ---- 比较指令 ---- */
+    case SCC_LIR_CMP: {
+        // 1. 比较并设置标志位
+        if (src0.kind == SCC_MIR_OP_VREG && src1.kind == SCC_MIR_OP_IMM)
+            add_instr_2(isel, SCC_X86_IFORM_CMP_GPRV_IMMZ, src0, src1);
+        else if (src0.kind == SCC_MIR_OP_VREG && src1.kind == SCC_MIR_OP_VREG)
+            add_instr_2(isel, SCC_X86_IFORM_CMP_GPRV_GPRV_39, src0, src1);
+        else
+            UNREACHABLE();
 
+        // 2. 标志位 -> 布尔值 (写入 dst)
+        scc_x86_iform_t setcc = cond_to_setcc(instr->metadata.cond);
+        add_instr_1(isel, setcc, dst); // 注意 setcc 只写低 8 位
+        // 若需 32/64 位布尔值，可再 movzx dst, dst
+        if (size > 1) {
+            // movzx dst, dst (假设 MOVZX_GPRV_GPR8 存在；这里临时用 and 模拟)
+            // 简单处理：用 and dst, 1 清理高位
+            scc_mir_operand_t one = {.kind = SCC_MIR_OP_IMM, .imm = 1};
+            add_instr_2(isel, SCC_X86_IFORM_AND_GPRV_IMMZ, dst, one);
+        }
+        break;
+    }
+
+    /* ---- 条件分支 ---- */
     case SCC_LIR_BR: {
-        // 条件分支：依赖前一条 CMP 设置的标志位
-        // 问题：LIR 的 BR 未携带条件码，实际需要依据前一条 CMP 的条件。
-        // 这里暂时无法精确生成 jcc，故保留原始构造假的直接跳转，待上层 IR 合并
-        // CMP+BR 后再完善。 以下代码仅为占位，实际不可用。 scc_mir_operand_t
-        // true_bb  = { .kind = SCC_MIR_OP_BLOCK, .block_id =
-        // instr->metadata.br.true_target }; scc_mir_operand_t false_bb = {
-        // .kind = SCC_MIR_OP_BLOCK, .block_id = instr->metadata.br.false_target
-        // }; add_instr_1(isel, SCC_X86_IFORM_JMP_RELBRZ, true_bb);  //
-        // 不合理占位
-        UNREACHABLE(); // 当前不可达，要求上层保证 CMP+BR 合并
+        // arg0 是 CMP 产生的布尔值 (0 或 1)
+        // test src0, src0 ; jnz true_bb ; jmp false_bb
+        scc_mir_operand_t true_bb = {.kind = SCC_MIR_OP_BLOCK,
+                                     .block_id =
+                                         instr->metadata.br.true_target};
+        scc_mir_operand_t false_bb = {.kind = SCC_MIR_OP_BLOCK,
+                                      .block_id =
+                                          instr->metadata.br.false_target};
+
+        // test src0, src0
+        add_instr_2(isel, SCC_X86_IFORM_TEST_GPRV_GPRV, src0, src0);
+        // jnz true
+        add_instr_1(isel, SCC_X86_IFORM_JNZ_RELBRZ, true_bb);
+        // jmp false
+        add_instr_1(isel, SCC_X86_IFORM_JMP_RELBRZ, false_bb);
         break;
     }
 
@@ -448,7 +458,6 @@ static void sel_mir(x86_isel_t *isel, const scc_lir_instr_t *instr) {
     case SCC_LIR_CALL:
         emit_call(isel, instr->metadata.call.callee, dst);
         break;
-
     case SCC_LIR_RET:
         emit_ret(isel, instr->metadata.ret_val);
         break;
@@ -478,6 +487,7 @@ static void sel_func(const scc_lir_module_t *lir_module,
                      const scc_lir_func_t *func) {
     x86_isel_t isel;
 
+    isel.func_meta = SCC_LIR_FUNC_META(func);
     scc_vec_foreach(func->bblocks, i) {
         scc_vec_init(isel.instrs);
 
@@ -507,7 +517,7 @@ void scc_isel_x86_64(scc_mir_module_t *mir_module,
         Assert(func_meta != nullptr);
         scc_mir_func_meta_init(func_meta);
         scc_vec_push(mir_module->func_metas, func_meta);
-        func->meta = func_meta;
         sel_func(lir_module, func);
+        func->meta = func_meta;
     }
 }

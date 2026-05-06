@@ -21,8 +21,6 @@ typedef struct scc_parser {
     int errcode;
 } scc_parser_t;
 
-// static inline scc_ast_qual_type_t *scc_parser_
-
 /**
  * @brief 初始化解析器
  * @param parser 解析器实例
@@ -120,8 +118,8 @@ static inline void scc_parse_type_sema(scc_parser_t *parser,
     scc_sema_type(parser, type ? type->base.type : SCC_AST_UNKNOWN, type);
 }
 
-static inline const scc_ast_qual_type_t *
-scc_parse_got_type(scc_parser_t *parser, const char *name) {
+static inline scc_ast_qual_type_t *scc_parse_got_type(scc_parser_t *parser,
+                                                      const char *name) {
     return parser->sema_ctx->got_type(parser->sema_ctx, name);
 }
 
