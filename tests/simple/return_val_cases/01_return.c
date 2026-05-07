@@ -1,3 +1,1 @@
-int main() {
-    return 65536;
-}
+int main() { return 255; }

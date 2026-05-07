@@ -132,8 +132,7 @@ static scc_lir_val_t ir_value_to_lir_operand(ir2lir_ctx_t *ctx,
     }
     case SCC_HIR_VALUE_TAG_FUNC_ARG_REF: {
         // 函数参数：预先已分配 vreg
-        unsigned int vreg = get_vreg_for_value(ctx, val_ref);
-        return SCC_LIR_VREG(vreg);
+        return SCC_LIR_ARG(val->data.arg_ref.idx);
     }
     case SCC_HIR_VALUE_TAG_NULLPTR: {
         scc_ap_t ap;

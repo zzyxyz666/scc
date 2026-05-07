@@ -32,6 +32,7 @@ typedef enum scc_lir_attr {
 
 typedef enum {
     SCC_LIR_INSTR_KIND_NONE, // 无操作数
+    SCC_LIR_INSTR_KIND_ARG,  // 参数
     SCC_LIR_INSTR_KIND_VREG, // 虚拟寄存器
     // SCC_LIR_INSTR_KIND_PREG,   // 物理寄存器 (后端定义编号)
     SCC_LIR_INSTR_KIND_IMM,    // 整数立即数
@@ -54,7 +55,8 @@ typedef struct scc_lir_addr {
 typedef struct scc_lir_instr {
     scc_lir_instr_kind_t kind;
     union {
-        unsigned int reg;    // VREG 或 PREG 索引
+        int arg;
+        int reg;             // VREG 或 PREG 索引
         scc_ap_t imm;        // 整型立即数
         f64 fimm;            // 浮点立即数
         const char *symbol;  // 符号名 (生命周期由前端管理)
@@ -74,6 +76,8 @@ typedef struct scc_lir_instr {
     ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_SYMBOL, .data.symbol = (s)})
 #define SCC_LIR_ADDR(b, i, s, o)                                               \
     ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_MEM, .data.addr = {b, i, s, o}})
+#define SCC_LIR_ARG(n)                                                         \
+    ((scc_lir_val_t){.kind = SCC_LIR_INSTR_KIND_ARG, .data.arg = (n)})
 
 #define SCC_LIR_SIZE_8 1
 #define SCC_LIR_SIZE_16 2

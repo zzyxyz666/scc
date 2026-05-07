@@ -141,6 +141,9 @@ static void dump_operand(scc_lir_dump_ctx_t *ctx, const scc_lir_val_t *op) {
     case SCC_LIR_INSTR_KIND_NONE:
         scc_tree_dump_append(td, "_");
         break;
+    case SCC_LIR_INSTR_KIND_ARG:
+        scc_tree_dump_append_fmt(td, "arg[%u]", op->data.arg);
+        break;
     case SCC_LIR_INSTR_KIND_VREG:
         scc_tree_dump_append_fmt(td, "%%%u", op->data.reg);
         break;

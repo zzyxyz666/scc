@@ -3,8 +3,7 @@
 #ifndef __SCC_MIR_H__
 #define __SCC_MIR_H__
 
-#include <scc_lir.h> // 复用 VREG 概念和一些基础类型
-// #include "scc_target_desc.h" // 目标架构描述（寄存器文件、指令编码）
+#include <scc_lir.h>
 
 typedef enum {
     SCC_MIR_OP_NONE,
