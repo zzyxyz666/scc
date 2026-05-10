@@ -218,10 +218,11 @@ static inline void scc_argparse_spec_setup_float(scc_argparse_spec_t *spec,
 
 static inline void scc_argparse_spec_setup_choices(scc_argparse_spec_t *spec,
                                                    const char **values,
-                                                   int count) {
+                                                   int count, int *store) {
     spec->value_type = SCC_ARGPARSE_VAL_TYPE_ENUM;
     spec->choices.values = values;
     spec->choices.count = count;
+    spec->store.int_store = store;
 }
 
 // 添加设置列表的辅助函数（内联）

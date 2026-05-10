@@ -14,8 +14,11 @@ void scc_mir_dump_instr(scc_mir_dump_ctx_t *ctx, const scc_mir_instr_t *ins) {
     case SCC_MIR_PSUEDO_ALLOCA:
         scc_tree_dump_node(td, "  @alloca");
         scc_tree_dump_append_fmt(td, "(%d)", ins->operands[1].imm);
-        Assert(ins->operands[0].kind == SCC_MIR_OP_VREG);
-        scc_tree_dump_append_fmt(td, " %%%d", ins->operands[0].vreg);
+        if (ins->operands[0].kind == SCC_MIR_OP_VREG) {
+            scc_tree_dump_append_fmt(td, " %%%d", ins->operands[0].vreg);
+        } else {
+            scc_tree_dump_append(td, "<alloced>");
+        }
         break;
     default:
         break;

@@ -69,6 +69,10 @@ static inline void prepare_cmd(scc_optparse_t *optparse,
             min_args = 1;
             max_args = 65535; // FIXME maybe INT_MAX ?
             break;
+        case SCC_ARGPARSE_VAL_TYPE_ENUM:
+            min_args = 1;
+            max_args = 1;
+            break;
         default:
             min_args = 0;
             max_args = 0;
@@ -136,13 +140,22 @@ static int transite_error(scc_argparse_context_t *ctx) {
     return error;
 }
 
-static int check_choices(const scc_argparse_spec_t *spec, const char *value) {
+static int check_choices(const scc_argparse_spec_t *spec, const char *value,
+                         int *out_index) {
     if (!spec->choices.values || spec->choices.count == 0) {
         return SCC_ARGPARSE_ERR_NONE;
     }
 
+    if (value == nullptr) {
+        return SCC_ARGPARSE_ERR_MISSING_VALUE;
+    }
+    if (out_index)
+        *out_index = -1;
+
     for (int i = 0; i < spec->choices.count; i += 1) {
         if (scc_strcmp(value, spec->choices.values[i]) == 0) {
+            if (out_index)
+                *out_index = i;
             return SCC_ARGPARSE_ERR_NONE;
         }
     }
@@ -219,6 +232,9 @@ static int handle_option(scc_argparse_context_t *ctx, scc_argparse_t *parser) {
 
     if (opt->spec.value_type == SCC_ARGPARSE_VAL_TYPE_BOOL) {
         *opt->spec.store.bool_store = true;
+    } else if (opt->spec.value_type == SCC_ARGPARSE_VAL_TYPE_ENUM) {
+        return check_choices(&opt->spec, ctx->result.value,
+                             opt->spec.store.int_store);
     }
 
     if (!ctx->result.value) {

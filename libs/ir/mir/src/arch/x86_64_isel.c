@@ -36,6 +36,9 @@ void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_instr_t *instr) {
         case SCC_MIR_OP_SYMBOL:
             scc_tree_dump_append_fmt(td, "@%s", op->symbol);
             break;
+        case SCC_MIR_OP_MEM:
+            scc_tree_dump_append_fmt(td, "[%d]", op->stack_slot);
+            break;
         default:
             break;
         }
