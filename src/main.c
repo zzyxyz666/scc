@@ -11,6 +11,8 @@
 #include <scc_lir_dump.h>
 #include <scc_mir_dump.h>
 
+#include <scc_mir_pass.h>
+
 #include <scc_ir2mcode.h>
 #include <scc_ir2sccf.h>
 #include <sccf2pe.h>
@@ -271,7 +273,25 @@ sstream_drop:
     scc_mir_module_t mir_module;
     scc_mir_module_init(&mir_module);
     scc_lir2mir(&mir_module, &lir_module);
-    if (config.emit_stage == SCC_EMIT_STAGE_MIR) {
+
+    switch (config.emit_stage) {
+    case SCC_EMIT_STAGE_MIR:
+        goto mir_dump;
+    case SCC_EMIT_STAGE_MIR_PASS_REG_ALLOC:
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_REGALLOC);
+        goto mir_dump;
+    case SCC_EMIT_STAGE_MIR_PASS_FLAME_LAYOUT:
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_POST_REGALLOC);
+        goto mir_dump;
+    case SCC_EMIT_STAGE_MIR_PASS_PROLOG_EPILOG:
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_POST_REGALLOC);
+        goto mir_dump;
+        break;
+    default:
+        break;
+    }
+    do {
+    mir_dump:
         scc_mir_dump_ctx_t mir_dump_ctx;
         scc_tree_dump_t tree_dump;
         if (fp == nullptr) {
@@ -285,7 +305,7 @@ sstream_drop:
         scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
         scc_tree_dump_drop(&tree_dump);
         return 0;
-    }
+    } while (0);
 
     if (config.emit_stage == SCC_EMIT_STAGE_FLATBIN) {
         scc_mcode_t mcode = {0};

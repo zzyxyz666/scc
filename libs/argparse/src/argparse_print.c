@@ -145,24 +145,42 @@ void scc_argparse_print_help(scc_argparse_t *parser, scc_argparse_cmd_t *cmd) {
                 continue;
             if (opt->short_name == 'h')
                 opt->description = lines[ARGPARSE_SHOW_HELP_MSG];
-            char buf[64];
+            scc_str_t buf;
+            scc_str_init(&buf);
             int pos = 0;
             if (opt->short_name) {
-                buf[pos++] = '-';
-                buf[pos++] = opt->short_name;
+                scc_str_append_ch(&buf, '-');
+                scc_str_append_ch(&buf, opt->short_name);
                 if (opt->long_name) {
-                    buf[pos++] = ',';
-                    buf[pos++] = ' ';
+                    scc_str_append_ch(&buf, ',');
+                    scc_str_append_ch(&buf, ' ');
                 }
             }
             if (opt->long_name) {
-                buf[pos++] = '-';
-                buf[pos++] = '-';
-                for (const char *p = opt->long_name; *p; ++p)
-                    buf[pos++] = *p;
+                scc_str_append_ch(&buf, '-');
+                scc_str_append_ch(&buf, '-');
+                scc_str_append_cstr(&buf, opt->long_name,
+                                    scc_strlen(opt->long_name));
             }
-            buf[pos] = '\0';
-            scc_printf("  %-25s %s", buf,
+            if (opt->spec.value_type == SCC_ARGPARSE_VAL_TYPE_ENUM) {
+                scc_str_append_ch(&buf, '=');
+                scc_str_append_ch(&buf, '<');
+                for (int j = 0; j < opt->spec.choices.count; j += 1) {
+                    if (opt->spec.choices.values[j] == 0) {
+                        continue;
+                    }
+
+                    if (j != 0) {
+                        scc_str_append_ch(&buf, '|');
+                    }
+
+                    scc_str_append_cstr(
+                        &buf, opt->spec.choices.values[j],
+                        scc_strlen(opt->spec.choices.values[j]));
+                }
+                scc_str_append_ch(&buf, '>');
+            }
+            scc_printf("  %-25s %s", scc_str_as_cstr(&buf),
                        opt->description ? opt->description : "");
             // if (opt->spec.default_value)
             //     scc_printf(" (default: %s)", opt->spec.default_value);

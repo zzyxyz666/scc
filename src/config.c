@@ -161,9 +161,9 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_EMIT_STAGE_LIR] = "lir", // -L
         [SCC_EMIT_STAGE_MIR] = "mir", // -M
 
-        [SCC_EMIT_STAGE_MIR_PASS_REG_ALLOC] = "",
-        [SCC_EMIT_STAGE_MIR_PASS_FLAME_LAYOUT] = "",
-        [SCC_EMIT_STAGE_MIR_PASS_PROLOG_EPILOG] = "",
+        [SCC_EMIT_STAGE_MIR_PASS_REG_ALLOC] = "reg_alloc",
+        [SCC_EMIT_STAGE_MIR_PASS_FLAME_LAYOUT] = "frame_layout",
+        [SCC_EMIT_STAGE_MIR_PASS_PROLOG_EPILOG] = "prolog_epilog",
         [SCC_EMIT_STAGE_FLATBIN] = "flatbin",
         [SCC_EMIT_STAGE_SCCF] = "sccf",
         [SCC_EMIT_STAGE_TARGET] = "target",

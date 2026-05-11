@@ -1,0 +1,9 @@
+[package]
+name = "mcode"
+version = "0.1.0"
+authors = []
+description = ""
+
+dependencies = [{ name = "scc_core", path = "../../runtime/scc_core" }]
+# features = {}
+# default_features = []
