@@ -19,10 +19,10 @@ typedef enum {
 
 /** Pass 运行阶段 (用于自动排序) */
 typedef enum {
-    SCC_MIR_STAGE_ANY,          // 无特殊阶段要求
-    SCC_MIR_STAGE_PRE_REGALLOC, // 寄存器分配前
-    SCC_MIR_STAGE_REGALLOC,     // 寄存器分配本身
-    SCC_MIR_STAGE_POST_REGALLOC // 寄存器分配后
+    SCC_MIR_STAGE_ANY,               // 无特殊阶段要求
+    SCC_MIR_STAGE_REGALLOC,          // 寄存器分配本身
+    SCC_MIR_STAGE_FRAME_LAYOUT,      // 帧布局
+    SCC_MIR_STAGE_PROLOGUE_EPILOGUE, // 函数头尾处理
 } scc_mir_pass_stage_t;
 
 void scc_mir_pass(scc_mir_module_t *mir_module, scc_mir_pass_stage_t stage);

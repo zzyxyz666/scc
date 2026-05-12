@@ -1,5 +1,5 @@
 #include <arch/x86_64_isel.h>
-#include <core_pass/scc_reg_alloc.h>
+#include <arch/x86_64_reg_alloc.h>
 
 static void x86_emit_spill(scc_mir_instr_vec_t *ctx, int preg, int slot) {
     scc_mir_instr_t ins = {
@@ -74,13 +74,10 @@ static void x86_get_implicit_regs(void *vctx, int opcode, const int **uses,
     }
 }
 
-/* 组装 hooks 表 */
-scc_reg_alloc_op_t x86_reg_alloc_hooks = {
-    .emit_spill = x86_emit_spill,
-    .emit_reload = x86_emit_reload,
-    .emit_copy = x86_emit_copy,
-    .acquire_reg = x86_acquire_temp_reg,
-    .release_reg = x86_release_temp_reg,
-    .get_operand_access = x86_get_operand_access,
-    .get_implicit_regs = x86_get_implicit_regs,
-};
+void scc_reg_alloc_fill_arch_x86(scc_reg_alloc_op_t *ops) {
+    ops->emit_spill = x86_emit_spill;
+    ops->emit_reload = x86_emit_reload;
+    ops->emit_copy = x86_emit_copy;
+    ops->get_operand_access = x86_get_operand_access;
+    ops->get_implicit_regs = x86_get_implicit_regs;
+}

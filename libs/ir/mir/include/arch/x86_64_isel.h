@@ -12,10 +12,13 @@
 
 typedef struct scc_x86_64_isel {
     scc_mir_instr_vec_t instrs;
-    scc_lir_func_meta_t *func_meta;
-
+    scc_mir_func_t *func;
     scc_abi_lowering_t abi_lowering;
 } scc_x86_64_isel_t;
+
+void scc_isel_x86_64(scc_mir_module_t *mir_module,
+                     const scc_lir_module_t *lir_module,
+                     scc_x86_64_isel_t *isel);
 
 static void add_instr(scc_x86_64_isel_t *isel, const scc_mir_instr_t *instr) {
     scc_vec_push(isel->instrs, *instr);

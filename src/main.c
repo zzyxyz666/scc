@@ -281,10 +281,10 @@ sstream_drop:
         scc_mir_pass(&mir_module, SCC_MIR_STAGE_REGALLOC);
         goto mir_dump;
     case SCC_EMIT_STAGE_MIR_PASS_FLAME_LAYOUT:
-        scc_mir_pass(&mir_module, SCC_MIR_STAGE_POST_REGALLOC);
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_FRAME_LAYOUT);
         goto mir_dump;
     case SCC_EMIT_STAGE_MIR_PASS_PROLOG_EPILOG:
-        scc_mir_pass(&mir_module, SCC_MIR_STAGE_POST_REGALLOC);
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_PROLOGUE_EPILOGUE);
         goto mir_dump;
         break;
     default:

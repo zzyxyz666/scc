@@ -22,7 +22,7 @@ void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_instr_t *instr) {
         scc_mir_operand_t *op = &instr->operands[i];
         switch (op->kind) {
         case SCC_MIR_OP_VREG:
-            scc_tree_dump_append_fmt(td, "$%d", op->vreg);
+            scc_tree_dump_append_fmt(td, "%%%d", op->vreg);
             break;
         case SCC_MIR_OP_PREG:
             scc_tree_dump_append_fmt(td, "$%s", preg_name(op->preg));
@@ -84,7 +84,7 @@ scc_mir_operand_t scc_x86_lir_val_to_mir_op(scc_x86_64_isel_t *isel,
 // 虚拟临时寄存器分配（简单递增）
 static scc_mir_operand_t new_vreg_temp(scc_x86_64_isel_t *isel) {
     return (scc_mir_operand_t){.kind = SCC_MIR_OP_VREG,
-                               .vreg = isel->func_meta->vregs_count++};
+                               .vreg = scc_mir_alloc_vreg(isel->func)};
 }
 
 void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_mir_operand_t dst,
@@ -222,13 +222,13 @@ static void emit_spill_store(scc_x86_64_isel_t *isel, int vreg, int offset) {
     add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_GPRV, stack_slot_op(offset), src);
 }
 
-static void emit_alloca(scc_x86_64_isel_t *isel, scc_mir_operand_t dst,
-                        i64 size) {
-    scc_mir_operand_t imm = {.kind = SCC_MIR_OP_IMM, .imm = size};
-    scc_mir_operand_t rsp = {.kind = SCC_MIR_OP_PREG, .preg = SCC_X86_REG_RSP};
-    add_instr_2(isel, SCC_X86_IFORM_SUB_GPRV_IMMZ, rsp, imm);
-    scc_x86_emit_move(isel, dst, rsp, 8);
-}
+// static void emit_alloca(scc_x86_64_isel_t *isel, scc_mir_operand_t dst,
+//                         i64 size) {
+//     scc_mir_operand_t imm = {.kind = SCC_MIR_OP_IMM, .imm = size};
+//     scc_mir_operand_t rsp = {.kind = SCC_MIR_OP_PREG, .preg =
+//     SCC_X86_REG_RSP}; add_instr_2(isel, SCC_X86_IFORM_SUB_GPRV_IMMZ, rsp,
+//     imm); scc_x86_emit_move(isel, dst, rsp, 8);
+// }
 
 static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
     scc_mir_operand_t dst = scc_x86_lir_val_to_mir_op(isel, &instr->to);
@@ -414,12 +414,13 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
     /* ---- 栈分配 ---- */
     case SCC_LIR_ALLOCA:
         // emit_alloca(isel, dst, instr->metadata.alloca.size_bytes);
-        add_instr_2(isel, (scc_x86_iform_t)SCC_MIR_PSUEDO_ALLOCA,
-                    scc_x86_lir_val_to_mir_op(isel, &instr->to),
+        scc_mir_operand_t op = scc_x86_lir_val_to_mir_op(isel, &instr->to);
+        add_instr_2(isel, (scc_x86_iform_t)SCC_MIR_PSUEDO_ALLOCA, op,
                     (scc_mir_operand_t){
                         .kind = SCC_MIR_OP_IMM,
                         .imm = instr->size,
                     });
+        Assert(op.kind == SCC_MIR_OP_VREG);
         break;
 
     /* ---- 其他（占位） ---- */
@@ -442,17 +443,9 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
 }
 
 static void sel_func(const scc_lir_module_t *lir_module,
-                     const scc_lir_func_t *func) {
-    scc_x86_64_isel_t isel;
-
-    void scc_win_pc_x64_abi_lowering(scc_abi_lowering_t * abi_lowering);
-    // TODO target got real abi_lowering
-    isel.abi_lowering = (scc_abi_lowering_t){0};
-    scc_win_pc_x64_abi_lowering(&isel.abi_lowering);
-
-    isel.func_meta = SCC_LIR_FUNC_META(func);
+                     const scc_lir_func_t *func, scc_x86_64_isel_t *isel) {
     scc_vec_foreach(func->bblocks, i) {
-        scc_vec_init(isel.instrs);
+        scc_vec_init(isel->instrs);
 
         scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
         scc_cfg_bblock_t *bb =
@@ -460,16 +453,18 @@ static void sel_func(const scc_lir_module_t *lir_module,
         scc_lir_instr_vec_t *instrs = SCC_LIR_BBLOCK_VALUES(bb);
         scc_vec_foreach(*instrs, i) {
             const scc_lir_instr_t *ins = &scc_vec_at(*instrs, i);
-            sel_mir(&isel, ins);
+            sel_mir(isel, ins);
         }
 
-        bb->values = *(scc_cfg_value_vec_t *)&isel.instrs;
-        scc_vec_init(isel.instrs);
+        bb->values = *(scc_cfg_value_vec_t *)&isel->instrs;
+        scc_vec_init(isel->instrs);
     }
 }
 
 void scc_isel_x86_64(scc_mir_module_t *mir_module,
-                     const scc_lir_module_t *lir_module) {
+                     const scc_lir_module_t *lir_module,
+                     scc_x86_64_isel_t *isel) {
+
     scc_vec_foreach(lir_module->cfg_module.funcs, i) {
         if (i == 0)
             continue;
@@ -479,8 +474,12 @@ void scc_isel_x86_64(scc_mir_module_t *mir_module,
             scc_malloc(sizeof(scc_mir_func_meta_t));
         Assert(func_meta != nullptr);
         scc_mir_func_meta_init(func_meta);
-        scc_vec_push(mir_module->func_metas, func_meta);
-        sel_func(lir_module, func);
+        // FIXME
+        func_meta->vregs_count = SCC_LIR_FUNC_META(func)->vregs_count;
         func->meta = func_meta;
+
+        isel->func = func;
+        scc_vec_push(mir_module->func_metas, func_meta);
+        sel_func(lir_module, func, isel);
     }
 }

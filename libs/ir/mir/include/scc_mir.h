@@ -59,14 +59,24 @@ typedef struct scc_mir_func_meta {
     // 栈帧信息 (由 FrameLayout Pass 填充)
     int frame_size;
     int stack_alignment;
+    int vregs_count;
 
     // 寄存器分配信息
     scc_mir_stack_slot_vec_t stack_slots;
-    scc_hashtable_t vreg2preg; // vreg -> phys reg，-1 表示溢出
-    scc_hashtable_t vreg2slot; // vreg -> stack slot index
+    // vreg -> phys reg and stack slot index
+    // positive means stack slot index
+    // negative means physic register
+    scc_hashtable_t vreg2physic;
 } scc_mir_func_meta_t;
 #define SCC_MIR_FUNC_META(func) ((scc_mir_func_meta_t *)(func)->meta)
 
 void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta);
+
+int scc_mir_alloc_vreg(scc_mir_func_t *func);
+void scc_mir_vreg_op(const scc_mir_func_t *func, int vreg,
+                     scc_mir_operand_t *out);
+
+void scc_mir_vreg_map2preg(scc_mir_func_t *func, int vreg, int preg);
+int scc_mir_vreg_map2slot(scc_mir_func_t *func, int vreg, int size, int align);
 
 #endif /* __SCC_MIR_H__ */

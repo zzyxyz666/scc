@@ -4,6 +4,7 @@
 #include <arch/x86_64_isel.h>
 #include <core_pass/scc_abi_lowering.h>
 #include <core_pass/scc_prolog_epilog.h>
+#include <target/scc_win64.h>
 
 static const int WIN64_DEFAULT_ALIGN = 8;
 static const int WIN64_STACK_ALIGN = 16;
@@ -197,6 +198,44 @@ void scc_win_pc_x64_abi_lowering(scc_abi_lowering_t *abi_lowering) {
     abi_lowering->lower_va_arg = nullptr;
     abi_lowering->lower_va_copy = nullptr;
     abi_lowering->lower_va_end = nullptr;
+}
+
+static const int reg_pool[] = {
+    SCC_X86_REG_R8,  SCC_X86_REG_R9,  SCC_X86_REG_R10, SCC_X86_REG_R11,
+    SCC_X86_REG_R12, SCC_X86_REG_R13, SCC_X86_REG_R14, SCC_X86_REG_R15};
+static uint32_t reg_mask = 0; // 1 表示已占用
+
+static int acquire_reg(void *ctx) {
+    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+        if (!(reg_mask & (1u << i))) {
+            reg_mask |= (1u << i);
+            return reg_pool[i];
+        }
+    UNREACHABLE(); // 可改为溢出逻辑
+}
+
+static void release_reg(void *ctx, int preg) {
+    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+        if (reg_pool[i] == preg) {
+            reg_mask &= ~(1u << i);
+            return;
+        }
+}
+
+static void mark_reg_used(void *ctx, int preg) {
+    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+        if (reg_pool[i] == preg) {
+            reg_mask |= (1u << i);
+            return;
+        }
+}
+static void clean_mark_regs(void *ctx) { reg_mask = 0; }
+
+void scc_reg_alloc_fill_win_x64(scc_reg_alloc_op_t *ops) {
+    ops->acquire_reg = acquire_reg;
+    ops->release_reg = release_reg;
+    ops->mark_reg_used = mark_reg_used;
+    ops->clean_mark_regs = clean_mark_regs;
 }
 
 void scc_win_pc_x64_prolog_epilog(scc_prolog_epilog_t *prolog_epilog) {

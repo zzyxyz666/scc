@@ -16,6 +16,8 @@ void scc_mir_dump_instr(scc_mir_dump_ctx_t *ctx, const scc_mir_instr_t *ins) {
         scc_tree_dump_append_fmt(td, "(%d)", ins->operands[1].imm);
         if (ins->operands[0].kind == SCC_MIR_OP_VREG) {
             scc_tree_dump_append_fmt(td, " %%%d", ins->operands[0].vreg);
+        } else if (ins->operands[0].kind == SCC_MIR_OP_MEM) {
+            scc_tree_dump_append_fmt(td, " [%d]", ins->operands[0].stack_slot);
         } else {
             scc_tree_dump_append(td, "<alloced>");
         }

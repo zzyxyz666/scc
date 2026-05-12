@@ -10,8 +10,6 @@ typedef enum {
 } scc_op_access_t;
 
 typedef struct scc_reg_alloc_op {
-    // ---- 指令生成（纯动作，无状态） ----
-
     // preg → [slot]
     void (*emit_spill)(scc_mir_instr_vec_t *ctx, int preg, int slot);
     // [slot] → preg
@@ -26,7 +24,7 @@ typedef struct scc_reg_alloc_op {
 
     // 显式标记某个寄存器已占用 / 未占用（用于隐式寄存器、固定分配等）
     void (*mark_reg_used)(void *ctx, int preg);
-    void (*mark_reg_unused)(void *ctx, int preg);
+    void (*clean_mark_regs)(void *ctx);
 
     // ---- 指令信息查询（只读） ----
     scc_op_access_t (*get_operand_access)(void *ctx, int opcode, int op_idx);
@@ -35,8 +33,8 @@ typedef struct scc_reg_alloc_op {
 } scc_reg_alloc_op_t;
 
 typedef struct scc_reg_alloc_ctx {
-    const scc_reg_alloc_op_t *ops;
-    scc_mir_func_meta_t *func_meta;
+    scc_reg_alloc_op_t ops;
+    scc_mir_func_t *func;
     scc_mir_instr_vec_t *instrs;
 } scc_reg_alloc_ctx_t;
 
