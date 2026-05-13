@@ -7,12 +7,13 @@
 
 typedef enum {
     SCC_MIR_OP_NONE,
-    SCC_MIR_OP_MEM,    // 内存访问
-    SCC_MIR_OP_VREG,   // 虚拟寄存器
-    SCC_MIR_OP_PREG,   // 物理寄存器
-    SCC_MIR_OP_IMM,    // 立即数
-    SCC_MIR_OP_SYMBOL, // 符号地址(用于重定位)
-    SCC_MIR_OP_BLOCK   // 基本块引用(label)
+    SCC_MIR_OP_STACK_OFFSET, // 已分配的内存
+    SCC_MIR_OP_STACK_SLOT,   // 栈空间
+    SCC_MIR_OP_VREG,         // 虚拟寄存器
+    SCC_MIR_OP_PREG,         // 物理寄存器
+    SCC_MIR_OP_IMM,          // 立即数
+    SCC_MIR_OP_SYMBOL,       // 符号地址(用于重定位)
+    SCC_MIR_OP_BLOCK         // 基本块引用(label)
 } scc_mir_op_kind_t;
 
 typedef struct scc_mir_operand {
@@ -23,6 +24,7 @@ typedef struct scc_mir_operand {
         i64 imm;                      // 立即数
         const char *symbol;           // 符号名
         int stack_slot;               // 栈槽 ID (由 FrameLayout 分配)
+        int stack_offset;             // 栈偏移
         scc_lir_bblock_id_t block_id; // 目标基本块
     };
 } scc_mir_operand_t;
@@ -78,5 +80,10 @@ void scc_mir_vreg_op(const scc_mir_func_t *func, int vreg,
 
 void scc_mir_vreg_map2preg(scc_mir_func_t *func, int vreg, int preg);
 int scc_mir_vreg_map2slot(scc_mir_func_t *func, int vreg, int size, int align);
+static inline scc_mir_stack_slot_t *
+scc_mir_unsafe_slot(const scc_mir_func_t *func, int slot) {
+    Assert(slot > 0);
+    return &scc_vec_at(SCC_MIR_FUNC_META(func)->stack_slots, slot);
+}
 
 #endif /* __SCC_MIR_H__ */

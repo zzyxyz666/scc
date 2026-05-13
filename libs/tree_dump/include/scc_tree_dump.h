@@ -71,20 +71,17 @@ void scc_tree_dump_append(scc_tree_dump_t *td, const char *s);
  */
 void scc_tree_dump_append_fmt(scc_tree_dump_t *td, const char *fmt, ...);
 
-/**
- * @brief 追加带节点颜色的文本
- */
 #define scc_tree_dump_node(td, fmt, ...)                                       \
     scc_tree_dump_append_fmt(td, "%s" fmt "%s", (td)->node_color,              \
                              ##__VA_ARGS__, (td)->reset_color)
 
-/**
- * @brief 追加带值颜色的格式化文本
- */
 #define scc_tree_dump_value(td, fmt, ...)                                      \
     scc_tree_dump_append_fmt(td, "%s" fmt "%s", (td)->value_color,             \
                              ##__VA_ARGS__, (td)->reset_color)
 
+#define scc_tree_dump_branch(td, fmt, ...)                                     \
+    scc_tree_dump_append_fmt(td, "%s" fmt "%s", (td)->branch_color,            \
+                             ##__VA_ARGS__, (td)->reset_color)
 /**
  * @brief 推入新层级
  * @param is_last 该层级是否是父节点的最后一个子节点

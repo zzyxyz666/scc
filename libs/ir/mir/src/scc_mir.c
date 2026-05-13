@@ -28,7 +28,7 @@ void scc_mir_vreg_op(const scc_mir_func_t *func, int vreg,
         out->kind = SCC_MIR_OP_PREG;
         out->preg = (int)-idx;
     } else {
-        out->kind = SCC_MIR_OP_MEM;
+        out->kind = SCC_MIR_OP_STACK_SLOT;
         Assert(idx < scc_vec_size(meta->stack_slots));
         out->stack_slot = (int)(usize)idx;
     }

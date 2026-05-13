@@ -3,10 +3,15 @@
 
 #include "../scc_mir_module.h"
 
-typedef struct scc_frame_layout {
-    scc_mir_func_t *func;
-} scc_frame_layout_t;
+struct scc_frame_layout;
+typedef struct scc_frame_layout scc_frame_layout_t;
+typedef void (*scc_frame_layout_impl_fn)(scc_frame_layout_t *ctx,
+                                         scc_mir_module_t *mir_module,
+                                         scc_mir_func_t *mir_func);
 
-void scc_frame_layout(scc_frame_layout_t *ctx, scc_mir_module_t *module);
+struct scc_frame_layout {
+    scc_frame_layout_impl_fn impl_fn;
+    int offset;
+};
 
 #endif /* __SCC_FRAME_LAYOUT_H__ */

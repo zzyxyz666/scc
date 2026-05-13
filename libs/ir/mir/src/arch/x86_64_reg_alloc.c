@@ -5,7 +5,7 @@ static void x86_emit_spill(scc_mir_instr_vec_t *ctx, int preg, int slot) {
     scc_mir_instr_t ins = {
         .opcode = SCC_X86_IFORM_MOV_MEMV_GPRV,
         .num_operands = 2,
-        .operands = {{.kind = SCC_MIR_OP_MEM, .stack_slot = slot},
+        .operands = {{.kind = SCC_MIR_OP_STACK_SLOT, .stack_slot = slot},
                      {.kind = SCC_MIR_OP_PREG, .preg = preg}}};
     scc_vec_push(*ctx, ins);
 }
@@ -15,7 +15,7 @@ static void x86_emit_reload(scc_mir_instr_vec_t *ctx, int preg, int slot) {
         .opcode = SCC_X86_IFORM_MOV_GPRV_MEMV,
         .num_operands = 2,
         .operands = {{.kind = SCC_MIR_OP_PREG, .preg = preg},
-                     {.kind = SCC_MIR_OP_MEM, .stack_slot = slot}}};
+                     {.kind = SCC_MIR_OP_STACK_SLOT, .stack_slot = slot}}};
     scc_vec_push(*ctx, ins);
 }
 

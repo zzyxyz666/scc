@@ -18,6 +18,8 @@
 #include <sccf2pe.h>
 
 #include "config.h"
+void init_platform(void);
+#define GET_VALID_FP(fp) (fp == nullptr ? scc_stdout : fp)
 
 static void print_ring(scc_lexer_tok_ring_t *ring, int verbose) {
     scc_lexer_tok_t tok = {0};
@@ -66,10 +68,21 @@ static void print_file(scc_lexer_tok_ring_t *ring, scc_file_t fp) {
 static void tree_dump_output(const char *str, usize len, void *user) {
     scc_fprintf(user, "%.*s", (int)len, str);
 }
+static inline int mir_dump(scc_file_t fp, scc_mir_module_t *mir_module) {
+    scc_tree_dump_t tree_dump;
+    scc_mir_dump_ctx_t mir_dump_ctx;
+    if (fp == nullptr) {
+        scc_tree_dump_init(&tree_dump, true);
+    } else {
+        scc_tree_dump_init(&tree_dump, false);
+    }
+    scc_mir_dump_init(&mir_dump_ctx, &tree_dump, mir_module);
+    scc_mir_dump_module(&mir_dump_ctx);
 
-void init_platform(void);
-
-#define GET_VALID_FP(fp) (fp == nullptr ? scc_stdout : fp)
+    scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
+    scc_tree_dump_drop(&tree_dump);
+    return 0;
+}
 
 int main(int argc, const char **argv, const char **envp) {
     init_platform();
@@ -276,36 +289,20 @@ sstream_drop:
 
     switch (config.emit_stage) {
     case SCC_EMIT_STAGE_MIR:
-        goto mir_dump;
+        return mir_dump(fp, &mir_module);
     case SCC_EMIT_STAGE_MIR_PASS_REG_ALLOC:
         scc_mir_pass(&mir_module, SCC_MIR_STAGE_REGALLOC);
-        goto mir_dump;
+        return mir_dump(fp, &mir_module);
     case SCC_EMIT_STAGE_MIR_PASS_FLAME_LAYOUT:
         scc_mir_pass(&mir_module, SCC_MIR_STAGE_FRAME_LAYOUT);
-        goto mir_dump;
+        return mir_dump(fp, &mir_module);
     case SCC_EMIT_STAGE_MIR_PASS_PROLOG_EPILOG:
         scc_mir_pass(&mir_module, SCC_MIR_STAGE_PROLOGUE_EPILOGUE);
-        goto mir_dump;
-        break;
+        return mir_dump(fp, &mir_module);
     default:
+        scc_mir_pass(&mir_module, SCC_MIR_STAGE_ANY);
         break;
     }
-    do {
-    mir_dump:
-        scc_mir_dump_ctx_t mir_dump_ctx;
-        scc_tree_dump_t tree_dump;
-        if (fp == nullptr) {
-            scc_tree_dump_init(&tree_dump, true);
-        } else {
-            scc_tree_dump_init(&tree_dump, false);
-        }
-        scc_mir_dump_init(&mir_dump_ctx, &tree_dump, &mir_module);
-        scc_mir_dump_module(&mir_dump_ctx);
-
-        scc_tree_dump_flush(&tree_dump, tree_dump_output, GET_VALID_FP(fp));
-        scc_tree_dump_drop(&tree_dump);
-        return 0;
-    } while (0);
 
     if (config.emit_stage == SCC_EMIT_STAGE_FLATBIN) {
         scc_mcode_t mcode = {0};

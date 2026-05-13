@@ -17,8 +17,16 @@ void mir_x86_to_mcode(scc_mcode_t *mcode, const scc_mir_instr_t *ins) {
             ops[i].kind = SCC_X86_OPR_REG;
             ops[i].reg = ins->operands[i].preg;
             break;
-        case SCC_MIR_OP_MEM:
+        case SCC_MIR_OP_STACK_SLOT:
             Panic("can't convert mem to mcode");
+            break;
+        case SCC_MIR_OP_STACK_OFFSET:
+            // TODO
+            ops[i].kind = SCC_X86_OPR_MEM;
+            ops[i].mem.base = SCC_X86_REG_RSP;
+            ops[i].mem.index = SCC_X86_REG_INVALID;
+            ops[i].mem.scale = 1;
+            ops[i].mem.disp = -ins->operands[i].stack_offset; // 注意符号
             break;
         case SCC_MIR_OP_IMM:
             ops[i].kind = SCC_X86_OPR_IMM;

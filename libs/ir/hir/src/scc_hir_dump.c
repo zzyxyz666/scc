@@ -658,9 +658,9 @@ void scc_hir_dump_func_linear(scc_hir_dump_t *ctx, scc_hir_func_ref_t func_ref,
         scc_tree_dump_append(ctx->dump_ctx, "<invalid function>");
         return;
     }
-    scc_tree_dump_append_fmt(ctx->dump_ctx, "func @%s",
-                             (func->name && func->name[0]) ? func->name
-                                                           : "<unnamed>");
+    scc_tree_dump_node(ctx->dump_ctx, "func @%s",
+                       (func->name && func->name[0]) ? func->name
+                                                     : "<unnamed>");
 
     if (scc_vec_size(SCC_HIR_FUNC_META(func)->params) > 0) {
         scc_tree_dump_append(ctx->dump_ctx, "(");

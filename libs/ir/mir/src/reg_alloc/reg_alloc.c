@@ -118,7 +118,7 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
             slot = scc_mir_vreg_map2slot(ctx->func, vreg, 8, 8);
         } else {
             // 已经是 MEM，直接用它的 slot
-            Assert(op->kind == SCC_MIR_OP_MEM);
+            Assert(op->kind == SCC_MIR_OP_STACK_SLOT);
             slot = op->stack_slot;
         }
 
@@ -192,6 +192,11 @@ static void alloc_bb(scc_reg_alloc_ctx_t *ctx, scc_mir_module_t *module,
 
     scc_vec_foreach(*old_instrs, i) {
         scc_mir_instr_t ins = scc_vec_at(*old_instrs, i);
+        if (ins.opcode == SCC_MIR_PSUEDO_ALLOCA) {
+            scc_mir_vreg_op(ctx->func, ins.operands[0].vreg, &ins.operands[0]);
+            scc_vec_push(new_instrs, ins);
+            continue;
+        }
         alloc_instr(ctx, &new_instrs, &ins);
     }
 

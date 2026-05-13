@@ -36,9 +36,11 @@ void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_instr_t *instr) {
         case SCC_MIR_OP_SYMBOL:
             scc_tree_dump_append_fmt(td, "@%s", op->symbol);
             break;
-        case SCC_MIR_OP_MEM:
+        case SCC_MIR_OP_STACK_SLOT:
             scc_tree_dump_append_fmt(td, "[%d]", op->stack_slot);
             break;
+        case SCC_MIR_OP_STACK_OFFSET:
+            scc_tree_dump_append_fmt(td, "[sp, %d]", op->stack_offset);
         default:
             break;
         }
@@ -99,12 +101,12 @@ void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_mir_operand_t dst,
                         dst, src);
         } else if (src.kind == SCC_MIR_OP_SYMBOL) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_GPRV_IMMZ, dst, src);
-        } else if (src.kind == SCC_MIR_OP_MEM) {
+        } else if (src.kind == SCC_MIR_OP_STACK_SLOT) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_GPRV_MEMV, dst, src);
         } else {
             UNREACHABLE();
         }
-    } else if (dst.kind == SCC_MIR_OP_MEM) {
+    } else if (dst.kind == SCC_MIR_OP_STACK_SLOT) {
         if (src.kind == SCC_MIR_OP_VREG || src.kind == SCC_MIR_OP_PREG) {
             add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_GPRV, dst, src);
         } else if (src.kind == SCC_MIR_OP_IMM) {
@@ -113,7 +115,7 @@ void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_mir_operand_t dst,
             scc_mir_operand_t temp = new_vreg_temp(isel);
             add_instr_2(isel, SCC_X86_IFORM_MOV_GPRV_IMMZ, temp, src);
             add_instr_2(isel, SCC_X86_IFORM_MOV_MEMV_GPRV, dst, temp);
-        } else if (src.kind == SCC_MIR_OP_MEM) {
+        } else if (src.kind == SCC_MIR_OP_STACK_SLOT) {
             scc_mir_operand_t temp = new_vreg_temp(isel);
             scc_x86_emit_move(isel, temp, src, size);
             scc_x86_emit_move(isel, dst, temp, size);
@@ -209,7 +211,8 @@ static void emit_binary_op(scc_x86_64_isel_t *isel, scc_lir_op_t op,
 }
 
 static scc_mir_operand_t stack_slot_op(int offset) {
-    return (scc_mir_operand_t){.kind = SCC_MIR_OP_MEM, .stack_slot = offset};
+    return (scc_mir_operand_t){.kind = SCC_MIR_OP_STACK_SLOT,
+                               .stack_slot = offset};
 }
 
 static void emit_spill_load(scc_x86_64_isel_t *isel, int vreg, int offset) {
@@ -281,6 +284,11 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
     case SCC_LIR_MUL:
         // imul dst, src0, src1  → 需要 mov + imul
         emit_copy_if_needed(isel, dst, src0, size);
+        if (src1.kind == SCC_MIR_OP_IMM) {
+            scc_mir_operand_t op = new_vreg_temp(isel);
+            scc_x86_emit_move(isel, op, src1, size);
+            src1 = op;
+        }
         add_instr_2(isel, SCC_X86_IFORM_IMUL_GPRV_GPRV, dst, src1);
         break;
 
@@ -421,6 +429,8 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
                         .imm = instr->size,
                     });
         Assert(op.kind == SCC_MIR_OP_VREG);
+        // FIXME
+        scc_mir_vreg_map2slot(isel->func, op.vreg, instr->size, 8);
         break;
 
     /* ---- 其他（占位） ---- */

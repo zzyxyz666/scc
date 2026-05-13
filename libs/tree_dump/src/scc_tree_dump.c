@@ -4,10 +4,10 @@
 #define DEFAULT_BRANCH "|-"
 #define DEFAULT_LAST_BRANCH "`-"
 #define DEFAULT_SPACE "  "
-#define NODE_COLOR "\033[34m"
-#define VALUE_COLOR "\033[32m"
-#define BRANCH_COLOR "\033[33m"
-#define RESET_COLOR "\033[0m"
+#define NODE_COLOR ANSI_FG_GREEN
+#define VALUE_COLOR ANSI_FG_YELLOW
+#define BRANCH_COLOR ANSI_FG_CYAN
+#define RESET_COLOR ANSI_NONE
 
 void scc_tree_dump_init(scc_tree_dump_t *td, cbool use_color) {
     scc_str_init(&td->buf);

@@ -5,12 +5,15 @@ static inline void scc_ir_sym_to_sccf_sym(const scc_cfg_symbol_t *symbol,
     switch (symbol->kind) {
     case SCC_CFG_SYMBOL_KIND_DATA:
         sym->sccf_sym_type = SCCF_SYM_TYPE_DATA;
+        sym->sccf_sect_type = SCCF_SECT_DATA;
         break;
     case SCC_CFG_SYMBOL_KIND_FUNC:
         sym->sccf_sym_type = SCCF_SYM_TYPE_FUNC;
+        sym->sccf_sect_type = SCCF_SECT_CODE;
         break;
     case SCC_CFG_SYMBOL_KIND_EXTERN:
         sym->sccf_sym_type = SCCF_SYM_TYPE_EXTERN;
+        sym->sccf_sect_type = SCCF_SECT_NONE;
         break;
     }
 
@@ -42,6 +45,11 @@ void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
     scc_vec_init(sect_data);
 
     scc_vec_foreach(mir_module->cfg_module.symbols, i) {
+        if (i == 0) {
+            // FIXME
+            continue;
+        }
+
         scc_cfg_symbol_t *symbol =
             &scc_vec_at(mir_module->cfg_module.symbols, i);
 
