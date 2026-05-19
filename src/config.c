@@ -155,7 +155,6 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     static const char *emit_stages[] = {
         [SCC_EMIT_STAGE_LEX] = "lex",
         [SCC_EMIT_STAGE_PP] = "pp",
-
         [SCC_EMIT_STAGE_AST] = "ast", // -T
         [SCC_EMIT_STAGE_HIR] = "hir", // -H
         [SCC_EMIT_STAGE_LIR] = "lir", // -L

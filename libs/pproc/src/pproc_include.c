@@ -99,11 +99,11 @@ void scc_pproc_parse_include(scc_pproc_t *pp, scc_lexer_tok_t *include_tok,
     for (int i = 1; i < len - 1; i++) {
         scc_str_append_ch(&fname, includename[i]);
     }
-    scc_str_drop(&line);
     int is_system = includename[0] == '<';
     if (switch_file_stack(pp, &fname, &pos, is_system)) {
         // LOG_ERROR()
     }
+    scc_str_drop(&line);
     scc_str_drop(&fname);
     return;
 ERROR:

@@ -625,7 +625,7 @@ scc_hir_value_ref_t scc_hir_builder_call(scc_hir_builder_t *builder,
     SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
     scc_hir_value_t call_node = {0};
     call_node.tag = SCC_HIR_VALUE_TAG_CALL;
-    call_node.data.call.callee = callee;
+    call_node.data.call.callee.func_ref = callee;
 
     scc_vec_init(call_node.data.call.args);
     for (usize i = 0; i < arg_count; i++) {

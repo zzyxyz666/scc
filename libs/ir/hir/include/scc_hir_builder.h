@@ -68,6 +68,11 @@ void scc_hir_builder_init(scc_hir_builder_t *builder, scc_hir_cprog_t *cprog);
  */
 void scc_hir_builder_drop(scc_hir_builder_t *builder);
 
+static inline scc_hir_module_t *
+scc_hir_builder_get_module(scc_hir_builder_t *builder) {
+    return &builder->cprog->module;
+}
+
 scc_hir_func_ref_t scc_hir_builder_func(scc_hir_builder_t *builder,
                                         scc_hir_type_ref_t type_ref,
                                         const char *name);
@@ -92,7 +97,7 @@ scc_hir_value_ref_t scc_hir_builder_alloca(scc_hir_builder_t *builder,
                                            const char *name);
 
 #define SCC_HIR_BUILDER_TYPE_FUNC(scc_type)                                    \
-    [[maybe_unused]] static inline scc_hir_type_ref_t                          \
+    SCC_MAYBE_UNUSED static inline scc_hir_type_ref_t                          \
     scc_hir_builder_type_##scc_type(scc_hir_builder_t *builder) {              \
         scc_hir_type_t type_desc;                                              \
         scc_hir_type_init(&type_desc, SCC_HIR_TYPE_##scc_type);                \

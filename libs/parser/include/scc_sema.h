@@ -2,6 +2,7 @@
 #define __SCC_SEMA_H__
 
 #include <scc_ast.h>
+#include <scc_utils.h>
 
 typedef struct scc_sema_ctx scc_sema_ctx_t;
 /**
@@ -12,6 +13,12 @@ typedef void (*scc_sema_callback_t)(scc_sema_ctx_t *context,
 
 typedef scc_ast_qual_type_t *(*scc_sema_got_type_t)(scc_sema_ctx_t *context,
                                                     const char *name);
+
+typedef struct scc_label_scope {
+    int function_scope_depth;
+    scc_hashtable_t labels;           // 标签名 -> scc_ast_stmt_t* (LABEL节点)
+    scc_ast_stmt_vec_t pending_gotos; // 尚未找到目标的goto语句
+} scc_sema_label_scope_t;
 
 /**
  * @brief 语义分析回调集合
@@ -26,6 +33,7 @@ struct scc_sema_ctx {
 
     scc_ast_stmt_vec_t break_stack;
     scc_ast_stmt_vec_t continue_stack;
+    scc_sema_label_scope_t label_scope;
     void *context;
 };
 

@@ -89,7 +89,9 @@ typedef enum scc_hir_value_tag {
     SCC_HIR_VALUE_TAG_OP,            ///< 二元运算
     SCC_HIR_VALUE_TAG_BRANCH,        ///< 有条件分支
     SCC_HIR_VALUE_TAG_JUMP,          ///< 无条件跳转
+    SCC_HIR_VALUE_TAG_JUMP_INDIRECT, ///< 无条件跳转(地址)
     SCC_HIR_VALUE_TAG_CALL,          ///< 调用函数
+    SCC_HIR_VALUE_TAG_CALL_INDIRECT, ///< 调用函数(地址)
     SCC_HIR_VALUE_TAG_RET,           ///< 函数返回
 } scc_hir_value_tag_t;
 
@@ -222,11 +224,15 @@ struct scc_hir_value {
             scc_hir_bblock_ref_t true_bblock;
             scc_hir_bblock_ref_t false_bblock;
         } branch;
-        struct {
+        union {
+            scc_hir_value_ref_t target_ptr;
             scc_hir_bblock_ref_t target_bblock;
         } jump;
         struct {
-            scc_hir_func_ref_t callee; // TODO function pointer call
+            union {
+                scc_hir_func_ref_t func_ref;
+                scc_hir_value_ref_t ptr_ref;
+            } callee;
             scc_hir_value_ref_vec_t args;
         } call;
         struct {

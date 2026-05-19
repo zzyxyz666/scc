@@ -15,13 +15,16 @@
 #include "scc_core_type.h"
 #define __scc_vec_realloc scc_realloc
 #define __scc_vec_free scc_free
+#define __scc_vec_memcpy scc_memcpy
 #else
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef size_t usize;
 #define __scc_vec_realloc realloc
 #define __scc_vec_free free
+#define __scc_vec_memcpy memcpy
 
 #ifndef LOG_FATAL
 #include <stdio.h>
@@ -168,5 +171,87 @@ typedef size_t usize;
         (vec).cap = (vec).size;                                                \
         (vec).data = array;                                                    \
     } while (0)
+
+/**
+ * @def scc_vec_sized_realloc(vec, elem_size, new_cap)
+ * @brief 内部宏：按 elem_size 重新分配内存
+ */
+#define scc_vec_sized_realloc(vec, elem_size, new_cap)                         \
+    do {                                                                       \
+        void *new_data =                                                       \
+            __scc_vec_realloc((vec).data, (new_cap) * (elem_size));            \
+        if (!new_data)                                                         \
+            LOG_FATAL("scc_vec_sized_realloc: failed\n");                      \
+        (vec).data = new_data;                                                 \
+        (vec).cap = new_cap;                                                   \
+    } while (0)
+
+/**
+ * @def scc_vec_sized_push(vec, elem_size, src_ptr)
+ * @brief 添加一个元素（从 src_ptr 拷贝 elem_size 字节）
+ * @param vec        SCC_VEC(type) 定义的向量变量（type 可为 char 或 void）
+ * @param elem_size  每个元素占用的字节数
+ * @param src_ptr    源数据的指针
+ * @param copy_size  要拷贝的字节数
+ *
+ * @note 使用前需确保 vec.data 类型与 src_ptr 无关，内部会按字节拷贝。
+ *       推荐声明时为 `SCC_VEC(char)` 或 `SCC_VEC(unsigned char)`。
+ */
+#define scc_vec_sized_push(vec, elem_size, src_ptr, copy_size)                 \
+    do {                                                                       \
+        if ((vec).size >= (vec).cap) {                                         \
+            usize new_cap = (vec).cap ? (vec).cap * 2 : 4;                     \
+            scc_vec_sized_realloc(vec, elem_size, new_cap);                    \
+        }                                                                      \
+        char *slot = (char *)(vec).data + (vec).size * (elem_size);            \
+        __scc_vec_memcpy(slot, (src_ptr), (copy_size));                        \
+        (vec).size++;                                                          \
+    } while (0)
+
+/**
+ * @def scc_vec_sized_at_ptr(vec, elem_size, idx)
+ * @brief 获取第 idx 个元素的指针（void*）
+ * @return 指向元素的指针，需转换为具体类型使用
+ */
+#define scc_vec_sized_at_ptr(vec, elem_size, idx)                              \
+    ((void *)((char *)(vec).data + (idx) * (elem_size)))
+
+/**
+ * @def scc_vec_sized_foreach(vec, elem_size, elem_ptr_var, block)
+ * @brief 遍历所有元素
+ * @param elem_ptr_var  循环内的变量名（void* 类型）
+ * @param block         循环体语句块
+ */
+#define scc_vec_sized_foreach(vec, elem_size, elem_ptr_var, block)             \
+    do {                                                                       \
+        for (usize __i = 0; __i < (vec).size; ++__i) {                         \
+            void *elem_ptr_var = scc_vec_sized_at_ptr(vec, elem_size, __i);    \
+            block;                                                             \
+        }                                                                      \
+    } while (0)
+
+/**
+ * @def scc_vec_sized_pop(vec, elem_size)
+ * @brief 弹出最后一个元素（仅减小 size，不返回数据）
+ */
+#define scc_vec_sized_pop(vec, elem_size)                                      \
+    do {                                                                       \
+        if ((vec).size == 0)                                                   \
+            LOG_FATAL("scc_vec_sized_pop: empty\n");                           \
+        (vec).size--;                                                          \
+    } while (0)
+
+/**
+ * @def scc_vec_sized_clear(vec)
+ * @brief 清空向量（重置 size = 0，不释放内存）
+ */
+#define scc_vec_sized_clear(vec) ((vec).size = 0)
+
+/**
+ * @def scc_vec_sized_free(vec)
+ * @brief 释放向量内存（与原始 scc_vec_free 相同，可复用）
+ * @note 注意：如果元素内部有堆资源，需在释放前自行遍历调用析构函数。
+ */
+#define scc_vec_sized_free(vec) scc_vec_free(vec)
 
 #endif /* __SCC_CORE_VEC_H__ */

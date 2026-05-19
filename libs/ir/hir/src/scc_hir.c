@@ -105,7 +105,7 @@ void scc_hir_value_init(scc_hir_value_t *in, const char *name,
         break;
     case SCC_HIR_VALUE_TAG_CALL:
         scc_vec_init(in->data.call.args);
-        in->data.call.callee = 0;
+        in->data.call.callee.func_ref = 0;
         break;
     case SCC_HIR_VALUE_TAG_RET:
         in->data.ret.ret_val = 0;

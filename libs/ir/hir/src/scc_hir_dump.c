@@ -3,7 +3,9 @@
 #include <scc_tree_dump.h>
 
 #define GET_MODULE(ctx) (&(ctx->cprog->module))
-
+static void dump_type_with_visited(scc_hir_dump_t *ctx,
+                                   scc_hir_type_ref_t type_ref,
+                                   scc_hashtable_t *visited);
 static const char *get_node_type_str(scc_hir_value_tag_t tag) {
     static const char *node_types[] = {
         [SCC_HIR_VALUE_TAG_NULLPTR] = "NullPtr",
@@ -168,9 +170,9 @@ static void dump_jump_node(scc_hir_dump_t *ctx, const scc_hir_value_t *value) {
 
 static void dump_call_node(scc_hir_dump_t *ctx, const scc_hir_value_t *value) {
     scc_tree_dump_begin_line(ctx->dump_ctx);
-    if (value->data.call.callee) {
-        scc_hir_func_t *callee =
-            scc_hir_module_get_func(GET_MODULE(ctx), value->data.call.callee);
+    if (value->data.call.callee.func_ref) {
+        scc_hir_func_t *callee = scc_hir_module_get_func(
+            GET_MODULE(ctx), value->data.call.callee.func_ref);
         scc_tree_dump_value(ctx->dump_ctx, "func='%s'",
                             callee ? (callee->name ? callee->name : "<unnamed>")
                                    : "<invalid>");
@@ -256,60 +258,12 @@ void scc_hir_dump_value(scc_hir_dump_t *ctx, scc_hir_value_ref_t value_ref) {
         break;
     }
 }
-
 void scc_hir_dump_type(scc_hir_dump_t *ctx, scc_hir_type_ref_t type_ref) {
-    if (!ctx || !type_ref) {
-        LOG_ERROR("invalid parameter");
-        return;
-    }
-    scc_hir_type_t *type = scc_hir_module_get_type(GET_MODULE(ctx), type_ref);
-    if (!type) {
-        LOG_ERROR("invalid type ref");
-        return;
-    }
-    scc_tree_dump_begin_line(ctx->dump_ctx);
-    scc_tree_dump_node(ctx->dump_ctx, "Type: ");
-    scc_tree_dump_value(ctx->dump_ctx, "%s", get_type_tag_str(type->tag));
-
-    switch (type->tag) {
-    case SCC_HIR_TYPE_PTR:
-        if (type->data.pointer.base) {
-            scc_tree_dump_push(ctx->dump_ctx, true);
-            scc_hir_dump_type(ctx, type->data.pointer.base);
-            scc_tree_dump_pop(ctx->dump_ctx);
-        }
-        break;
-    case SCC_HIR_TYPE_ARRAY:
-        if (type->data.array.len > 0) {
-            scc_tree_dump_begin_line(ctx->dump_ctx);
-            scc_tree_dump_node(ctx->dump_ctx, "Array Length: ");
-            scc_tree_dump_value(ctx->dump_ctx, "%zu", type->data.array.len);
-            scc_tree_dump_append(ctx->dump_ctx, "\n");
-        }
-        if (type->data.array.base) {
-            scc_tree_dump_push(ctx->dump_ctx, true);
-            scc_hir_dump_type(ctx, type->data.array.base);
-            scc_tree_dump_pop(ctx->dump_ctx);
-        }
-        break;
-    case SCC_HIR_TYPE_FUNC:
-        for (usize i = 0; i < scc_vec_size(type->data.function.params); i++) {
-            cbool is_last = (i + 1 == scc_vec_size(type->data.function.params));
-            scc_tree_dump_push(ctx->dump_ctx, is_last);
-            scc_hir_dump_type(ctx, scc_vec_at(type->data.function.params, i));
-            scc_tree_dump_pop(ctx->dump_ctx);
-        }
-        if (type->data.function.ret_type) {
-            scc_tree_dump_push(ctx->dump_ctx, true);
-            scc_hir_dump_type(ctx, type->data.function.ret_type);
-            scc_tree_dump_pop(ctx->dump_ctx);
-        }
-        break;
-    default:
-        break;
-    }
+    scc_hashtable_t visited;
+    scc_hashtable_usize_init(&visited);
+    dump_type_with_visited(ctx, type_ref, &visited);
+    scc_hashtable_drop(&visited);
 }
-
 void scc_hir_dump_bblock(scc_hir_dump_t *ctx, scc_hir_bblock_ref_t bblock_ref) {
     if (!ctx || !bblock_ref) {
         LOG_ERROR("invalid parameter");
@@ -379,11 +333,92 @@ void scc_hir_dump_cprog(scc_hir_dump_t *ctx) {
 }
 
 // ----- 线性输出（保留原逻辑，改用新 API）-----
-void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
-                              scc_hir_type_ref_t type_ref) {
-    scc_hir_type_t *type = scc_hir_module_get_type(GET_MODULE(ctx), type_ref);
-    if (!ctx || !type) {
+
+// 在 scc_hir_dump.c 中添加以下静态辅助函数（放在文件前部，现有函数之前）
+
+static void dump_type_linear_with_visited(scc_hir_dump_t *ctx,
+                                          scc_hir_type_ref_t type_ref,
+                                          scc_hashtable_t *visited);
+static void dump_type_with_visited(scc_hir_dump_t *ctx,
+                                   scc_hir_type_ref_t type_ref,
+                                   scc_hashtable_t *visited) {
+    if (!ctx || !type_ref) {
         LOG_ERROR("invalid parameter");
+        return;
+    }
+    // 检查循环
+    if (scc_hashtable_get(visited, (void *)(usize)type_ref)) {
+        scc_tree_dump_append(ctx->dump_ctx, " <recursive>");
+        return;
+    }
+    scc_hashtable_set(visited, (void *)(usize)type_ref, (void *)1);
+
+    scc_hir_type_t *type = scc_hir_module_get_type(GET_MODULE(ctx), type_ref);
+    if (!type) {
+        LOG_ERROR("invalid type ref");
+        return;
+    }
+    scc_tree_dump_begin_line(ctx->dump_ctx);
+    scc_tree_dump_node(ctx->dump_ctx, "Type: ");
+    scc_tree_dump_value(ctx->dump_ctx, "%s", get_type_tag_str(type->tag));
+
+    switch (type->tag) {
+    case SCC_HIR_TYPE_PTR:
+        if (type->data.pointer.base) {
+            scc_tree_dump_push(ctx->dump_ctx, true);
+            dump_type_with_visited(ctx, type->data.pointer.base, visited);
+            scc_tree_dump_pop(ctx->dump_ctx);
+        }
+        break;
+    case SCC_HIR_TYPE_ARRAY:
+        if (type->data.array.len > 0) {
+            scc_tree_dump_begin_line(ctx->dump_ctx);
+            scc_tree_dump_node(ctx->dump_ctx, "Array Length: ");
+            scc_tree_dump_value(ctx->dump_ctx, "%zu", type->data.array.len);
+            scc_tree_dump_append(ctx->dump_ctx, "\n");
+        }
+        if (type->data.array.base) {
+            scc_tree_dump_push(ctx->dump_ctx, true);
+            dump_type_with_visited(ctx, type->data.array.base, visited);
+            scc_tree_dump_pop(ctx->dump_ctx);
+        }
+        break;
+    case SCC_HIR_TYPE_FUNC:
+        for (usize i = 0; i < scc_vec_size(type->data.function.params); i++) {
+            cbool is_last = (i + 1 == scc_vec_size(type->data.function.params));
+            scc_tree_dump_push(ctx->dump_ctx, is_last);
+            dump_type_with_visited(
+                ctx, scc_vec_at(type->data.function.params, i), visited);
+            scc_tree_dump_pop(ctx->dump_ctx);
+        }
+        if (type->data.function.ret_type) {
+            scc_tree_dump_push(ctx->dump_ctx, true);
+            dump_type_with_visited(ctx, type->data.function.ret_type, visited);
+            scc_tree_dump_pop(ctx->dump_ctx);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+static void dump_type_linear_with_visited(scc_hir_dump_t *ctx,
+                                          scc_hir_type_ref_t type_ref,
+                                          scc_hashtable_t *visited) {
+    if (!ctx || !type_ref) {
+        LOG_ERROR("invalid parameter");
+        return;
+    }
+    // 检查循环
+    if (scc_hashtable_get(visited, (void *)(usize)type_ref)) {
+        scc_tree_dump_append(ctx->dump_ctx, " <recursive>");
+        return;
+    }
+    scc_hashtable_set(visited, (void *)(usize)type_ref, (void *)1);
+
+    scc_hir_type_t *type = scc_hir_module_get_type(GET_MODULE(ctx), type_ref);
+    if (!type) {
+        LOG_ERROR("invalid type ref");
         return;
     }
     switch (type->tag) {
@@ -407,24 +442,25 @@ void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
         break;
     case SCC_HIR_TYPE_ARRAY:
         scc_tree_dump_append(ctx->dump_ctx, "[");
-        scc_hir_dump_type_linear(ctx, type->data.array.base);
+        dump_type_linear_with_visited(ctx, type->data.array.base, visited);
         scc_tree_dump_append_fmt(ctx->dump_ctx, ", %zu]", type->data.array.len);
         break;
     case SCC_HIR_TYPE_PTR:
         scc_tree_dump_append(ctx->dump_ctx, "*");
-        scc_hir_dump_type_linear(ctx, type->data.pointer.base);
+        dump_type_linear_with_visited(ctx, type->data.pointer.base, visited);
         break;
     case SCC_HIR_TYPE_FUNC:
         scc_tree_dump_append(ctx->dump_ctx, "(");
         for (usize i = 0; i < scc_vec_size(type->data.function.params); i++) {
             if (i > 0)
                 scc_tree_dump_append(ctx->dump_ctx, ", ");
-            scc_hir_dump_type_linear(ctx,
-                                     scc_vec_at(type->data.function.params, i));
+            dump_type_linear_with_visited(
+                ctx, scc_vec_at(type->data.function.params, i), visited);
         }
         if (type->data.function.ret_type) {
             scc_tree_dump_append(ctx->dump_ctx, ") -> ");
-            scc_hir_dump_type_linear(ctx, type->data.function.ret_type);
+            dump_type_linear_with_visited(ctx, type->data.function.ret_type,
+                                          visited);
         } else {
             scc_tree_dump_append(ctx->dump_ctx, ")");
         }
@@ -434,9 +470,9 @@ void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
         scc_tree_dump_append_fmt(ctx->dump_ctx, "%s {",
                                  type->tag == SCC_HIR_TYPE_STRUCT ? "struct"
                                                                   : "union");
-        scc_vec_foreach(type->data.aggregate.fields, i) {
-            scc_hir_dump_type_linear(
-                ctx, scc_vec_at(type->data.aggregate.fields, i));
+        for (usize i = 0; i < scc_vec_size(type->data.aggregate.fields); i++) {
+            dump_type_linear_with_visited(
+                ctx, scc_vec_at(type->data.aggregate.fields, i), visited);
             scc_tree_dump_append(ctx->dump_ctx, ";");
         }
         scc_tree_dump_append(ctx->dump_ctx, "}");
@@ -445,6 +481,14 @@ void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
         LOG_ERROR("invalid type tag");
         break;
     }
+}
+
+void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
+                              scc_hir_type_ref_t type_ref) {
+    scc_hashtable_t visited;
+    scc_hashtable_usize_init(&visited);
+    dump_type_linear_with_visited(ctx, type_ref, &visited);
+    scc_hashtable_drop(&visited);
 }
 
 static void format_ref_or_value(scc_hir_dump_t *ctx,
@@ -580,8 +624,8 @@ void scc_hir_dump_value_linear(scc_hir_dump_t *ctx,
                                  value->data.jump.target_bblock);
         break;
     case SCC_HIR_VALUE_TAG_CALL: {
-        scc_hir_func_t *func =
-            scc_hir_module_get_func(GET_MODULE(ctx), value->data.call.callee);
+        scc_hir_func_t *func = scc_hir_module_get_func(
+            GET_MODULE(ctx), value->data.call.callee.func_ref);
         scc_tree_dump_append_fmt(ctx->dump_ctx, "call @%s(",
                                  func ? (func->name ? func->name : "<unnamed>")
                                       : "<invalid>");

@@ -21,7 +21,7 @@
 #define __scc_log_unreachable() (__builtin_unreachable())
 #elif defined _MSC_VER // MSVC
 #define __scc_log_unreachable() (__assume(false))
-#elif defined __SCC_BUILTIN__ // The SCC Compiler (my compiler)
+#elif defined __SCC_BUILTIN_UNREACHEABLE__ // The SCC Compiler (my compiler)
 #define __scc_log_unreachable() (__scc_builtin_unreachable())
 #else
 #define __scc_log_unreachable() ((void)0)
@@ -184,7 +184,7 @@ void log_set_handler(logger_t *logger, log_handler handler);
  * 或使用 _Static_assert (C11)
  */
 #if __STDC_VERSION__ >= 201112L
-#define StaticAssert static_assert
+#define StaticAssert _Static_assert
 #else
 #define StaticAssert(cond, msg) extern char __static_assertion[(cond) ? 1 : -1]
 #endif

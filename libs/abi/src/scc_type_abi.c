@@ -61,6 +61,12 @@ void scc_abi_compute_ast_type_layout(const scc_abi_type_calc_t *ctx, void *type,
     case SCC_AST_BUILTIN_TYPE_UNSIGNED_LONG_LONG:
         kind = SCC_ABI_TYPE_U_LONG_LONG;
         break;
+    case SCC_AST_BUILTIN_TYPE_FLOAT:
+        kind = SCC_ABI_TYPE_FLOAT;
+        break;
+    case SCC_AST_BUILTIN_TYPE_DOUBLE:
+        kind = SCC_ABI_TYPE_DOUBLE;
+        break;
     default:
         Panic("Unsupported AST type: %d",
               scc_ast_canon_type(ast_type)->builtin.type);

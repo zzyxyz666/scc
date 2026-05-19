@@ -262,7 +262,7 @@ typedef enum scc_ast_expr_op {
     SCC_AST_OP_UNARY_PLUS,        // + (一元)
     SCC_AST_OP_UNARY_MINUS,       // - (一元)
     SCC_AST_OP_ADDRESS_OF,        // &
-    SCC_AST_OP_INDIRECTION,       // *
+    SCC_AST_OP_INDIRECTION,       // * (取地址)
     SCC_AST_OP_BITWISE_NOT,       // ~
     SCC_AST_OP_LOGICAL_NOT,       // !
     SCC_AST_OP_PREFIX_INCREMENT,  // ++ (前缀)

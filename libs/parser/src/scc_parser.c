@@ -73,6 +73,7 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
         if (decl != nullptr) {
             scc_vec_push(unit->declarations, decl);
         } else {
+            parser->errcode = 1;
             break;
         }
         if (parser->errcode != 0) { // FIXME errcode

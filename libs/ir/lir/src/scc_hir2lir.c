@@ -358,8 +358,8 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         break;
     }
     case SCC_HIR_VALUE_TAG_CALL: {
-        scc_hir_func_t *callee =
-            scc_hir_module_get_func(ctx->hir_module, value->data.call.callee);
+        scc_hir_func_t *callee = scc_hir_module_get_func(
+            ctx->hir_module, value->data.call.callee.func_ref);
         int arg_count = scc_vec_size(value->data.call.args);
         scc_lir_val_t *lir_args = scc_malloc(sizeof(scc_lir_val_t) * arg_count);
         for (int i = 0; i < arg_count; i++) {
