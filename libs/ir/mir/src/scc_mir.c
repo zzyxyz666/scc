@@ -1,6 +1,7 @@
 #include <scc_mir.h>
 
 void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta) {
+    func_meta->need_va_args = false;
     func_meta->frame_size = 0;
     func_meta->stack_alignment = 0;
     func_meta->vregs_count = 0;

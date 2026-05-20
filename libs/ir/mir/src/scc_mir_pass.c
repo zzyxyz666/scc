@@ -34,18 +34,18 @@ void scc_prolog_epilog(scc_prolog_epilog_t *ctx, scc_mir_module_t *module) {
             scc_vec_init(new_instrs);
 
             if (i == 0) {
-
-            } else if (i == scc_vec_size(func->bblocks) - 1) {
-                // FIXME epilog it maybe used in ret instr
+                ctx->prolog(&new_instrs, func);
             }
 
             scc_vec_foreach(*old_instrs, i) {
                 scc_mir_instr_t *ins =
                     scc_vec_sized_at_ptr(*old_instrs, module->instr_size, i);
-                if (ins->opcode == SCC_MIR_PSEUDO_ALLOCA) {
+                if (ins->opcode < 0) {
                     continue;
                 }
-                // FIXME error
+                if (ctx->need_epilog(ins)) {
+                    ctx->epilog(&new_instrs, func);
+                }
                 scc_vec_sized_push(new_instrs, module->instr_size, ins,
                                    module->instr_size);
             }

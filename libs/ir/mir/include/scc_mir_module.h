@@ -6,6 +6,9 @@
 
 typedef SCC_VEC(char) scc_mir_instr_vec_t;
 
+typedef struct {
+
+} scc_mir_symbol_t;
 typedef scc_lir_symbol_meta_vec_t scc_mir_symbol_meta_vec_t;
 
 typedef SCC_VEC(scc_mir_func_meta_t *) scc_mir_func_meta_vec_t;

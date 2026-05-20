@@ -37,6 +37,7 @@ typedef scc_cfg_bblock_t scc_mir_bblock_t;
 // 函数元数据 —— 不包含任何指令结构，由各后端自行定义指令布局
 typedef scc_cfg_func_t scc_mir_func_t;
 typedef struct scc_mir_func_meta {
+    int need_va_args;
     int frame_size;
     int stack_alignment;
     int vregs_count;

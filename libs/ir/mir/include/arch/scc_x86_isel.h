@@ -27,10 +27,18 @@ static inline void emit_direct_call(scc_x86_64_isel_t *isel,
                                     const char *callee) {
     (void)callee;
     scc_mir_x86_instr_t instr = {0};
-    scc_mir_x86_instr_1(&instr, SCC_X86_IFORM_CALL_NEAR_GPRV,
+    scc_mir_x86_instr_1(&instr, SCC_X86_IFORM_CALL_NEAR_RELBRZ,
                         scc_x86_op_relbr(0), scc_pos_create());
     scc_vec_push(isel->instrs, instr);
 }
+
+static inline void emit_indirect_call(scc_x86_64_isel_t *isel,
+                                      scc_x86_operand_value_t reg) {
+    scc_mir_x86_instr_t instr = {0};
+    scc_mir_x86_instr_1(&instr, SCC_X86_IFORM_CALL_NEAR_GPRV, reg,
+                        scc_pos_create());
+}
+
 static inline void emit_ret(scc_x86_64_isel_t *isel) {
     scc_mir_x86_instr_t instr = {0};
     scc_mir_x86_instr_0(&instr, SCC_X86_IFORM_RET_NEAR, scc_pos_create());
