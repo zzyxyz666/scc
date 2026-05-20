@@ -88,9 +88,10 @@ void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
             scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
             const scc_cfg_bblock_t *bb =
                 scc_cfg_module_unsafe_get_bblock(&mir_module->cfg_module, id);
-            scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES(bb);
+            scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
             scc_vec_foreach(*instrs, i) {
-                const scc_mir_instr_t *ins = &scc_vec_at(*instrs, i);
+                const scc_mir_instr_t *ins =
+                    scc_vec_sized_at_ptr(*instrs, mir_module->instr_size, i);
                 // FIXME reloc symbol needed
                 scc_ir2mcode_emit_instr(&mcode, ins);
             }

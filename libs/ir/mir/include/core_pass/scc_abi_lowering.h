@@ -4,9 +4,12 @@
 #include "../scc_mir_module.h"
 #include <scc_lir_module.h>
 
+// 所有回调通过 void* userdata / void* out_op 保持类型无关
 typedef void (*scc_abi_lower_fn)(void *user_data, const scc_lir_instr_t *instr);
-typedef scc_mir_operand_t (*scc_abi_lower_param_fn)(void *userdata,
-                                                    const scc_lir_val_t *val);
+// lower_param 将 LIR 值转化为后端操作数，写入 out_op（后端知道实际类型）
+typedef void (*scc_abi_lower_param_fn)(void *userdata,
+                                       const scc_lir_val_t *val,
+                                       void *out_op);
 
 typedef struct scc_abi_lowering {
     scc_abi_lower_fn lower_call;

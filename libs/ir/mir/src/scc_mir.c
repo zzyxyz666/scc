@@ -4,6 +4,7 @@ void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta) {
     func_meta->frame_size = 0;
     func_meta->stack_alignment = 0;
     func_meta->vregs_count = 0;
+    func_meta->target_data = nullptr;
     scc_vec_init(func_meta->stack_slots);
 
     // For null stack slot
@@ -14,24 +15,6 @@ void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta) {
 int scc_mir_alloc_vreg(scc_mir_func_t *func) {
     scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(func);
     return meta->vregs_count++;
-}
-
-void scc_mir_vreg_op(const scc_mir_func_t *func, int vreg,
-                     scc_mir_operand_t *out) {
-    scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(func);
-    isize idx =
-        (isize)scc_hashtable_get(&meta->vreg2physic, (void *)(usize)vreg);
-    if (idx == 0) {
-        out->kind = SCC_MIR_OP_VREG;
-        out->vreg = vreg;
-    } else if (idx < 0) {
-        out->kind = SCC_MIR_OP_PREG;
-        out->preg = (int)-idx;
-    } else {
-        out->kind = SCC_MIR_OP_STACK_SLOT;
-        Assert(idx < scc_vec_size(meta->stack_slots));
-        out->stack_slot = (int)(usize)idx;
-    }
 }
 
 void scc_mir_vreg_map2preg(scc_mir_func_t *func, int vreg, int preg) {

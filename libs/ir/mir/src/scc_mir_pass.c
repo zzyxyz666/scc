@@ -1,4 +1,5 @@
-#include <arch/x86_64_reg_alloc.h>
+#include <arch/scc_x86_mir.h>
+#include <arch/scc_x86_reg_alloc.h>
 #include <target/scc_win64.h>
 
 // #include <core_pass/scc_frame_layout.h>
@@ -28,7 +29,7 @@ void scc_prolog_epilog(scc_prolog_epilog_t *ctx, scc_mir_module_t *module) {
             scc_cfg_bblock_t *bb =
                 scc_cfg_module_unsafe_get_bblock(&module->cfg_module, bb_id);
             Assert(bb != nullptr);
-            scc_mir_instr_vec_t *old_instrs = SCC_MIR_BBLOCK_VALUES(bb);
+            scc_mir_instr_vec_t *old_instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
             scc_mir_instr_vec_t new_instrs;
             scc_vec_init(new_instrs);
 
@@ -39,13 +40,15 @@ void scc_prolog_epilog(scc_prolog_epilog_t *ctx, scc_mir_module_t *module) {
             }
 
             scc_vec_foreach(*old_instrs, i) {
-                scc_mir_instr_t ins = scc_vec_at(*old_instrs, i);
-                if (ins.opcode == SCC_MIR_PSUEDO_ALLOCA) {
+                scc_mir_instr_t *ins =
+                    scc_vec_sized_at_ptr(*old_instrs, module->instr_size, i);
+                if (ins->opcode == SCC_MIR_PSEUDO_ALLOCA) {
                     continue;
                 }
-                scc_vec_push(new_instrs, ins);
+                // FIXME error
+                scc_vec_sized_push(new_instrs, module->instr_size, ins,
+                                   module->instr_size);
             }
-
             scc_vec_free(*old_instrs);
             *old_instrs = new_instrs;
         }
@@ -53,8 +56,7 @@ void scc_prolog_epilog(scc_prolog_epilog_t *ctx, scc_mir_module_t *module) {
 }
 
 void scc_mir_pass(scc_mir_module_t *mir_module, scc_mir_pass_stage_t stage) {
-    scc_reg_alloc_ctx_t reg_alloc_ctx = {
-        .func = nullptr, .instrs = nullptr, .ops = {0}};
+    scc_reg_alloc_ctx_t reg_alloc_ctx = {.func = nullptr, .ops = {0}};
     scc_reg_alloc_fill_arch_x86(&reg_alloc_ctx.ops);
     scc_win_pc_x64_reg_alloc_fill(&reg_alloc_ctx.ops);
 

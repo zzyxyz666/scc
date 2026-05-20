@@ -1,7 +1,7 @@
 #ifndef __SCC_WIN64_H__
 #define __SCC_WIN64_H__
 
-#include "../arch/x86_64_isel.h"
+#include "../arch/scc_x86_isel.h"
 #include "../core_pass/scc_frame_layout.h"
 #include "../core_pass/scc_prolog_epilog.h"
 #include "../core_pass/scc_reg_alloc.h"
