@@ -37,6 +37,70 @@ static inline void scc_ir_symbol_to_sect_data(const scc_cfg_symbol_t *symbol,
     // }
 }
 
+static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
+                            scc_mir_module_t *mir_module) {
+
+    scc_hashtable_t bblock_offset;
+
+    scc_vec_foreach(mir_module->cfg_module.funcs, i) {
+        if (i == 0)
+            continue;
+        scc_mir_func_t *func = &scc_vec_at(mir_module->cfg_module.funcs, i);
+
+        sccf_sym_t *sym = sccf_builder_get_symbol_unsafe(builder, func->name);
+        Assert(sym != nullptr);
+        sym->sccf_sect_offset = scc_mcode_size(mcode);
+
+        scc_hashtable_usize_init(&bblock_offset);
+        scc_reloc_vec_t relocs;
+        scc_vec_init(relocs);
+        scc_vec_foreach(func->bblocks, i) {
+            scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
+            const scc_cfg_bblock_t *bb =
+                scc_cfg_module_unsafe_get_bblock(&mir_module->cfg_module, id);
+
+            // 插入bblock的offset
+            scc_hashtable_set(&bblock_offset, (void *)(usize)id,
+                              (void *)scc_mcode_size(mcode));
+
+            scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
+            scc_vec_foreach(*instrs, i) {
+                const scc_mir_instr_t *ins =
+                    scc_vec_sized_at_ptr(*instrs, mir_module->instr_size, i);
+                // FIXME reloc symbol needed
+                scc_ir2mcode_emit_instr(mcode, &relocs, ins);
+            }
+        }
+
+        scc_vec_foreach(relocs, i) {
+            scc_reloc_t *reloc = &scc_vec_at(relocs, i);
+            if (reloc->target_kind == SCC_RELOC_TARGET_BBLOCK) {
+                reloc->target_kind = SCC_RELOC_TARGET_NONE;
+                usize addr = (usize)scc_hashtable_get(
+                    &bblock_offset, (void *)(usize)reloc->bblock_id);
+                scc_ir2mcode_patch(mcode, reloc, addr);
+            } else if (reloc->target_kind == SCC_RELOC_TARGET_SYMBOL) {
+                usize sym_idx =
+                    sccf_builder_get_symbol_idx(builder, reloc->symbol);
+                Assert(sym_idx != 0);
+                sccf_builder_add_reloc(builder,
+                                       (sccf_reloc_t){
+                                           .addend = reloc->addend,
+                                           .offset = reloc->offset,
+                                           .reloc_type = reloc->arch_type,
+                                           .sect_type = SCCF_SECT_CODE,
+                                           .sym_idx = sym_idx,
+                                       });
+            } else {
+                TODO();
+            }
+        }
+        scc_vec_free(relocs);
+        // 重定向bblock的reloc
+        scc_hashtable_drop(&bblock_offset);
+    }
+}
+
 void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
     // mir_module->symbol_metas
     // mir_module->cfg_module.funcs
@@ -74,54 +138,36 @@ void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
     sccf_sect_data_t sect_code = {0};
     scc_vec_init(sect_code);
     scc_mcode_t mcode = {0};
+    // TODO choice arch
     scc_mcode_init(&mcode, SCC_MCODE_ARCH_X86_64);
-    scc_vec_foreach(mir_module->cfg_module.funcs, i) {
-        if (i == 0)
-            continue;
-        scc_mir_func_t *func = &scc_vec_at(mir_module->cfg_module.funcs, i);
+    emit_mir_module(builder, &mcode, mir_module);
+    scc_vec_unsafe_from_buffer(sect_code, (u8 *)scc_mcode_unsafe_data(&mcode),
+                               scc_mcode_size(&mcode));
 
-        sccf_sym_t *sym = sccf_builder_get_symbol_unsafe(builder, func->name);
-        Assert(sym != nullptr);
-        sym->sccf_sect_offset = scc_vec_size(mcode.mcode);
+    scc_vec_foreach(builder->relocs, i) {
+        sccf_reloc_t *reloc = &scc_vec_at(builder->relocs, i);
+        if (reloc->sym_idx == 0) {
+            Panic("relocate to an invalid symbol");
+        }
+        sccf_sym_t *sym = &scc_vec_at(builder->symtab, reloc->sym_idx);
+        if (sym->sccf_sym_type != SCCF_SYM_TYPE_EXTERN) {
 
-        scc_vec_foreach(func->bblocks, i) {
-            scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
-            const scc_cfg_bblock_t *bb =
-                scc_cfg_module_unsafe_get_bblock(&mir_module->cfg_module, id);
-            scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
-            scc_vec_foreach(*instrs, i) {
-                const scc_mir_instr_t *ins =
-                    scc_vec_sized_at_ptr(*instrs, mir_module->instr_size, i);
-                // FIXME reloc symbol needed
-                scc_ir2mcode_emit_instr(&mcode, ins);
+            if (sym->sccf_sect_type == SCCF_SECT_CODE &&
+                sym->sccf_sym_type == SCCF_SYM_TYPE_FUNC) {
+                i64 target_off = sym->sccf_sect_offset;
+
+                scc_ir2mcode_patch(&mcode,
+                                   &(scc_reloc_t){
+                                       .target_kind = SCC_RELOC_TARGET_SYMBOL,
+                                       .arch_type = reloc->reloc_type,
+                                       .offset = reloc->offset,
+                                       .addend = reloc->addend,
+                                   },
+                                   target_off);
+                reloc->reloc_type = SCCF_RELOC_TYPE_EMPTY;
             }
         }
     }
-    scc_vec_unsafe_from_buffer(sect_code, scc_vec_unsafe_get_data(mcode.mcode),
-                               scc_vec_size(mcode.mcode));
-
-    // u8 *buf = scc_vec_unsafe_get_data(ctx->sect_mcode.mcode);
-    // scc_vec_foreach(ctx->builder->relocs, i) {
-    //     sccf_reloc_t *reloc = &scc_vec_at(ctx->builder->relocs, i);
-    //     if (reloc->sym_idx == 0) {
-    //         Panic("relocate to an invalid symbol");
-    //     }
-    //     sccf_sym_t *sym = &scc_vec_at(ctx->builder->symtab, reloc->sym_idx);
-    //     if (sym->sccf_sym_type != SCCF_SYM_TYPE_EXTERN) {
-    //         Assert(reloc->reloc_type == SCCF_RELOC_TYPE_REL);
-
-    //         if (sym->sccf_sect_type == SCCF_SECT_CODE &&
-    //             sym->sccf_sym_type == SCCF_SYM_TYPE_FUNC) {
-    //             i64 target_off = sym->sccf_sect_offset;
-    //             i64 next_off = reloc->offset + reloc->addend;
-    //             i32 rel = (i32)(target_off - next_off);
-    //             // FIXME 写入到指令的偏移字段（小端）
-    //             *(i32 *)(&buf[reloc->offset]) = rel;
-
-    //             reloc->reloc_type = SCCF_RELOC_TYPE_EMPTY;
-    //         }
-    //     }
-    // }
 
     sccf_builder_add_text_section(builder, &sect_code);
     sccf_builder_add_data_section(builder, &sect_data);

@@ -1,8 +1,13 @@
-#include <assert.h>
-#include <string.h>
 #include <x86/scc_x86_encode.h>
 #include <x86/scc_x86_iform.h>
 #include <x86/scc_x86_reg.h>
+
+#if 1
+#ifdef LOG_INFO
+#undef LOG_INFO
+#endif
+#define LOG_INFO(...)
+#endif
 
 /* ---------- 内部辅助 ---------- */
 static inline void emit_u8(scc_mcode_t *m, uint8_t v) {
@@ -54,13 +59,13 @@ static int infer_operand_width(const scc_x86_iform_info_t *info,
     }
     const char *eosz = info->encode.eosz;
     int default_64 = info->encode.default_64b;
-    if (!strcmp(eosz, "o16"))
+    if (!scc_strcmp(eosz, "o16"))
         return 16;
-    if (!strcmp(eosz, "o32"))
+    if (!scc_strcmp(eosz, "o32"))
         return 32;
-    if (!strcmp(eosz, "o64"))
+    if (!scc_strcmp(eosz, "o64"))
         return 64;
-    if (!strcmp(eosz, "oszall") || !strcmp(eosz, "osznot16"))
+    if (!scc_strcmp(eosz, "oszall") || !scc_strcmp(eosz, "osznot16"))
         return default_64 ? 64 : 32;
     return 32;
 }
@@ -69,16 +74,11 @@ static int infer_operand_width(const scc_x86_iform_info_t *info,
 static int need_rexw(const scc_x86_encoding_t *enc, scc_x86_reg_t reg_op,
                      scc_x86_reg_t rm_op, scc_x86_reg_t base,
                      scc_x86_reg_t idx) {
-    /* 强制要求 / 明确禁止 优先级最高 */
     if (enc->rex_w == 1)
         return 1;
     if (enc->rex_w == 0)
         return 0;
 
-    /* 指令已隐含 64 位语义（如 PUSH/POP），但仍可能被 64 位操作数需要 W？例如
-     * PUSH r64 不需要 W，但 PUSH r/m64 也不需要。总之 default_64b
-     * 时一般无需额外 W，但若操作数明确是 64 位且模板没有禁止，我们仍加上以兼容
-     * movabs 等 */
     int has_64bit_op = 0;
     if (reg_op != SCC_X86_REG_INVALID && scc_reg_width(reg_op) == 64)
         has_64bit_op = 1;
@@ -90,9 +90,6 @@ static int need_rexw(const scc_x86_encoding_t *enc, scc_x86_reg_t reg_op,
         has_64bit_op = 1;
 
     if (enc->default_64b) {
-        /* 对于默认 64 位的指令（如 CALL, JMP），有些仍需要 REX.W
-         * 访问扩展寄存器，但若 reg/rm 本身是 64 位且需要 REX.B/R 则一并设置 W
-         * 来保证编码正确？这里简单处理：只要访问扩展寄存器就加 W */
         return (reg_op != SCC_X86_REG_INVALID && reg_rex_bit(reg_op)) ||
                        (rm_op != SCC_X86_REG_INVALID && reg_rex_bit(rm_op)) ||
                        (base != SCC_X86_REG_INVALID && reg_rex_bit(base)) ||
@@ -101,7 +98,6 @@ static int need_rexw(const scc_x86_encoding_t *enc, scc_x86_reg_t reg_op,
                    : 0;
     }
 
-    /* 普通指令：有 64 位操作数即加 W */
     return has_64bit_op;
 }
 
@@ -109,8 +105,7 @@ static int need_66_prefix(const scc_x86_encoding_t *enc, scc_x86_reg_t reg_op,
                           scc_x86_reg_t rm_op) {
     if (enc->osz_required)
         return 1;
-    // 如果强制指定了操作大小，不自动加66
-    if (!strcmp(enc->eosz, "o32") || !strcmp(enc->eosz, "o64"))
+    if (!scc_strcmp(enc->eosz, "o32") || !scc_strcmp(enc->eosz, "o64"))
         return 0;
     if (reg_op != SCC_X86_REG_INVALID && scc_reg_width(reg_op) == 16)
         return 1;
@@ -215,17 +210,17 @@ static void emit_immediate(scc_mcode_t *m, const scc_x86_encoding_t *enc,
                            int64_t imm_val, int op_width) {
     const char *oc2 = tmpl[imm_idx].oc2;
     int imm_size = enc->imm_size;
-    if (!strcmp(oc2, "b"))
+    if (!scc_strcmp(oc2, "b"))
         imm_size = 1;
-    else if (!strcmp(oc2, "w"))
+    else if (!scc_strcmp(oc2, "w"))
         imm_size = 2;
-    else if (!strcmp(oc2, "z"))
+    else if (!scc_strcmp(oc2, "z"))
         imm_size = (op_width <= 16) ? op_width / 8 : (op_width <= 32 ? 4 : 4);
-    else if (!strcmp(oc2, "v"))
+    else if (!scc_strcmp(oc2, "v"))
         imm_size = op_width / 8;
-    else if (!strcmp(oc2, "d") || !strcmp(oc2, "ss"))
+    else if (!scc_strcmp(oc2, "d") || !scc_strcmp(oc2, "ss"))
         imm_size = 4;
-    else if (!strcmp(oc2, "q"))
+    else if (!scc_strcmp(oc2, "q"))
         imm_size = 8;
 
     LOG_INFO("[IMM] val=%lld size=%d", imm_val, imm_size);
@@ -268,9 +263,9 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
         if (ops[i].kind == SCC_X86_OPR_REG) {
             LOG_INFO("[OPD] %d: REG kind, name=\"%s\" reg=%d", i, tname,
                      ops[i].reg);
-            if (strncmp(tname, "REG0", 4) == 0)
+            if (scc_strcmp(tname, "REG0") == 0)
                 reg_r = ops[i].reg;
-            else if (strncmp(tname, "REG1", 4) == 0)
+            else if (scc_strcmp(tname, "REG1") == 0)
                 reg_b = ops[i].reg;
             else {
                 if (reg_r == SCC_X86_REG_INVALID)
@@ -282,7 +277,7 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
             has_mem = 1;
             memdesc = ops[i].mem;
         } else if (ops[i].kind == SCC_X86_OPR_IMM) {
-            imm_val = ops[i].imm;
+            imm_val = ops[i].imm0;
             imm_idx = i;
         }
     }
@@ -296,7 +291,7 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
         else if (enc->modrm_reg_fix >= 0)
             modrm |= (enc->modrm_reg_fix & 7) << 3;
 
-        int32_t disp = memdesc.disp;
+        int32_t disp = memdesc.disp.displacement;
         int dsize = disp_size(disp, memdesc.base);
         modrm |= (dsize == 0) ? 0 : (dsize == 8) ? 0x40 : 0x80;
 
@@ -341,22 +336,38 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
             }
         }
     } else {
-        modrm = 0xC0;
-        if (enc->modrm_reg_fix >= 0)
-            modrm |= (enc->modrm_reg_fix & 7) << 3;
-        else if (reg_r != SCC_X86_REG_INVALID)
-            modrm |= (reg_low3(reg_r) & 7) << 3;
+        // 特殊情况：只有一个显式寄存器操作数，且 reg_fix/rm_fix 均未指定，且
+        // mod_fix == 3 此时操作数应放在 rm 字段，reg 字段固定为 0（例如 SETZ
+        // 指令）
+        int is_single_reg_op =
+            (info->num_explicit_ops == 1 && enc->modrm_reg_fix == -1 &&
+             enc->modrm_rm_fix == -1 && enc->mod_fix == 3);
+        if (is_single_reg_op && reg_r != SCC_X86_REG_INVALID &&
+            reg_b == SCC_X86_REG_INVALID) {
+            // 操作数作为 rm，reg 部分为 0
+            modrm = 0xC0 | (reg_low3(reg_r) & 7);
+            emit_u8(m, modrm);
+            LOG_INFO("[MODRM] single reg operand treated as rm, emit 0x%02x",
+                     modrm);
+        } else {
+            modrm = 0xC0;
+            if (enc->modrm_reg_fix >= 0)
+                modrm |= (enc->modrm_reg_fix & 7) << 3;
+            else if (reg_r != SCC_X86_REG_INVALID)
+                modrm |= (reg_low3(reg_r) & 7) << 3;
 
-        if (enc->modrm_rm_fix >= 0) {
-            modrm |= enc->modrm_rm_fix & 7;
-        } else if (reg_b != SCC_X86_REG_INVALID) {
-            modrm |= reg_low3(reg_b) & 7;
-        } else if (enc->modrm_reg_fix >= 0 && reg_r != SCC_X86_REG_INVALID) {
-            modrm |= reg_low3(reg_r) & 7;
-        } else if (reg_r != SCC_X86_REG_INVALID) {
-            modrm |= reg_low3(reg_r) & 7;
+            if (enc->modrm_rm_fix >= 0) {
+                modrm |= enc->modrm_rm_fix & 7;
+            } else if (reg_b != SCC_X86_REG_INVALID) {
+                modrm |= reg_low3(reg_b) & 7;
+            } else if (enc->modrm_reg_fix >= 0 &&
+                       reg_r != SCC_X86_REG_INVALID) {
+                modrm |= reg_low3(reg_r) & 7;
+            } else if (reg_r != SCC_X86_REG_INVALID) {
+                modrm |= reg_low3(reg_r) & 7;
+            }
+            emit_u8(m, modrm);
         }
-        emit_u8(m, modrm);
     }
     LOG_INFO("[MODRM] emit byte 0x%02x", modrm);
 
@@ -394,12 +405,12 @@ int scc_x86_encode_inst(scc_mcode_t *mcode, scc_x86_iform_t iform,
     for (int i = 0; i < num_ops; i++) {
         const char *tname = tmpl[i].name;
         if (ops[i].kind == SCC_X86_OPR_REG) {
-            if (strncmp(tname, "REG0", 4) == 0) {
+            if (scc_strcmp(tname, "REG0") == 0) {
                 if (enc->modrm_reg_fix >= 0)
                     rm_field = ops[i].reg; // reg固定 → REG0为rm
                 else
                     reg_field = ops[i].reg; // 否则为reg
-            } else if (strncmp(tname, "REG1", 4) == 0) {
+            } else if (scc_strcmp(tname, "REG1") == 0) {
                 if (enc->modrm_rm_fix >= 0)
                     reg_field = ops[i].reg; // rm固定 → REG1为reg
                 else
@@ -416,10 +427,24 @@ int scc_x86_encode_inst(scc_mcode_t *mcode, scc_x86_iform_t iform,
             idx_reg = ops[i].mem.index;
         } else if (ops[i].kind == SCC_X86_OPR_IMM ||
                    ops[i].kind == SCC_X86_OPR_RELBR) {
-            imm_val = ops[i].imm;
+            imm_val = ops[i].imm0;
             imm_idx = i;
         }
     }
+
+    // ===== 新增：特殊处理 SETZ 类指令（只有一个寄存器操作数，mod_fix=3 且
+    // reg_fix/rm_fix 未指定）=====
+    if (enc->has_modrm && info->num_explicit_ops == 1 &&
+        enc->modrm_reg_fix == -1 && enc->modrm_rm_fix == -1 &&
+        enc->mod_fix == 3) {
+        if (reg_field != SCC_X86_REG_INVALID &&
+            rm_field == SCC_X86_REG_INVALID) {
+            // 将操作数从 reg_field 移到 rm_field
+            rm_field = reg_field;
+            reg_field = SCC_X86_REG_INVALID;
+        }
+    }
+    // ========================================================================
 
     int op_width = infer_operand_width(info, ops);
     LOG_INFO("[OPWIDTH] %d bits", op_width);

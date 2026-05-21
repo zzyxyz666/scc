@@ -29,8 +29,13 @@ static void frame_alloc_impl(scc_frame_layout_t *ctx,
                         ctx->offset += slot->size;
                         slot->offset = ctx->offset;
                     }
-                    op->mem.base = SCC_X86_REG_RSP;
-                    op->mem.disp = -slot->offset;
+                    *op = scc_x86_op_mem((scc_x86_mem_t){
+                        .seg = SCC_X86_REG_INVALID,
+                        .base = SCC_X86_REG_RSP,
+                        .disp = {.displacement = -slot->offset},
+                        .index = SCC_X86_REG_INVALID,
+                        .scale = 1,
+                    });
                 }
             }
         }

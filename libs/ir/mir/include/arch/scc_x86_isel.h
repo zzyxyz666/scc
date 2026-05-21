@@ -25,10 +25,10 @@ scc_x86_operand_value_t scc_x86_lir_val_to_mir_op(scc_x86_64_isel_t *isel,
                                                   const scc_lir_val_t *val);
 static inline void emit_direct_call(scc_x86_64_isel_t *isel,
                                     const char *callee) {
-    (void)callee;
     scc_mir_x86_instr_t instr = {0};
-    scc_mir_x86_instr_1(&instr, SCC_X86_IFORM_CALL_NEAR_RELBRZ,
-                        scc_x86_op_relbr(0), scc_pos_create());
+    scc_x86_operand_value_t op = scc_x86_op_reloc_global_relbr(callee, 0);
+    scc_mir_x86_instr_1(&instr, SCC_X86_IFORM_CALL_NEAR_RELBRZ, op,
+                        scc_pos_create());
     scc_vec_push(isel->instrs, instr);
 }
 

@@ -18,8 +18,6 @@ static const char *op_to_string(scc_lir_op_t op) {
         return "store";
     case SCC_LIR_STORE_ADDR:
         return "store.addr";
-    case SCC_LIR_LEA:
-        return "lea";
     case SCC_LIR_ADD:
         return "add";
     case SCC_LIR_SUB:
@@ -236,7 +234,6 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
         scc_tree_dump_append(td, " <- ");
         dump_operand(ctx, &ins->arg0);
         break;
-    case SCC_LIR_LEA:
     case SCC_LIR_NEG:
     case SCC_LIR_NOT:
     case SCC_LIR_FNEG:
@@ -419,7 +416,8 @@ void scc_lir_dump_func(scc_lir_dump_ctx_t *ctx, const scc_lir_func_t *func) {
     scc_lir_func_meta_t *meta = SCC_LIR_FUNC_META(func);
     // 函数头部
     scc_tree_dump_begin_line(td);
-    scc_tree_dump_node(td, "func @%s", func->name ? func->name : "<anon>");
+    scc_tree_dump_node(td, "func @%s%s", func->name ? func->name : "<anon>",
+                       meta->is_va_arg ? "(...)" : "()");
     scc_tree_dump_append_fmt(td, " (vregs: %u, frame: %d)", meta->vregs_count,
                              meta->frame_size);
     if (meta->attr != SCC_LIR_ATTR_NONE) {

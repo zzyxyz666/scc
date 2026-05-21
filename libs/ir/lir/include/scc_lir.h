@@ -98,7 +98,6 @@ typedef enum {
     SCC_LIR_LOAD_ADDR,
     SCC_LIR_STORE,
     SCC_LIR_STORE_ADDR,
-    SCC_LIR_LEA,
 
     /* 整数算术 */
     SCC_LIR_ADD,
@@ -253,6 +252,7 @@ typedef scc_cfg_func_t scc_lir_func_t;
 typedef struct scc_lir_func_meta {
     int vregs_count;
     int frame_size;
+    int is_va_arg;
     scc_lir_attr_t attr;
 } scc_lir_func_meta_t;
 #define SCC_LIR_FUNC_META(func) ((scc_lir_func_meta_t *)(func)->meta)

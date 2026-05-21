@@ -43,15 +43,23 @@ static inline void scc_x86_op_set_preg(scc_x86_operand_value_t *op,
     op->reg = preg;
 }
 
-// ── 未解析栈槽编码 (base=INVALID, disp=slot_id) ──────────────────────
+// slot_id 编码为 base=INVALID, disp=slot_id
+static inline scc_x86_operand_value_t scc_x86_op_slot(int slot_id) {
+    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_MEM};
+    o.mem.base = SCC_X86_REG_INVALID;
+    o.mem.index = SCC_X86_REG_INVALID;
+    o.mem.scale = 1;
+    o.mem.disp.displacement = slot_id;
+    o.mem.disp.displacement_bits = 0;
+    return o;
+}
 static inline bool scc_x86_op_is_slot(const scc_x86_operand_value_t *op) {
     return op->kind == SCC_X86_OPR_MEM && op->mem.base == SCC_X86_REG_INVALID;
 }
 static inline int scc_x86_op_slot_id(const scc_x86_operand_value_t *op) {
-    return op->mem.disp;
+    return op->mem.disp.displacement;
 }
 
-// ── 指令构建辅助 ──────────────────────────────────────────────────────
 static inline void scc_mir_x86_instr_0(scc_mir_x86_instr_t *out, int opcode,
                                        scc_pos_t pos) {
     out->x86_instr.opcode = opcode;
@@ -87,48 +95,6 @@ static inline void scc_mir_x86_instr_3(scc_mir_x86_instr_t *out, int opcode,
     out->x86_instr.operands[1] = op1;
     out->x86_instr.operands[2] = op2;
     out->x86_instr.src_loc = pos;
-}
-
-// ── 常用操作数构造器 ──────────────────────────────────────────────────
-static inline scc_x86_operand_value_t scc_x86_op_preg(scc_x86_reg_t reg) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_REG, .reg = reg};
-    return o;
-}
-static inline scc_x86_operand_value_t scc_x86_op_vreg(int vreg) {
-    scc_x86_operand_value_t o = {
-        .kind = SCC_X86_OPR_REG,
-        .reg = (scc_x86_reg_t)((int)SCC_X86_REG_COUNT + vreg)};
-    return o;
-}
-static inline scc_x86_operand_value_t scc_x86_op_relbr(i32 rel) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_RELBR, .imm = rel};
-    return o;
-}
-static inline scc_x86_operand_value_t scc_x86_op_imm(i64 imm) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_IMM, .imm = imm};
-    return o;
-}
-// slot_id 编码为 base=INVALID, disp=slot_id
-static inline scc_x86_operand_value_t scc_x86_op_slot(int slot_id) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_MEM};
-    o.mem.base = SCC_X86_REG_INVALID;
-    o.mem.index = SCC_X86_REG_INVALID;
-    o.mem.scale = 1;
-    o.mem.disp = slot_id;
-    return o;
-}
-static inline scc_x86_operand_value_t scc_x86_op_symbol(const char *sym) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_IMM,
-                                 .imm = (i64)(usize)sym};
-    (void)o;
-    // symbol 暂用一个近似值占位，编码阶段处理重定位
-    return o;
-}
-static inline scc_x86_operand_value_t
-scc_x86_op_block(scc_cfg_bblock_id_t bid) {
-    scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_RELBR, .imm = 0};
-    (void)bid;
-    return o;
 }
 
 #endif /* __SCC_X86_MIR_H__ */

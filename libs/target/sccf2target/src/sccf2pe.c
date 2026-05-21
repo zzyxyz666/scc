@@ -1,6 +1,7 @@
 #include <scc_pe_idata.h>
 #include <sccf2pe.h>
 #include <sccf_utils.h>
+#include <x86/scc_x86_patch.h>
 
 typedef struct {
     scc_hashtable_t str2libsym;
@@ -199,6 +200,10 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         .size_of_heap_commit = 0x1000,
     };
 
+    scc_mcode_t mcode;
+    scc_mcode_init(&mcode, SCC_MCODE_ARCH_X86_64);
+    // FIXME hack
+    mcode.code = *(scc_mcode_buff_t *)code_data;
     scc_vec_foreach(relocs, i) {
         sccf_reloc_t *reloc = &scc_vec_at(relocs, i);
         if (reloc->reloc_type == SCCF_RELOC_TYPE_EMPTY) {
@@ -220,14 +225,16 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         }
 
         Assert(rva != 0);
-        if (reloc->reloc_type == SCCF_RELOC_TYPE_ABS) {
-            TODO();
-        }
-        rva -= code_range.virual_address + reloc->offset + reloc->addend;
         Assert(code_data != nullptr);
-        // FIXME 需要确保宿主机与目标机器大小端一致
-        *(u32 *)(scc_vec_unsafe_get_data(*code_data) + reloc->offset) = rva;
+        // FIXME patch type
+        // if (reloc->reloc_type == SCCF_RELOC_TYPE_ABS) {
+        //     TODO();
+        // }
+        scc_x86_patch(&mcode, SCC_X86_PATCH_PC32,
+                      code_range.virual_address + reloc->offset + reloc->addend,
+                      rva);
     }
+    *(scc_mcode_buff_t *)code_data = mcode.code;
 
     scc_pe_write_header(builder, &config);
     if (code_data != nullptr) {

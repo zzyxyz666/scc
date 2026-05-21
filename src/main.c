@@ -307,16 +307,16 @@ sstream_drop:
     if (config.emit_stage == SCC_EMIT_STAGE_FLATBIN) {
         scc_mcode_t mcode = {0};
         scc_mcode_init(&mcode, SCC_MCODE_ARCH_X86_64);
-        scc_ir2mcode(&mcode, &mir_module);
+        scc_ir2mcode(&mcode, nullptr, &mir_module);
         if (fp == nullptr) {
             LOG_WARN("emit flatbin can't write to stdout");
             return 0;
         }
-        usize ret = scc_fwrite(fp, scc_vec_unsafe_get_data(mcode.mcode),
-                               scc_vec_size(mcode.mcode));
-        if (ret != scc_vec_size(mcode.mcode)) {
+        usize mcode_size = scc_mcode_size(&mcode);
+        usize ret = scc_fwrite(fp, scc_mcode_unsafe_data(&mcode), mcode_size);
+        if (ret != mcode_size) {
             LOG_ERROR("write flatbin failed, write %zu but need write %zu\n",
-                      ret, scc_vec_size(mcode.mcode));
+                      ret, mcode_size);
             return 1;
         }
         return 0;

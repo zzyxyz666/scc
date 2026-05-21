@@ -234,7 +234,7 @@ static scc_lir_op_t map_binop(scc_hir_op_type_t op, cbool is_float) {
         case SCC_HIR_OP_SAR:
             return SCC_LIR_SAR;
         default:
-            return map_cmp_cond(op, is_float);
+            return SCC_LIR_CMP;
         }
     }
     return SCC_LIR_NOP;
@@ -263,15 +263,19 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         scc_lir_val_t rhs = ir_value_to_lir_operand(ctx, value->data.op.rhs);
         scc_lir_op_t op = map_binop(value->data.op.op, is_float);
 
-        scc_lir_instr_t instr = {.op = op,
-                                 .size = size,
-                                 .ext = ext,
-                                 .to = SCC_LIR_VREG(dst_vreg),
-                                 .arg0 = lhs,
-                                 .arg1 = rhs};
+        scc_lir_instr_t instr = {
+            .op = op,
+            .size = size,
+            .ext = ext,
+            .to = SCC_LIR_VREG(dst_vreg),
+            .arg0 = lhs,
+            .arg1 = rhs,
+        };
+        if (op == SCC_LIR_CMP) {
+            instr.metadata.cond = map_cmp_cond(value->data.op.op, is_float);
+        }
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_LOAD: {
         scc_lir_val_t addr =
             ir_value_to_lir_operand(ctx, value->data.load.target);
@@ -281,8 +285,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
                                  .to = SCC_LIR_VREG(dst_vreg),
                                  .arg0 = addr};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_STORE: {
         scc_lir_val_t data =
             ir_value_to_lir_operand(ctx, value->data.store.value);
@@ -291,8 +294,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         scc_lir_instr_t instr = {
             .op = SCC_LIR_STORE, .size = size, .arg0 = data, .arg1 = addr};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_GET_ELEM_PTR: {
         // 将指针运算转换为 LEA
         scc_lir_val_t base =
@@ -333,15 +335,14 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         scc_lir_val_t addr =
             SCC_LIR_ADDR(dst_vreg, -1, index.data.reg, elem_size);
         // 更简单的做法：使用 LEA 指令，参数为 base 和 index，由后端展开
-        scc_lir_instr_t instr = {.op = SCC_LIR_LEA,
+        scc_lir_instr_t instr = {.op = SCC_LIR_LOAD_ADDR,
                                  .size = SCC_LIR_SIZE_64,
                                  .to = SCC_LIR_VREG(dst_vreg),
                                  .arg0 = base,
                                  .arg1 = index};
         // 实际需要将 index * elem_size 的信息编码，这里简化，假设后端处理
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_ALLOC: {
         // alloca 指令：分配栈空间
         scc_hir_type_t *alloc_ty =
@@ -355,8 +356,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
                                  .to = SCC_LIR_VREG(dst_vreg),
                                  .metadata.alloca = {alloc_size, alloc_size}};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_CALL: {
         scc_hir_func_t *callee = scc_hir_module_get_func(
             ctx->hir_module, value->data.call.callee.func_ref);
@@ -381,8 +381,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         // metadata.call.args 指针仍指向 malloc 内存，
         // 这会导致内存泄漏。实际实现中应使用 arena
         // 分配或随函数释放。此处为示例简化。
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_BRANCH: {
         scc_lir_val_t cond =
             ir_value_to_lir_operand(ctx, value->data.branch.cond);
@@ -392,15 +391,13 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
             .metadata.br = {value->data.branch.true_bblock,
                             value->data.branch.false_bblock}};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_JUMP: {
         scc_lir_instr_t instr = {.op = SCC_LIR_JMP,
                                  .metadata.jmp_target =
                                      value->data.jump.target_bblock};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_RET: {
         scc_lir_val_t ret_val;
         if (value->data.ret.ret_val != SCC_HIR_REF_nullptr) {
@@ -411,8 +408,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         scc_lir_instr_t instr = {.op = SCC_LIR_RET,
                                  .metadata.ret_val = ret_val};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     case SCC_HIR_VALUE_TAG_CONV: {
         // 类型转换：使用 MOV 指令配合扩展/截断
         scc_lir_val_t src =
@@ -429,8 +425,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
                                  .to = SCC_LIR_VREG(dst_vreg),
                                  .arg0 = src};
         scc_lir_builder_add_instr(ctx, &instr);
-        break;
-    }
+    } break;
     default:
         // 不生成指令的节点（如 CONST_INT, FUNC_ARG_REF）不会调用本函数
         break;
@@ -447,6 +442,7 @@ static void translate_func(ir2lir_ctx_t *ctx, scc_hir_func_t *ir_func) {
         .attr = SCC_LIR_ATTR_NONE,
         .frame_size = 0,
         .vregs_count = 0,
+        .is_va_arg = false,
     };
     scc_vec_push(ctx->lir_module->func_metas, lir_func_meta);
     ctx->current_func = ir_func;
@@ -483,7 +479,7 @@ static void translate_func(ir2lir_ctx_t *ctx, scc_hir_func_t *ir_func) {
     scc_hashtable_drop(&ctx->value_to_vreg);
 }
 
-void scc_hir2lir(scc_lir_module_t *module, const scc_hir_cprog_t *cprog) {
+void scc_hir2lir(scc_lir_module_t *module, scc_hir_cprog_t *cprog) {
     Assert(module != nullptr && cprog != nullptr);
 
     // FIXME

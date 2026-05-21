@@ -72,11 +72,12 @@ typedef enum {
     SCCF_SECT_RELOCS = 7,      ///< 重定位表
 } sccf_sect_type_t;
 
-/** 重定位类型 */
+/** 重定位类型 (可以被platform任意修改)在此只提供一个样例模板占位符 */
 typedef enum {
     SCCF_RELOC_TYPE_EMPTY = 0, ///< 空展位符
     SCCF_RELOC_TYPE_ABS = 1,   ///< 绝对地址
     SCCF_RELOC_TYPE_REL = 2,   ///< 相对地址
+    SCCF_RELOC_TYPE_COUNT = 3, ///< 重定位类型数量
 } sccf_reloc_type_t;
 
 /**
