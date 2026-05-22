@@ -6,8 +6,11 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
                         scc_mir_instr_t *instr) {
     const scc_reg_alloc_op_t *ops = &ctx->ops;
     usize instr_size = ctx->module->instr_size;
-    if (ops->is_pseudo(instr)) {
-        ops->handle_pseudo(ctx->func, (void *)instr, instr_vec);
+
+    if (instr->opcode < 0) {
+        if (instr->opcode != SCC_MIR_PSEUDO_ALLOCA) {
+            scc_vec_sized_push(*instr_vec, instr_size, instr, instr_size);
+        }
         return;
     }
 
@@ -17,69 +20,69 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
     SCC_VEC(int) allocated;
     scc_vec_init(allocated);
 
-    int opcode = ops->instr_opcode(instr);
-
-    // 标记隐式寄存器
+    // 获取隐式寄存器
     const int *implicit_uses, *implicit_defs;
-    ops->get_implicit_regs(ctx, opcode, &implicit_uses, &implicit_defs);
+    ops->get_implicit_regs(ctx, instr->opcode, &implicit_uses, &implicit_defs);
     for (const int *p = implicit_uses; *p != -1; p++)
         ops->mark_reg_used(ctx, *p);
     for (const int *p = implicit_defs; *p != -1; p++)
         ops->mark_reg_used(ctx, *p);
 
-    int num_ops = ops->instr_num_operands(instr);
-    for (int op_i = 0; op_i < num_ops; op_i++) {
-        if (!ops->op_is_vreg(instr, op_i))
-            continue;
+    // 初始化迭代器
+    scc_reg_alloc_iter_t iter;
+    iter.instr = instr;
+    ops->alloc_iter_begin(&iter);
 
-        int vreg = ops->op_get_vreg(instr, op_i);
+    int vreg;
+    int size;
+    scc_reg_op_access_t access;
+    while (ops->alloc_iter_next(&iter, &vreg, &size, &access)) {
         int id = 0;
         int mapping = scc_mir_vreg_lookup(ctx->func, vreg, &id);
         int preg = id, slot = id;
 
         if (mapping == 1) {
-            // 已预着色
             ops->mark_reg_used(ctx, preg);
-            ops->op_set_preg(instr, op_i, preg);
+            ops->alloc_iter_replace_preg(&iter, preg);
             continue;
         }
-
         if (mapping == 0)
-            slot = scc_mir_vreg_map2slot(ctx->func, vreg, 8, 8);
-
+            slot = scc_mir_vreg_map2slot(ctx->func, vreg, size, 8);
         preg = ops->acquire_reg(ctx);
         scc_vec_push(allocated, preg);
 
-        scc_reg_op_access_t acc = ops->get_operand_access(ctx, opcode, op_i);
-        if (acc == SCC_REG_ALLOC_OP_ACCESS_READ ||
-            acc == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
-            ops->emit_reload(&before, preg, slot);
-        if (acc == SCC_REG_ALLOC_OP_ACCESS_WRITE ||
-            acc == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
-            ops->emit_spill(&after, preg, slot);
+        if (access == SCC_REG_ALLOC_OP_ACCESS_READ ||
+            access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
+            ops->emit_reload(&before, preg, slot, size);
+        if (access == SCC_REG_ALLOC_OP_ACCESS_WRITE ||
+            access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
+            ops->emit_spill(&after, preg, slot, size);
 
-        ops->op_set_preg(instr, op_i, preg);
+        ops->alloc_iter_replace_preg(&iter, preg);
+    }
+    ops->alloc_iter_end(&iter);
+
+    // 合并 before / instr / after
+    for (size_t i = 0; i < scc_vec_size(before); i++) {
+        void *p = scc_vec_sized_at_ptr(before, instr_size, i);
+        scc_vec_sized_push(*instr_vec, instr_size, p, instr_size);
+    }
+    scc_vec_sized_push(*instr_vec, instr_size, instr, instr_size);
+    for (size_t i = 0; i < scc_vec_size(after); i++) {
+        void *p = scc_vec_sized_at_ptr(after, instr_size, i);
+        scc_vec_sized_push(*instr_vec, instr_size, p, instr_size);
     }
 
-    // 合并指令流
-    scc_vec_foreach(before, i) scc_vec_sized_push(
-        *instr_vec, instr_size, scc_vec_sized_at_ptr(before, instr_size, i),
-        instr_size);
-    scc_vec_sized_push(*instr_vec, instr_size, instr, instr_size);
-    scc_vec_foreach(after, i) scc_vec_sized_push(
-        *instr_vec, instr_size, scc_vec_sized_at_ptr(after, instr_size, i),
-        instr_size);
-
-    // 清理隐式寄存器
+    // 释放隐式寄存器
     for (const int *p = implicit_defs; *p != -1; p++)
-        ops->mark_reg_used(ctx, *p);
+        ops->release_reg(ctx, *p);
     for (const int *p = implicit_uses; *p != -1; p++)
         ops->release_reg(ctx, *p);
 
     scc_vec_free(before);
     scc_vec_free(after);
-    scc_vec_foreach(allocated, l)
-        ops->release_reg(ctx, scc_vec_at(allocated, l));
+    for (size_t i = 0; i < scc_vec_size(allocated); i++)
+        ops->release_reg(ctx, scc_vec_at(allocated, i));
     scc_vec_free(allocated);
 }
 
@@ -99,7 +102,6 @@ void scc_reg_alloc(scc_reg_alloc_ctx_t *ctx, scc_mir_module_t *module) {
             scc_cfg_bblock_id_t bb_id = scc_vec_at(func->bblocks, j);
             scc_cfg_bblock_t *bb =
                 scc_cfg_module_unsafe_get_bblock(&module->cfg_module, bb_id);
-
             scc_mir_instr_vec_t *old_instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
             scc_mir_instr_vec_t new_instrs;
             scc_vec_init(new_instrs);

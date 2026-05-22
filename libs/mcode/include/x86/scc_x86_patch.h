@@ -23,8 +23,6 @@ static inline void patch_bytes(scc_mcode_t *mcode, usize offset,
     scc_memcpy(buf + offset, data, size);
 }
 
-/* ---------- 实现补丁接口 ---------- */
-
 static inline int scc_x86_patch_disp(scc_mcode_t *mcode, usize offset,
                                      scc_x86_disp_t disp) {
     if (!mcode || disp.displacement_bits == 0)

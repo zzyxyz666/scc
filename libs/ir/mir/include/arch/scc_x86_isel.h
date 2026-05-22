@@ -19,8 +19,12 @@ void scc_isel_x86_64(scc_mir_module_t *mir_module,
                      scc_x86_64_isel_t *isel);
 
 // Utils
-void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
+void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst_reg,
                        scc_x86_operand_value_t src, u8 size);
+void scc_x86_emit_load(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
+                       scc_x86_operand_value_t src, u8 size);
+void scc_x86_emit_store(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
+                        scc_x86_operand_value_t src, u8 size);
 scc_x86_operand_value_t scc_x86_lir_val_to_mir_op(scc_x86_64_isel_t *isel,
                                                   const scc_lir_val_t *val);
 static inline void emit_direct_call(scc_x86_64_isel_t *isel,
@@ -52,16 +56,18 @@ static inline void emit_ret(scc_x86_64_isel_t *isel) {
         scc_vec_push((isel)->instrs, instr);                                   \
     } while (0)
 
-#define add_instr_1(isel, iform, arg1)                                         \
+#define add_instr_1(isel, iform, arg1, _size)                                  \
     do {                                                                       \
         scc_mir_x86_instr_t instr;                                             \
+        (arg1).size = (_size);                                                 \
         scc_mir_x86_instr_1(&instr, (iform), (arg1), (isel)->pos);             \
         scc_vec_push((isel)->instrs, instr);                                   \
     } while (0)
 
-#define add_instr_2(isel, iform, arg1, arg2)                                   \
+#define add_instr_2(isel, iform, arg1, arg2, _size)                            \
     do {                                                                       \
         scc_mir_x86_instr_t instr;                                             \
+        (arg1).size = (_size);                                                 \
         scc_mir_x86_instr_2(&instr, (iform), (arg1), (arg2), (isel)->pos);     \
         scc_vec_push((isel)->instrs, instr);                                   \
     } while (0)

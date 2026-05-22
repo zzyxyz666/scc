@@ -131,6 +131,7 @@ scc_hir_value_ref_t scc_hir_builder_builtin_memcpy(scc_hir_builder_t *builder,
 static inline scc_hir_value_ref_t
 scc_hir_builder_integer(scc_hir_builder_t *builder, scc_hir_type_ref_t type,
                         scc_ap_t *val) {
+    Assert(builder != nullptr && val != nullptr);
     scc_hir_value_t value;
     scc_hir_value_init(&value, nullptr, SCC_HIR_VALUE_TAG_INTEGER);
     // FIXME assign

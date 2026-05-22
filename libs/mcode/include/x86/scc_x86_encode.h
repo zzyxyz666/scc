@@ -45,16 +45,21 @@ typedef struct {
         scc_x86_mem_t mem;
         scc_x86_reloc_op_t reloc;
     };
+    usize size;
 } scc_x86_operand_value_t;
 
 static inline scc_x86_operand_value_t scc_x86_op_preg(scc_x86_reg_t reg) {
     scc_x86_operand_value_t o = {.kind = SCC_X86_OPR_REG, .reg = reg};
     return o;
 }
+static inline scc_x86_reg_t scc_x86_op_vreg_reg(int vreg) {
+    return (int)SCC_X86_REG_COUNT + vreg;
+}
 static inline scc_x86_operand_value_t scc_x86_op_vreg(int vreg) {
     scc_x86_operand_value_t o = {
         .kind = SCC_X86_OPR_REG,
-        .reg = (scc_x86_reg_t)((int)SCC_X86_REG_COUNT + vreg)};
+        .reg = scc_x86_op_vreg_reg(vreg),
+    };
     return o;
 }
 static inline scc_x86_operand_value_t scc_x86_op_relbr(i32 rel) {
@@ -75,6 +80,16 @@ static inline scc_x86_operand_value_t
 scc_x86_op_reloc_global_imm(const char *sym, i64 addend) {
     scc_x86_operand_value_t op = {.kind = SCC_X86_OPR_RELOC};
     op.reloc.kind = SCC_X86_OPR_IMM;
+    op.reloc.target = SCC_X86_RELOC_TARGET_SYMBOL;
+    op.reloc.global_name = sym;
+    op.reloc.addend = addend;
+    return op;
+}
+
+static inline scc_x86_operand_value_t
+scc_x86_op_reloc_global_relrip(const char *sym, i64 addend) {
+    scc_x86_operand_value_t op = {.kind = SCC_X86_OPR_RELOC};
+    op.reloc.kind = SCC_X86_OPR_MEM;
     op.reloc.target = SCC_X86_RELOC_TARGET_SYMBOL;
     op.reloc.global_name = sym;
     op.reloc.addend = addend;

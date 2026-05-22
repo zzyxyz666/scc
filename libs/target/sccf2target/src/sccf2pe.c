@@ -230,9 +230,8 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         // if (reloc->reloc_type == SCCF_RELOC_TYPE_ABS) {
         //     TODO();
         // }
-        scc_x86_patch(&mcode, SCC_X86_PATCH_PC32,
-                      code_range.virual_address + reloc->offset + reloc->addend,
-                      rva);
+        scc_x86_patch(&mcode, SCC_X86_PATCH_PC32, reloc->offset + reloc->addend,
+                      (i64)rva - (i64)code_range.virual_address);
     }
     *(scc_mcode_buff_t *)code_data = mcode.code;
 

@@ -31,10 +31,18 @@ static inline void scc_ir_sym_to_sccf_sym(const scc_cfg_symbol_t *symbol,
 
 static inline void scc_ir_symbol_to_sect_data(const scc_cfg_symbol_t *symbol,
                                               sccf_sect_data_t *sect_data) {
-    // scc_vec_foreach(value->data.const_array.fields, j) {
-    //     scc_vec_push(ctx->sect_data,
-    //                  scc_vec_at(value->data.const_array.fields, j));
-    // }
+    if (symbol->kind != SCC_CFG_SYMBOL_KIND_DATA) {
+        return;
+    }
+    scc_mir_symbol_meta_t *meta = SCC_MIR_SYMBOL_META(symbol);
+    for (usize i = 0; i < meta->data.size; i += 1) {
+        scc_vec_push(*sect_data, meta->data.init_data[i]);
+    }
+    // struct {
+    //     u8 *init_data; // 初始化数据（若为 NULL 则零初始化）
+    //     usize size;    // 数据大小（字节）
+    //     int align;     // 对齐要求
+    // } data;
 }
 
 static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
@@ -122,14 +130,16 @@ void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
             continue;
         }
 
-        sccf_sym_t sym = (sccf_sym_t){
-            .sccf_sect_offset = scc_vec_size(sect_data),
-            .sccf_sym_size =
-                4, // FIXME on windows using rel32, on linux using ?
-        };
-
+        sccf_sym_t sym = {0};
         scc_ir_sym_to_sccf_sym(symbol, &sym);
-        scc_ir_symbol_to_sect_data(symbol, &sect_data);
+
+        // FIXME 区分只读
+        if (sym.sccf_sect_type == SCCF_SECT_DATA ||
+            sym.sccf_sect_type == SCCF_SECT_RODATA) {
+            sym.sccf_sect_offset = scc_vec_size(sect_data);
+            scc_ir_symbol_to_sect_data(symbol, &sect_data);
+            sym.sccf_sym_size = scc_vec_size(sect_data) - sym.sccf_sect_offset;
+        }
 
         usize sym_idx = sccf_builder_add_symbol(builder, symbol->name, &sym);
         Assert(sym_idx != 0);

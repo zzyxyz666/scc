@@ -19,6 +19,10 @@ typedef struct {
     scc_ast_ctx_t *ast_ctx;
 } scc_ast2ir_ctx_t;
 
+static inline scc_hir_module_t *scc_ast2ir_mir_module(scc_ast2ir_ctx_t *ctx) {
+    return &ctx->builder.cprog->module;
+}
+
 void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
                          scc_ast_ctx_t *ast_ctx, scc_hir_cprog_t *cprog);
 void scc_ast2ir_ctx_drop(scc_ast2ir_ctx_t *ctx);

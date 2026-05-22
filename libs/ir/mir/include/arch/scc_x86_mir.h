@@ -9,8 +9,11 @@
 #include <x86/scc_x86_reg.h>
 
 typedef struct {
-    int opcode;
-    uint8_t num_operands;
+    union {
+        int opcode;
+        scc_x86_iform_t iform;
+    };
+    u8 num_operands;
     scc_x86_operand_value_t operands[6];
     scc_pos_t src_loc;
 } scc_x86_instr_t;
@@ -29,13 +32,17 @@ typedef SCC_VEC(scc_mir_x86_instr_t) scc_mir_x86_instr_vec_t;
 #define SCC_MIR_X86_BBLOCK_INSTRS_C(bb)                                        \
     ((const scc_mir_x86_instr_vec_t *)&bb->values)
 
-// ── vreg 编码 ──────────────────────────────────────────────────────────
-static inline bool scc_x86_op_is_vreg(const scc_x86_operand_value_t *op) {
-    return op->kind == SCC_X86_OPR_REG &&
-           (int)op->reg >= (int)SCC_X86_REG_COUNT;
+static inline cbool scc_x86_reg_is_vreg(scc_x86_reg_t reg) {
+    return reg >= SCC_X86_REG_COUNT;
+}
+static inline cbool scc_x86_op_is_vreg(const scc_x86_operand_value_t *op) {
+    return op->kind == SCC_X86_OPR_REG && scc_x86_reg_is_vreg(op->reg);
+}
+static inline int scc_x86_reg_get_vreg(scc_x86_reg_t reg) {
+    return (int)reg - (int)SCC_X86_REG_COUNT;
 }
 static inline int scc_x86_op_get_vreg(const scc_x86_operand_value_t *op) {
-    return (int)op->reg - (int)SCC_X86_REG_COUNT;
+    return scc_x86_reg_get_vreg(op->reg);
 }
 static inline void scc_x86_op_set_preg(scc_x86_operand_value_t *op,
                                        scc_x86_reg_t preg) {
@@ -53,6 +60,7 @@ static inline scc_x86_operand_value_t scc_x86_op_slot(int slot_id) {
     o.mem.disp.displacement_bits = 0;
     return o;
 }
+
 static inline bool scc_x86_op_is_slot(const scc_x86_operand_value_t *op) {
     return op->kind == SCC_X86_OPR_MEM && op->mem.base == SCC_X86_REG_INVALID;
 }

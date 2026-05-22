@@ -287,14 +287,8 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
         scc_hir_builder_global_alloca(builder, array_type_ref, const_array_ref);
     // scc_hashtable_insert(builder);
 
-    scc_hir_value_ref_t pointer_to_global_value = scc_hir_module_add_value(
-        GET_MODULE(builder),
-        &(scc_hir_value_t){
-            .tag = SCC_HIR_VALUE_TAG_GET_ELEM_PTR,
-            .data.get_elem_ptr.src_addr = global_value_ref,
-            .data.get_elem_ptr.index = SCC_HIR_VALUE_TAG_NULLPTR,
-        });
-    scc_hir_builder_add_instr(builder, pointer_to_global_value);
+    scc_hir_value_ref_t pointer_to_global_value = scc_hir_builder_get_elem_ptr(
+        builder, global_value_ref, SCC_HIR_VALUE_TAG_NULLPTR);
     return pointer_to_global_value;
 }
 
@@ -406,12 +400,18 @@ scc_hir_value_ref_t scc_hir_builder_global_alloca(scc_hir_builder_t *builder,
                                                   scc_hir_type_ref_t type,
                                                   scc_hir_value_ref_t value) {
     SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
+    // 全局变量的实际类型是指向 type 的指针
+    scc_hir_type_t ptr_type = {.tag = SCC_HIR_TYPE_PTR,
+                               .data.pointer.base = type};
+    scc_hir_type_ref_t ptr_type_ref = scc_hir_builder_type(builder, &ptr_type);
+
+    // FIXME
     char *name = scc_malloc(32);
     scc_hir_value_ref_t global_value_ref = scc_hir_module_add_value(
         GET_MODULE(builder), &(scc_hir_value_t){
                                  .name = name,
                                  .tag = SCC_HIR_VALUE_TAG_GLOBAL_ALLOC,
-                                 .type = type,
+                                 .type = ptr_type_ref, // 类型是指针
                                  .data.global_alloc.value = value,
                              });
     scc_snprintf(name, 32, "$G%u", global_value_ref);
@@ -506,6 +506,12 @@ scc_hir_value_ref_t scc_hir_builder_get_elem_ptr(scc_hir_builder_t *builder,
     scc_hir_value_t get_ptr_node = {0};
     get_ptr_node.tag = SCC_HIR_VALUE_TAG_GET_ELEM_PTR;
     get_ptr_node.data.get_elem_ptr.src_addr = target;
+    if (index == SCC_HIR_REF_nullptr) {
+        scc_ap_t ap = {.capacity = -1, .len = 0, .data.digit = 0};
+        index = scc_hir_builder_integer(builder,
+                                        scc_hir_builder_type_u8(builder), &ap);
+    }
+    Assert(target != SCC_HIR_REF_nullptr && index != SCC_HIR_REF_nullptr);
     get_ptr_node.data.get_elem_ptr.index = index;
 
     // 借用类型信息

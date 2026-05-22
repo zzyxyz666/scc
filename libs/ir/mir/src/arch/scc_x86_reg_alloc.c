@@ -4,71 +4,29 @@
 #include <x86/scc_x86_iform.h>
 #include <x86/scc_x86_reg.h>
 
-/* ========== 指令访问回调 ========== */
-
-static int instr_opcode(const void *instr) {
-    return ((const scc_mir_x86_instr_t *)instr)->x86_instr.opcode;
-}
-static int instr_num_operands(const void *instr) {
-    return ((const scc_mir_x86_instr_t *)instr)->x86_instr.num_operands;
-}
-static bool op_is_vreg(const void *instr, int idx) {
-    return scc_x86_op_is_vreg(
-        &((const scc_mir_x86_instr_t *)instr)->x86_instr.operands[idx]);
-}
-static int op_get_vreg(const void *instr, int idx) {
-    return scc_x86_op_get_vreg(
-        &((const scc_mir_x86_instr_t *)instr)->x86_instr.operands[idx]);
-}
-static void op_set_preg(void *instr, int idx, int preg) {
-    scc_x86_op_set_preg(
-        &((scc_mir_x86_instr_t *)instr)->x86_instr.operands[idx],
-        (scc_x86_reg_t)preg);
-}
-static void op_set_slot(void *instr, int idx, int slot) {
-    ((scc_mir_x86_instr_t *)instr)->x86_instr.operands[idx] =
-        scc_x86_op_slot(slot);
-}
-
-/* ========== 伪指令处理 ========== */
-
-static bool is_pseudo(const void *instr) {
-    return ((const scc_mir_x86_instr_t *)instr)->x86_instr.opcode < 0;
-}
-
-static void handle_pseudo(scc_mir_func_t *func, void *instr, void *out) {
-    scc_mir_x86_instr_t *ins = instr;
-    scc_mir_x86_instr_vec_t *out_vec = out;
-    if (ins->x86_instr.opcode == SCC_MIR_PSEUDO_ALLOCA) {
-        // // 指令选择时已分配 slot，直接替换为 slot 操作数
-        // if (scc_x86_op_is_vreg(&ins->x86_instr.operands[0])) {
-        //     int vreg = scc_x86_op_get_vreg(&ins->x86_instr.operands[0]);
-        //     int slot = scc_mir_vreg_map2slot(func, vreg, 8, 8);
-        //     ins->x86_instr.operands[0] = scc_x86_op_slot(slot);
-        // }
-        // scc_vec_push(*out_vec, *ins);
-    } else {
-        scc_vec_push(*out_vec, *ins);
-    }
-}
-
-/* ========== Spill / Reload / Copy ========== */
-
-static void emit_spill(void *out, int preg, int slot) {
+static void emit_spill(void *out, int preg, int slot, int size) {
     scc_mir_x86_instr_vec_t *vec = out;
+    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot);
+    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg);
+    val_slot.size = size;
+    val_preg.size = size;
     scc_mir_x86_instr_t ins = {
         .x86_instr.opcode = SCC_X86_IFORM_MOV_MEMV_GPRV,
         .x86_instr.num_operands = 2,
-        .x86_instr.operands = {scc_x86_op_slot(slot), scc_x86_op_preg(preg)}};
+        .x86_instr.operands = {val_slot, val_preg},
+    };
     scc_vec_push(*vec, ins);
 }
 
-static void emit_reload(void *out, int preg, int slot) {
+static void emit_reload(void *out, int preg, int slot, int size) {
+    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot);
+    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg);
+    val_slot.size = size;
+    val_preg.size = size;
     scc_mir_x86_instr_vec_t *vec = out;
-    scc_mir_x86_instr_t ins = {
-        .x86_instr.opcode = SCC_X86_IFORM_MOV_GPRV_MEMV,
-        .x86_instr.num_operands = 2,
-        .x86_instr.operands = {scc_x86_op_preg(preg), scc_x86_op_slot(slot)}};
+    scc_mir_x86_instr_t ins = {.x86_instr.opcode = SCC_X86_IFORM_MOV_GPRV_MEMV,
+                               .x86_instr.num_operands = 2,
+                               .x86_instr.operands = {val_preg, val_slot}};
     scc_vec_push(*vec, ins);
 }
 
@@ -83,11 +41,7 @@ static void emit_copy(void *out, int dst_preg, int src_preg, int size) {
     scc_vec_push(*vec, ins);
 }
 
-/* ========== 操作数读写属性 ========== */
-
-static scc_reg_op_access_t get_operand_access(void *ctx, int opcode,
-                                              int op_idx) {
-    (void)ctx;
+static scc_reg_op_access_t get_operand_access(int opcode, int op_idx) {
     if (opcode >= 0 && opcode < SCC_X86_IFORM_COUNT) {
         const scc_x86_iform_info_t *info = &scc_x86_iform_table[opcode];
         if (op_idx >= info->num_ops || op_idx < 0)
@@ -174,7 +128,111 @@ static void clean_mark_regs(void *ctx) {
     reg_mask = 0;
 }
 
-/* ========== 注册全部 x86 回调 ========== */
+static void x86_alloc_iter_begin(scc_reg_alloc_iter_t *iter) {
+    iter->op_idx = 0;
+    iter->op_sub_idx = 0;
+}
+
+static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
+                                 int *out_size,
+                                 scc_reg_op_access_t *out_access) {
+    const scc_mir_x86_instr_t *ins = (const scc_mir_x86_instr_t *)iter->instr;
+    int opcode = ins->x86_instr.opcode;
+    int num_ops = ins->x86_instr.num_operands;
+
+    while (iter->op_idx < num_ops) {
+        const scc_x86_operand_value_t *op =
+            &ins->x86_instr.operands[iter->op_idx];
+        scc_reg_op_access_t base_access =
+            get_operand_access(opcode, iter->op_idx);
+
+        *out_size = op->size;
+        if (op->kind == SCC_X86_OPR_REG) {
+            if (iter->op_sub_idx == 0 && scc_x86_op_is_vreg(op)) {
+                *out_vreg = scc_x86_op_get_vreg(op);
+                *out_access = base_access;
+                iter->op_sub_idx++;
+                return true;
+            }
+            iter->op_idx++;
+            iter->op_sub_idx = 0;
+            continue;
+        } else if (op->kind == SCC_X86_OPR_MEM) {
+            const scc_x86_mem_t *mem = &op->mem;
+            // 子索引 0: 基址寄存器
+            if (iter->op_sub_idx == 0) {
+                if (mem->base != SCC_X86_REG_INVALID &&
+                    scc_x86_reg_is_vreg(mem->base)) {
+                    *out_vreg = scc_x86_reg_get_vreg(mem->base);
+                    *out_access =
+                        SCC_REG_ALLOC_OP_ACCESS_READ; // 地址寄存器只读
+                    iter->op_sub_idx++;
+                    return true;
+                }
+                iter->op_sub_idx++;
+            }
+            // 子索引 1: 索引寄存器
+            if (iter->op_sub_idx == 1) {
+                if (mem->index != SCC_X86_REG_INVALID &&
+                    scc_x86_reg_is_vreg(mem->index)) {
+                    *out_vreg = scc_x86_reg_get_vreg(mem->index);
+                    *out_access = SCC_REG_ALLOC_OP_ACCESS_READ;
+                    iter->op_sub_idx++;
+                    return true;
+                }
+                iter->op_sub_idx++;
+            }
+            // 没有更多子部分
+            iter->op_idx++;
+            iter->op_sub_idx = 0;
+            continue;
+        }
+
+        // 其他操作数类型（立即数、slot 等）直接跳过
+        iter->op_idx++;
+        iter->op_sub_idx = 0;
+    }
+    return false;
+}
+
+static void x86_alloc_iter_replace_preg(scc_reg_alloc_iter_t *iter, int preg) {
+    scc_mir_x86_instr_t *ins = (scc_mir_x86_instr_t *)iter->instr;
+    int op_idx = iter->op_idx;
+    int sub_idx = iter->op_sub_idx;
+
+    if (op_idx >= ins->x86_instr.num_operands)
+        return;
+
+    scc_x86_operand_value_t *op = &ins->x86_instr.operands[op_idx];
+
+    if (op->kind == SCC_X86_OPR_REG) {
+        // 普通寄存器操作数
+        scc_x86_op_set_preg(op, (scc_x86_reg_t)preg);
+    } else if (op->kind == SCC_X86_OPR_MEM) {
+        scc_x86_mem_t *mem = &op->mem;
+        if (sub_idx == 1) {
+            // 基址寄存器
+            mem->base = (scc_x86_reg_t)preg;
+        } else if (sub_idx == 2) {
+            // 索引寄存器
+            mem->index = (scc_x86_reg_t)preg;
+        }
+    }
+}
+
+static void x86_alloc_iter_replace_slot(scc_reg_alloc_iter_t *iter, int slot) {
+    scc_mir_x86_instr_t *ins = (scc_mir_x86_instr_t *)iter->instr;
+    int op_idx = iter->op_idx;
+    if (op_idx < ins->x86_instr.num_operands && iter->op_sub_idx == 0) {
+        ins->x86_instr.operands[op_idx] = scc_x86_op_slot(slot);
+    } else {
+        Panic("x86_alloc_iter_replace_slot: invalid op_idx");
+    }
+}
+
+static void x86_alloc_iter_end(scc_reg_alloc_iter_t *iter) {
+    (void)iter; // 无需清理
+}
 
 void scc_reg_alloc_fill_arch_x86(scc_reg_alloc_op_t *ops) {
     ops->acquire_reg = acquire_reg;
@@ -182,18 +240,12 @@ void scc_reg_alloc_fill_arch_x86(scc_reg_alloc_op_t *ops) {
     ops->mark_reg_used = mark_reg_used;
     ops->clean_mark_regs = clean_mark_regs;
 
-    ops->instr_opcode = instr_opcode;
-    ops->instr_num_operands = instr_num_operands;
-    ops->op_is_vreg = op_is_vreg;
-    ops->op_get_vreg = op_get_vreg;
-    ops->op_set_preg = op_set_preg;
-    ops->op_set_slot = op_set_slot;
-
-    ops->get_operand_access = get_operand_access;
+    ops->alloc_iter_begin = x86_alloc_iter_begin;
+    ops->alloc_iter_next = x86_alloc_iter_next;
+    ops->alloc_iter_replace_preg = x86_alloc_iter_replace_preg;
+    ops->alloc_iter_replace_slot = x86_alloc_iter_replace_slot;
+    ops->alloc_iter_end = x86_alloc_iter_end;
     ops->get_implicit_regs = get_implicit_regs;
-
-    ops->is_pseudo = is_pseudo;
-    ops->handle_pseudo = handle_pseudo;
 
     ops->emit_spill = emit_spill;
     ops->emit_reload = emit_reload;

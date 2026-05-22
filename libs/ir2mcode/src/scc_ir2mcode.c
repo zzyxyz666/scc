@@ -8,6 +8,20 @@
 #include <x86/scc_x86_patch.h>
 #include <x86/scc_x86_reg.h>
 
+scc_x86_reg_t mir_x86_trans_gpr(scc_x86_reg_t reg, u8 size) {
+    size *= 8;
+    if (size == 0) {
+        return reg;
+    }
+    for (scc_x86_reg_t i = 0; i < SCC_X86_REG_COUNT; i += 1) {
+        if (scc_x86_reg_table[i].max_enclosing == reg &&
+            scc_x86_reg_table[i].width == size) {
+            return i;
+        }
+    }
+    return reg;
+}
+
 void mir_x86_to_mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
                       const scc_mir_x86_instr_t *_ins) {
     Assert(mcode != nullptr && _ins != nullptr);
@@ -24,15 +38,21 @@ void mir_x86_to_mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
             Panic("can't convert vreg to mcode");
         if (scc_x86_op_is_slot(op_ptr))
             Panic("can't convert unresolved slot to mcode");
-        ops[i] = *op_ptr;
         if (op_ptr->kind == SCC_X86_OPR_RELOC) {
             ops[i].kind = op_ptr->reloc.kind;
             switch (op_ptr->reloc.kind) {
             case SCC_X86_OPR_RELBR:
-                ops[i].imm0 = 0;
+                ops[i].brdisp = 0;
+                break;
+            case SCC_X86_OPR_MEM:
+                ops[i].mem.base = SCC_X86_REG_RIP;
+                ops[i].mem.index = SCC_X86_REG_INVALID;
+                ops[i].mem.scale = 1;
+                ops[i].mem.disp.displacement = 0;
+                ops[i].mem.disp.displacement_bits = 32;
                 break;
             default:
-                TODO();
+                Panic("unsupported reloc type %d", op_ptr->reloc.kind);
                 break;
             }
             if (skip_reloc) {
@@ -55,8 +75,14 @@ void mir_x86_to_mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
             } else {
                 TODO();
             }
+        } else if (op_ptr->kind == SCC_X86_OPR_REG) {
+            ops[i].kind = SCC_X86_OPR_REG;
+            ops[i].reg = mir_x86_trans_gpr(op_ptr->reg, op_ptr->size);
+        } else {
+            ops[i] = *op_ptr;
         }
     }
+
     scc_x86_encode_inst(mcode, ins->opcode, ops);
     if (!skip_reloc && reloc.target_kind != SCC_RELOC_TARGET_NONE) {
         reloc.offset = scc_mcode_size(mcode);

@@ -65,6 +65,9 @@ void scc_mir_pass(scc_mir_module_t *mir_module, scc_mir_pass_stage_t stage) {
         return;
     }
 
+    void scc_x86_peephole_optimize(scc_mir_module_t * module);
+    // scc_x86_peephole_optimize(mir_module);
+
     scc_frame_layout_t frame_layout_ctx = {0};
     scc_win_pc_x64_frame_alloc_init(&frame_layout_ctx);
     scc_frame_layout(&frame_layout_ctx, mir_module);

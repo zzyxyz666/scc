@@ -1,8 +1,10 @@
 #include <arch/scc_x86_mir.h>
 #include <scc_mir_dump.h>
 
-void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_x86_instr_t *instr);
-void scc_mir_dump_bblock(scc_mir_dump_ctx_t *ctx, const scc_mir_bblock_t *bb) {
+void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_func_t *func,
+                        const scc_mir_x86_instr_t *instr);
+void scc_mir_dump_bblock(scc_mir_dump_ctx_t *ctx, const scc_mir_func_t *func,
+                         const scc_mir_bblock_t *bb) {
     Assert(ctx != nullptr && bb != nullptr);
     scc_tree_dump_t *td = ctx->dump_ctx;
 
@@ -27,7 +29,7 @@ void scc_mir_dump_bblock(scc_mir_dump_ctx_t *ctx, const scc_mir_bblock_t *bb) {
                 break;
             }
         } else {
-            scc_x86_instr_dump(td, (void *)instr);
+            scc_x86_instr_dump(td, func, (void *)instr);
         }
     }
 }
@@ -44,7 +46,7 @@ void scc_mir_dump_func(scc_mir_dump_ctx_t *ctx, const scc_mir_func_t *func) {
         scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
         const scc_cfg_bblock_t *bb =
             scc_cfg_module_unsafe_get_bblock(&ctx->mir_module->cfg_module, id);
-        scc_mir_dump_bblock(ctx, bb);
+        scc_mir_dump_bblock(ctx, func, bb);
     }
 }
 

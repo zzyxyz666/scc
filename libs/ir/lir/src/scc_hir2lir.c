@@ -79,6 +79,7 @@ static void ir_type_to_lir_size_ext(scc_hir_type_t *type, u8 *out_size,
         *out_size = SCC_LIR_SIZE_64;
         *out_ext = SCC_LIR_EXT_FLOAT;
         break;
+    case SCC_HIR_TYPE_ARRAY:
     case SCC_HIR_TYPE_PTR:
         *out_size = SCC_LIR_SIZE_64;
         *out_ext = SCC_LIR_EXT_NONE;
@@ -126,9 +127,7 @@ static scc_lir_val_t ir_value_to_lir_operand(ir2lir_ctx_t *ctx,
     }
     case SCC_HIR_VALUE_TAG_GLOBAL_ALLOC: {
         // 全局变量地址作为符号
-        scc_hir_value_t *global_val = scc_hir_module_get_value(
-            ctx->hir_module, val->data.global_alloc.value);
-        return SCC_LIR_SYMBOL(global_val->name);
+        return SCC_LIR_SYMBOL(val->name);
     }
     case SCC_HIR_VALUE_TAG_FUNC_ARG_REF: {
         // 函数参数：预先已分配 vreg
@@ -240,6 +239,24 @@ static scc_lir_op_t map_binop(scc_hir_op_type_t op, cbool is_float) {
     return SCC_LIR_NOP;
 }
 
+// 确保操作数是一个虚拟寄存器，如果不是则生成 MOV 并返回新 VREG 编号
+static int ensure_vreg(ir2lir_ctx_t *ctx, scc_lir_val_t *val) {
+    if (val->kind == SCC_LIR_INSTR_KIND_VREG) {
+        return val->data.reg;
+    }
+    // 分配新的虚拟寄存器
+    int new_vreg = ++(SCC_LIR_FUNC_META(ctx->current_func)->vregs_count);
+    scc_lir_instr_t mov = {.op = SCC_LIR_MOV,
+                           .size = SCC_LIR_SIZE_64, // 地址宽度
+                           .to = SCC_LIR_VREG(new_vreg),
+                           .arg0 = *val};
+    scc_lir_builder_add_instr(ctx, &mov);
+    // 将原操作数替换为 VREG，避免重复转换
+    val->kind = SCC_LIR_INSTR_KIND_VREG;
+    val->data.reg = new_vreg;
+    return new_vreg;
+}
+
 static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
                                 scc_hir_value_ref_t value_ref) {
     // 防止重复翻译
@@ -254,8 +271,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
     }
     bool is_float = (ext == SCC_LIR_EXT_FLOAT);
 
-    // 为当前指令分配目标虚拟寄存器
-    unsigned int dst_vreg = get_vreg_for_value(ctx, value_ref);
+    int dst_vreg = get_vreg_for_value(ctx, value_ref);
 
     switch (value->tag) {
     case SCC_HIR_VALUE_TAG_OP: {
@@ -291,70 +307,60 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
             ir_value_to_lir_operand(ctx, value->data.store.value);
         scc_lir_val_t addr =
             ir_value_to_lir_operand(ctx, value->data.store.target);
-        scc_lir_instr_t instr = {
-            .op = SCC_LIR_STORE, .size = size, .arg0 = data, .arg1 = addr};
+        ty = scc_hir_module_get_type_by_value(ctx->hir_module,
+                                              value->data.store.value);
+        ir_type_to_lir_size_ext(ty, &size, &ext);
+        scc_lir_instr_t instr = {.op = SCC_LIR_STORE,
+                                 .ext = ext,
+                                 .size = size,
+                                 .arg0 = data,
+                                 .arg1 = addr};
         scc_lir_builder_add_instr(ctx, &instr);
     } break;
     case SCC_HIR_VALUE_TAG_GET_ELEM_PTR: {
-        // 将指针运算转换为 LEA
+        // 1. 获取基址和索引的 LIR 操作数
         scc_lir_val_t base =
             ir_value_to_lir_operand(ctx, value->data.get_elem_ptr.src_addr);
-        scc_lir_val_t index = SCC_LIR_IMM(0);
-        if (value->data.get_elem_ptr.index)
+        scc_lir_val_t index =
             ir_value_to_lir_operand(ctx, value->data.get_elem_ptr.index);
 
-        // 计算元素大小
-        scc_hir_type_t *ptr_ty = scc_hir_module_get_type_by_value(
-            ctx->hir_module, value->data.get_elem_ptr.src_addr);
-        scc_hir_type_t *elem_ty = nullptr;
-        if (ptr_ty->tag == SCC_HIR_TYPE_PTR) {
-            elem_ty = scc_hir_module_get_type(ctx->hir_module,
-                                              ptr_ty->data.pointer.base);
-        } else if (ptr_ty->tag == SCC_HIR_TYPE_ARRAY) {
-            elem_ty = scc_hir_module_get_type(ctx->hir_module,
-                                              ptr_ty->data.array.base);
+        // 2. 获取元素类型和大小
+        scc_hir_type_t *ptr_type =
+            scc_hir_module_get_type(ctx->hir_module, value->type);
+        scc_hir_type_t *pointee = NULL;
+        if (ptr_type->tag == SCC_HIR_TYPE_PTR) {
+            pointee = scc_hir_module_get_type(ctx->hir_module,
+                                              ptr_type->data.pointer.base);
+        } else if (ptr_type->tag == SCC_HIR_TYPE_ARRAY) {
+            // 数组名退化为指针，元素类型为数组的元素类型
+            pointee = scc_hir_module_get_type(ctx->hir_module,
+                                              ptr_type->data.array.base);
+        } else {
+            Panic("GET_ELEM_PTR on non-pointer/array type");
         }
-        Assert(elem_ty != nullptr);
-        int elem_size = 0;
-        // 简化：仅处理基本类型
-        if (elem_ty->tag == SCC_HIR_TYPE_i32 ||
-            elem_ty->tag == SCC_HIR_TYPE_u32)
-            elem_size = 4;
-        else if (elem_ty->tag == SCC_HIR_TYPE_i64 ||
-                 elem_ty->tag == SCC_HIR_TYPE_u64)
-            elem_size = 8;
-        else if (elem_ty->tag == SCC_HIR_TYPE_i8 ||
-                 elem_ty->tag == SCC_HIR_TYPE_u8)
-            elem_size = 1;
-        else if (elem_ty->tag == SCC_HIR_TYPE_ARRAY)
-            elem_size = 8; // FIXME ptr size
-        else
-            Panic("unsupported element type for getelemptr");
+        int elem_size = scc_hir_module_type_size(ctx->hir_module, pointee);
 
-        // 构造地址表达式：base + index * elem_size
-        scc_lir_val_t addr =
-            SCC_LIR_ADDR(dst_vreg, -1, index.data.reg, elem_size);
-        // 更简单的做法：使用 LEA 指令，参数为 base 和 index，由后端展开
-        scc_lir_instr_t instr = {.op = SCC_LIR_LOAD_ADDR,
-                                 .size = SCC_LIR_SIZE_64,
-                                 .to = SCC_LIR_VREG(dst_vreg),
-                                 .arg0 = base,
-                                 .arg1 = index};
-        // 实际需要将 index * elem_size 的信息编码，这里简化，假设后端处理
+        int dst_vreg = get_vreg_for_value(ctx, value_ref);
+        scc_lir_instr_t instr = {
+            .op = SCC_LIR_LOAD_ADDR,
+            .size = SCC_LIR_SIZE_64,
+            .to = SCC_LIR_VREG(dst_vreg),
+            .arg0 = base,
+            .arg1 = index,
+            .metadata.addr.scale = elem_size,
+            .metadata.addr.offset = 0,
+        };
         scc_lir_builder_add_instr(ctx, &instr);
     } break;
     case SCC_HIR_VALUE_TAG_ALLOC: {
-        // alloca 指令：分配栈空间
+        Assert(ty != nullptr);
         scc_hir_type_t *alloc_ty =
             scc_hir_module_get_type(ctx->hir_module, ty->data.pointer.base);
-        // 计算大小和对齐（简化）
-        int alloc_size = 8; // 默认
-        if (alloc_ty->tag == SCC_HIR_TYPE_i32)
-            alloc_size = 4;
+        int alloc_size = scc_hir_module_type_size(ctx->hir_module, alloc_ty);
         scc_lir_instr_t instr = {.op = SCC_LIR_ALLOCA,
-                                 .size = SCC_LIR_SIZE_64,
+                                 .size = alloc_size,
                                  .to = SCC_LIR_VREG(dst_vreg),
-                                 .metadata.alloca = {alloc_size, alloc_size}};
+                                 .metadata.alloca = {alloc_size, 1}};
         scc_lir_builder_add_instr(ctx, &instr);
     } break;
     case SCC_HIR_VALUE_TAG_CALL: {
@@ -426,8 +432,90 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
                                  .arg0 = src};
         scc_lir_builder_add_instr(ctx, &instr);
     } break;
+    case SCC_HIR_VALUE_TAG_BUILTIN: {
+        scc_hir_builtin_t *b = &value->data.builtin;
+        switch (b->tag) {
+        case SCC_HIR_BUILTIN_TAG_MEMCPY: {
+            scc_lir_val_t dest =
+                ir_value_to_lir_operand(ctx, b->func.memcpy.dest);
+            scc_lir_val_t src =
+                ir_value_to_lir_operand(ctx, b->func.memcpy.src);
+            scc_lir_val_t len =
+                ir_value_to_lir_operand(ctx, b->func.memcpy.size);
+            scc_lir_instr_t instr = {.op = SCC_LIR_MEMCPY,
+                                     .metadata.memcpy = {dest, src, len}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        case SCC_HIR_BUILTIN_TAG_MEMSET: {
+            scc_lir_val_t dest =
+                ir_value_to_lir_operand(ctx, b->func.memset.dest);
+            scc_lir_val_t val =
+                ir_value_to_lir_operand(ctx, b->func.memset.value);
+            scc_lir_val_t len =
+                ir_value_to_lir_operand(ctx, b->func.memset.size);
+            scc_lir_instr_t instr = {.op = SCC_LIR_MEMSET,
+                                     .metadata.memset = {dest, val, len}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        case SCC_HIR_BUILTIN_TAG_VA_START: {
+            scc_lir_val_t ap =
+                ir_value_to_lir_operand(ctx, b->func.va_start.ap);
+            scc_lir_val_t last =
+                ir_value_to_lir_operand(ctx, b->func.va_start.last);
+            scc_lir_instr_t instr = {.op = SCC_LIR_VA_START,
+                                     .metadata.va_start = {ap, last}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        case SCC_HIR_BUILTIN_TAG_VA_ARG: {
+            // 需要从类型中获取大小和对齐以及是否为浮点
+            scc_hir_type_t *ty =
+                scc_hir_module_get_type(ctx->hir_module, b->func.va_arg.type);
+            u8 size = 0;
+            scc_lir_ext_t ext = SCC_LIR_EXT_NONE;
+            ir_type_to_lir_size_ext(ty, &size, &ext);
+            bool is_float = (ext == SCC_LIR_EXT_FLOAT);
+            scc_lir_val_t ap = ir_value_to_lir_operand(ctx, b->func.va_arg.ap);
+            scc_lir_instr_t instr = {
+                .op = SCC_LIR_VA_ARG,
+                .to = SCC_LIR_VREG(dst_vreg),
+                .metadata.va_arg = {.ap = ap,
+                                    .type_size = size,
+                                    .type_align =
+                                        size, // 简化，实际应查询 ABI 对齐
+                                    .is_float = is_float,
+                                    .to = SCC_LIR_VREG(dst_vreg)}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        case SCC_HIR_BUILTIN_TAG_VA_END: {
+            scc_lir_val_t ap = ir_value_to_lir_operand(ctx, b->func.va_end.ap);
+            scc_lir_instr_t instr = {.op = SCC_LIR_VA_END,
+                                     .metadata.va_end = {ap}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        case SCC_HIR_BUILTIN_TAG_VA_COPY: {
+            scc_lir_val_t dest =
+                ir_value_to_lir_operand(ctx, b->func.va_copy.dest);
+            scc_lir_val_t src =
+                ir_value_to_lir_operand(ctx, b->func.va_copy.src);
+            scc_lir_instr_t instr = {.op = SCC_LIR_VA_COPY,
+                                     .metadata.va_copy = {dest, src}};
+            scc_lir_builder_add_instr(ctx, &instr);
+            break;
+        }
+        default:
+            TODO();
+        }
+    } break;
+    case SCC_HIR_VALUE_TAG_FUNC_ARG_REF:
+    case SCC_HIR_VALUE_TAG_BLOCK_ARG_REF:
+        break;
     default:
-        // 不生成指令的节点（如 CONST_INT, FUNC_ARG_REF）不会调用本函数
+        Panic("unsupported opcode %d", value->tag);
         break;
     }
 }
