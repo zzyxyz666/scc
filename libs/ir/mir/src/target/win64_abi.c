@@ -29,13 +29,16 @@ static void frame_alloc_impl(scc_frame_layout_t *ctx,
                         ctx->offset += slot->size;
                         slot->offset = ctx->offset;
                     }
-                    *op = scc_x86_op_mem((scc_x86_mem_t){
-                        .seg = SCC_X86_REG_INVALID,
-                        .base = SCC_X86_REG_RSP,
-                        .disp = {.displacement = -slot->offset},
-                        .index = SCC_X86_REG_INVALID,
-                        .scale = 1,
-                    });
+
+                    *op = scc_x86_op_mem(
+                        (scc_x86_mem_t){
+                            .seg = SCC_X86_REG_INVALID,
+                            .base = SCC_X86_REG_RSP,
+                            .disp = {.displacement = -slot->offset},
+                            .index = SCC_X86_REG_INVALID,
+                            .scale = 1,
+                        },
+                        op->size);
                 }
             }
         }
@@ -76,11 +79,12 @@ static void prologue(scc_mir_instr_vec_t *userdata,
         /// FILL to shadow space
     }
 
+    u8 size = 8;
     // sub rsp, frame_size
     if (frame_size > 0) {
         scc_mir_x86_instr_2(&instr, SCC_X86_IFORM_SUB_GPRV_IMMZ,
-                            scc_x86_op_preg(SCC_X86_REG_RSP),
-                            scc_x86_op_imm(frame_size), scc_pos_create());
+                            scc_x86_op_preg(SCC_X86_REG_RSP, size),
+                            scc_x86_op_imm(frame_size, size), scc_pos_create());
         scc_vec_push(*instrs, instr);
     }
 }
@@ -98,12 +102,12 @@ static void epilogue(scc_mir_instr_vec_t *userdata,
     */
     scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(func);
     int frame_size = meta->frame_size;
-
+    u8 size = 8;
     // add rsp, frame_size
     if (frame_size > 0) {
         scc_mir_x86_instr_2(&instr, SCC_X86_IFORM_ADD_GPRV_IMMZ,
-                            scc_x86_op_preg(SCC_X86_REG_RSP),
-                            scc_x86_op_imm(frame_size), scc_pos_create());
+                            scc_x86_op_preg(SCC_X86_REG_RSP, size),
+                            scc_x86_op_imm(frame_size, size), scc_pos_create());
         scc_vec_push(*instrs, instr);
     }
 }
@@ -131,41 +135,52 @@ void scc_win_pc_x64_prolog_epilog_init(scc_prolog_epilog_t *ctx) {
 static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
     scc_x86_64_isel_t *isel = userdata;
 
+    u8 size = 8;
     for (int i = instr->metadata.call.arg_count - 1; i >= 0; i -= 1) {
         scc_lir_val_t *args = &instr->metadata.call.args[i];
         switch (i) {
         case 0:
-            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RCX),
-                              scc_x86_lir_val_to_mir_op(isel, args), 8);
+            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RCX, size),
+                              scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         case 1:
-            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RDX),
-                              scc_x86_lir_val_to_mir_op(isel, args), 8);
+            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RDX, size),
+                              scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         case 2:
-            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_R8),
-                              scc_x86_lir_val_to_mir_op(isel, args), 8);
+            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_R8, size),
+                              scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         case 3:
-            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_R9),
-                              scc_x86_lir_val_to_mir_op(isel, args), 8);
+            scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_R9, size),
+                              scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         default:
-            scc_x86_operand_value_t op = scc_x86_lir_val_to_mir_op(isel, args);
-            add_instr_1(isel,
-                        op.kind == SCC_X86_OPR_REG ? SCC_X86_IFORM_PUSH_GPRV_50
-                                                   : SCC_X86_IFORM_PUSH_IMMZ,
-                        op, 8);
+            scc_x86_operand_value_t op =
+                scc_x86_lir_val_to_mir_op(isel, args, size);
+            TODO();
+            add_instr_1(isel, SCC_X86_ICLASS_PUSH, op);
             break;
         }
     }
 
-    emit_direct_call(isel, instr->metadata.call.callee);
+    if (instr->op == SCC_LIR_CALL) {
+        emit_direct_call(isel, instr->metadata.call.callee_name);
+    } else if (instr->op == SCC_LIR_CALL_INDIRECT) {
+        Assert(instr->metadata.call.callee_target.kind ==
+               SCC_LIR_INSTR_KIND_SYMBOL);
+        emit_indirect_call(
+            isel, scc_x86_op_reloc_global_mem(
+                      instr->metadata.call.callee_target.data.symbol, 0));
+    } else {
+        Panic("unhandled opcode");
+    }
 
     scc_x86_operand_value_t ret_reg =
-        scc_x86_lir_val_to_mir_op(isel, &instr->to);
+        scc_x86_lir_val_to_mir_op(isel, &instr->to, size);
     if (ret_reg.kind != SCC_X86_OPR_NONE) {
-        scc_x86_emit_move(isel, ret_reg, scc_x86_op_preg(SCC_X86_REG_RAX), 8);
+        scc_x86_emit_move(isel, ret_reg,
+                          scc_x86_op_preg(SCC_X86_REG_RAX, size));
     }
 }
 
@@ -173,21 +188,22 @@ static void lower_param(void *userdata, const scc_lir_val_t *val,
                         void *out_op) {
     scc_x86_operand_value_t *out = out_op;
     Assert(val->kind == SCC_LIR_INSTR_KIND_ARG);
+    u8 size = 8;
     switch (val->data.arg) {
     case 0:
-        *out = scc_x86_op_preg(SCC_X86_REG_RCX);
+        *out = scc_x86_op_preg(SCC_X86_REG_RCX, size);
         break;
     case 1:
-        *out = scc_x86_op_preg(SCC_X86_REG_RDX);
+        *out = scc_x86_op_preg(SCC_X86_REG_RDX, size);
         break;
     case 2:
-        *out = scc_x86_op_preg(SCC_X86_REG_R8);
+        *out = scc_x86_op_preg(SCC_X86_REG_R8, size);
         break;
     case 3:
-        *out = scc_x86_op_preg(SCC_X86_REG_R9);
+        *out = scc_x86_op_preg(SCC_X86_REG_R9, size);
         break;
     default:
-        *out = scc_x86_op_slot(-val->data.arg);
+        *out = scc_x86_op_slot(-val->data.arg, size);
         break;
     }
 }
@@ -195,9 +211,15 @@ static void lower_param(void *userdata, const scc_lir_val_t *val,
 static void lower_ret(void *userdata, const scc_lir_instr_t *instr) {
     scc_x86_64_isel_t *isel = userdata;
     scc_lir_val_t ret_val = instr->metadata.ret_val;
+    u8 size = 0;
+    if (instr->size) {
+        size = instr->size;
+    } else {
+        size = 8;
+    }
     if (ret_val.kind != SCC_LIR_INSTR_KIND_NONE) {
-        scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RAX),
-                          scc_x86_lir_val_to_mir_op(isel, &ret_val), 8);
+        scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RAX, size),
+                          scc_x86_lir_val_to_mir_op(isel, &ret_val, size));
     }
     emit_ret(isel);
 }

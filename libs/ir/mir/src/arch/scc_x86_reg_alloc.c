@@ -6,42 +6,27 @@
 
 static void emit_spill(void *out, int preg, int slot, int size) {
     scc_mir_x86_instr_vec_t *vec = out;
-    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot);
-    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg);
-    val_slot.size = size;
-    val_preg.size = size;
-    scc_mir_x86_instr_t ins = {
-        .x86_instr.opcode = SCC_X86_IFORM_MOV_MEMV_GPRV,
-        .x86_instr.num_operands = 2,
-        .x86_instr.operands = {val_slot, val_preg},
-    };
-    scc_vec_push(*vec, ins);
+    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot, size);
+    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg, size);
+    scc_x86_emit_store_to_vec(vec, val_slot, val_preg);
 }
 
 static void emit_reload(void *out, int preg, int slot, int size) {
-    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot);
-    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg);
-    val_slot.size = size;
-    val_preg.size = size;
     scc_mir_x86_instr_vec_t *vec = out;
-    scc_mir_x86_instr_t ins = {.x86_instr.opcode = SCC_X86_IFORM_MOV_GPRV_MEMV,
-                               .x86_instr.num_operands = 2,
-                               .x86_instr.operands = {val_preg, val_slot}};
-    scc_vec_push(*vec, ins);
+    scc_x86_operand_value_t val_slot = scc_x86_op_slot(slot, size);
+    scc_x86_operand_value_t val_preg = scc_x86_op_preg(preg, size);
+    scc_x86_emit_load_to_vec(vec, val_preg, val_slot);
 }
 
 static void emit_copy(void *out, int dst_preg, int src_preg, int size) {
-    (void)size;
     scc_mir_x86_instr_vec_t *vec = out;
-    scc_mir_x86_instr_t ins = {
-        .x86_instr.opcode = SCC_X86_IFORM_MOV_GPRV_GPRV_8B,
-        .x86_instr.num_operands = 2,
-        .x86_instr.operands = {scc_x86_op_preg(dst_preg),
-                               scc_x86_op_preg(src_preg)}};
-    scc_vec_push(*vec, ins);
+    scc_x86_operand_value_t val_dst = scc_x86_op_preg(dst_preg, size);
+    scc_x86_operand_value_t val_src = scc_x86_op_preg(src_preg, size);
+    scc_x86_emit_move_to_vec(vec, val_dst, val_src);
 }
 
-static scc_reg_op_access_t get_operand_access(int opcode, int op_idx) {
+static scc_reg_op_access_t get_operand_access(scc_x86_iform_t opcode,
+                                              int op_idx) {
     if (opcode >= 0 && opcode < SCC_X86_IFORM_COUNT) {
         const scc_x86_iform_info_t *info = &scc_x86_iform_table[opcode];
         if (op_idx >= info->num_ops || op_idx < 0)
@@ -137,14 +122,14 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
                                  int *out_size,
                                  scc_reg_op_access_t *out_access) {
     const scc_mir_x86_instr_t *ins = (const scc_mir_x86_instr_t *)iter->instr;
-    int opcode = ins->x86_instr.opcode;
+    scc_x86_iform_t opcode = ins->x86_instr.opcode;
     int num_ops = ins->x86_instr.num_operands;
 
     while (iter->op_idx < num_ops) {
         const scc_x86_operand_value_t *op =
             &ins->x86_instr.operands[iter->op_idx];
-        scc_reg_op_access_t base_access =
-            get_operand_access(opcode, iter->op_idx);
+        scc_reg_op_access_t base_access = SCC_REG_ALLOC_OP_ACCESS_READWRITE;
+        // base_access = get_operand_access(opcode, iter->op_idx);
 
         *out_size = op->size;
         if (op->kind == SCC_X86_OPR_REG) {
@@ -159,6 +144,7 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
             continue;
         } else if (op->kind == SCC_X86_OPR_MEM) {
             const scc_x86_mem_t *mem = &op->mem;
+            *out_size = 8;
             // 子索引 0: 基址寄存器
             if (iter->op_sub_idx == 0) {
                 if (mem->base != SCC_X86_REG_INVALID &&
@@ -195,7 +181,9 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
     return false;
 }
 
-static void x86_alloc_iter_replace_preg(scc_reg_alloc_iter_t *iter, int preg) {
+static void x86_alloc_iter_replace_preg(scc_reg_alloc_iter_t *iter, int preg,
+                                        int size) {
+    (void)size;
     scc_mir_x86_instr_t *ins = (scc_mir_x86_instr_t *)iter->instr;
     int op_idx = iter->op_idx;
     int sub_idx = iter->op_sub_idx;
@@ -220,11 +208,12 @@ static void x86_alloc_iter_replace_preg(scc_reg_alloc_iter_t *iter, int preg) {
     }
 }
 
-static void x86_alloc_iter_replace_slot(scc_reg_alloc_iter_t *iter, int slot) {
+static void x86_alloc_iter_replace_slot(scc_reg_alloc_iter_t *iter, int slot,
+                                        int size) {
     scc_mir_x86_instr_t *ins = (scc_mir_x86_instr_t *)iter->instr;
     int op_idx = iter->op_idx;
     if (op_idx < ins->x86_instr.num_operands && iter->op_sub_idx == 0) {
-        ins->x86_instr.operands[op_idx] = scc_x86_op_slot(slot);
+        ins->x86_instr.operands[op_idx] = scc_x86_op_slot(slot, size);
     } else {
         Panic("x86_alloc_iter_replace_slot: invalid op_idx");
     }

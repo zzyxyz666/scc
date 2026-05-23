@@ -83,6 +83,8 @@ void mir_x86_to_mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
         }
     }
 
+    // scc_x86_iform_t iform =
+    //     scc_x86_iclass_to_iform(ins->opcode, ops, ins->num_operands);
     scc_x86_encode_inst(mcode, ins->opcode, ops);
     if (!skip_reloc && reloc.target_kind != SCC_RELOC_TARGET_NONE) {
         reloc.offset = scc_mcode_size(mcode);

@@ -290,30 +290,21 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
     case SCC_LIR_JMP_INDIRECT:
         dump_operand(ctx, &ins->arg0);
         break;
-    case SCC_LIR_CALL: {
+    case SCC_LIR_CALL:
+    case SCC_LIR_CALL_INDIRECT: {
         const struct scc_lir_call *c = &ins->metadata.call;
         if (c->ret_vreg.kind != SCC_LIR_INSTR_KIND_NONE) {
             dump_operand(ctx, &c->ret_vreg);
             scc_tree_dump_append(td, " = ");
         }
-        scc_tree_dump_append_fmt(td, "call @%s(",
-                                 c->callee ? c->callee : "<null>");
-        for (u8 i = 0; i < c->arg_count; i++) {
-            if (i > 0)
-                scc_tree_dump_append(td, ", ");
-            dump_operand(ctx, &c->args[i]);
-        }
-        scc_tree_dump_append_fmt(td, ") clobber=0x%llx",
-                                 (unsigned long long)c->clobber_mask);
-    } break;
-    case SCC_LIR_CALL_INDIRECT: {
-        const struct scc_lir_call_indirect *c = &ins->metadata.call_indirect;
-        if (c->ret_vreg.kind != SCC_LIR_INSTR_KIND_NONE) {
-            dump_operand(ctx, &c->ret_vreg);
-            scc_tree_dump_append(td, " = ");
-        }
+
         scc_tree_dump_append(td, "call ");
-        dump_operand(ctx, &c->target);
+        if (ins->op == SCC_LIR_CALL) {
+            scc_tree_dump_append_fmt(
+                td, "@%s", c->callee_name ? c->callee_name : "<null>");
+        } else {
+            dump_operand(ctx, &c->callee_target);
+        }
         scc_tree_dump_append(td, "(");
         for (u8 i = 0; i < c->arg_count; i++) {
             if (i > 0)

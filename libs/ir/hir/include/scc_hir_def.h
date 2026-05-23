@@ -249,6 +249,7 @@ typedef struct scc_hir_bblock_meta {
 typedef struct scc_hir_func_meta {
     scc_hir_type_ref_t type;
     scc_hir_value_ref_vec_t params;
+    int defined;
 } scc_hir_func_meta_t;
 
 #define SCC_HIR_BBLOCK_VALUES(bblock)                                          \

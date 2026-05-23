@@ -185,20 +185,15 @@ typedef struct scc_lir_ins {
         scc_lir_bblock_id_t jmp_target;
 
         struct scc_lir_call {
-            const char *callee;
             scc_lir_val_t *args;
             int arg_count;
             scc_lir_val_t ret_vreg;
             u64 clobber_mask;
+            union {
+                const char *callee_name;
+                scc_lir_val_t callee_target;
+            };
         } call;
-
-        struct scc_lir_call_indirect {
-            scc_lir_val_t target;
-            scc_lir_val_t *args;
-            int arg_count;
-            scc_lir_val_t ret_vreg;
-            u64 clobber_mask;
-        } call_indirect;
 
         scc_lir_val_t ret_val;
 

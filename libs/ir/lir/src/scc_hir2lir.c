@@ -27,6 +27,7 @@ static void ir2lir_ctx_init(ir2lir_ctx_t *ctx, scc_lir_module_t *lir_module,
 }
 
 static void ir2lir_ctx_drop(ir2lir_ctx_t *ctx) {
+    // FIXME memory leak
     scc_hashtable_drop(&ctx->value_to_vreg);
     scc_hashtable_drop(&ctx->func_decl_map);
 }
@@ -373,15 +374,26 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
             lir_args[i] = ir_value_to_lir_operand(ctx, arg_ref);
         }
 
-        scc_lir_instr_t instr = {
-            .op = SCC_LIR_CALL,
+        // TODO this is on windows all extern is indirect call
+        // On Linux ELF all call is direct call expect using `-no-plt`
+        scc_lir_symbol_t *sym =
+            scc_lir_module_unsafe_lookup_symbol(ctx->lir_module, callee->name);
+        Assert(sym != nullptr);
+        int is_direct_call = sym->kind == SCC_CFG_SYMBOL_KIND_FUNC;
+        scc_lir_instr_t instr = (scc_lir_instr_t){
+            .op = is_direct_call ? SCC_LIR_CALL : SCC_LIR_CALL_INDIRECT,
             .size = size,
             .to = SCC_LIR_VREG(dst_vreg),
-            .metadata.call = {.callee = callee->name,
-                              .args = lir_args,
+            .metadata.call = {.args = lir_args,
                               .arg_count = arg_count,
                               .ret_vreg = SCC_LIR_VREG(dst_vreg),
-                              .clobber_mask = 0}};
+                              .clobber_mask = 0},
+        };
+        if (is_direct_call) {
+            instr.metadata.call.callee_name = callee->name;
+        } else {
+            instr.metadata.call.callee_target = SCC_LIR_SYMBOL(callee->name);
+        }
         scc_lir_builder_add_instr(ctx, &instr);
         // 注意：lir_args 内存将随指令结构体复制到基本块向量中，但
         // metadata.call.args 指针仍指向 malloc 内存，
@@ -598,11 +610,11 @@ void scc_hir2lir(scc_lir_module_t *module, scc_hir_cprog_t *cprog) {
             scc_hir_module_get_func(&cprog->module, func_ref);
         if (!func)
             continue;
-        scc_lir_symbol_id_t id =
-            scc_lir_module_add_func_decl(module, func->name);
+        scc_lir_symbol_id_t id = scc_lir_module_add_func_decl(
+            module, func->name, SCC_HIR_FUNC_META(func)->defined);
         Assert(id != SCC_CFG_ID_nullptr);
         // 记录映射，供调用时使用
-        scc_hashtable_set(&ctx.func_decl_map, (void *)(uintptr_t)func_ref,
+        scc_hashtable_set(&ctx.func_decl_map, (void *)(usize)func_ref,
                           (void *)func->name);
     }
 
@@ -613,8 +625,8 @@ void scc_hir2lir(scc_lir_module_t *module, scc_hir_cprog_t *cprog) {
             scc_hir_module_get_func(&cprog->module, func_ref);
         if (!func)
             continue;
+
         translate_func(&ctx, func);
     }
-
     ir2lir_ctx_drop(&ctx);
 }

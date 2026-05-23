@@ -43,7 +43,7 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
 
         if (mapping == 1) {
             ops->mark_reg_used(ctx, preg);
-            ops->alloc_iter_replace_preg(&iter, preg);
+            ops->alloc_iter_replace_preg(&iter, preg, size);
             continue;
         }
         if (mapping == 0)
@@ -58,7 +58,7 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
             access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
             ops->emit_spill(&after, preg, slot, size);
 
-        ops->alloc_iter_replace_preg(&iter, preg);
+        ops->alloc_iter_replace_preg(&iter, preg, size);
     }
     ops->alloc_iter_end(&iter);
 

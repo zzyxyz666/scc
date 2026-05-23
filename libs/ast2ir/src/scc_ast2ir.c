@@ -1362,6 +1362,13 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
             break;
         }
 
+        scc_hir_func_t *hir_func =
+            scc_hir_module_get_func(&ctx->builder.cprog->module, func_ref);
+        Assert(hir_func != nullptr);
+        // TODO this is double check defined
+        Assert(SCC_HIR_FUNC_META(hir_func)->defined == false);
+        SCC_HIR_FUNC_META(hir_func)->defined = true;
+
         scc_hir_builder_begin_func(&ctx->builder, func_ref);
         scc_hir_builder_begin_bblock(&ctx->builder, "entry");
 

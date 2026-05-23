@@ -33,11 +33,11 @@ void scc_lir_module_drop(scc_lir_module_t *lir_module);
  * @brief 添加一个函数声明（外部或未定义）
  * @param mod  模块
  * @param name 函数名
- * @param attr 属性
+ * @param defined 是否定义
  * @return 符号指针
  */
 scc_lir_symbol_id_t scc_lir_module_add_func_decl(scc_lir_module_t *lir_module,
-                                                 const char *name);
+                                                 const char *name, int defined);
 
 /**
  * @brief 添加一个全局数据符号（定义或外部）
@@ -55,5 +55,9 @@ scc_lir_symbol_id_t scc_lir_module_add_data(scc_lir_module_t *lir_module,
                                             scc_cfg_symbol_kind_t kind,
                                             const u8 *init_data, usize size,
                                             u32 align);
+
+scc_lir_symbol_t *
+scc_lir_module_unsafe_lookup_symbol(const scc_lir_module_t *lir_module,
+                                    const char *name);
 
 #endif /* __SCC_LIR_MODULE_H__ */

@@ -188,6 +188,7 @@ scc_hir_func_ref_t scc_hir_builder_func(scc_hir_builder_t *builder,
     // 创建新函数
     scc_hir_func_t func;
     scc_hir_func_meta_t *meta = scc_malloc(sizeof(scc_hir_func_meta_t));
+    meta->defined = 0;
     Assert(meta != nullptr);
     func.meta = meta;
     scc_hir_func_init(&func, name);

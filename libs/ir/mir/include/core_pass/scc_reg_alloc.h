@@ -28,8 +28,10 @@ typedef struct scc_reg_alloc_op {
     void (*alloc_iter_begin)(scc_reg_alloc_iter_t *iter);
     cbool (*alloc_iter_next)(scc_reg_alloc_iter_t *iter, int *out_vreg,
                              int *out_size, scc_reg_op_access_t *out_access);
-    void (*alloc_iter_replace_preg)(scc_reg_alloc_iter_t *iter, int preg);
-    void (*alloc_iter_replace_slot)(scc_reg_alloc_iter_t *iter, int slot);
+    void (*alloc_iter_replace_preg)(scc_reg_alloc_iter_t *iter, int preg,
+                                    int size);
+    void (*alloc_iter_replace_slot)(scc_reg_alloc_iter_t *iter, int slot,
+                                    int size);
     void (*alloc_iter_end)(scc_reg_alloc_iter_t *iter);
 
     // 读写属性与隐式寄存器
