@@ -280,7 +280,7 @@ int scc_argparse_parse(scc_argparse_t *parser, int argc, const char **argv) {
     init_context(&ctx, parser, argc, argv); // 初始化上下文
     int errcode = SCC_ARGPARSE_ERR_NONE;
 
-    while (!ctx.parsing_done &&
+    while (!ctx.parsing_done && errcode == SCC_ARGPARSE_ERR_NONE &&
            scc_optparse_parse(&ctx.optparse, &ctx.result)) {
         if (parser->need_debug) {
             scc_printf("debug:[%c:%s:%d] %s\n",
@@ -292,7 +292,7 @@ int scc_argparse_parse(scc_argparse_t *parser, int argc, const char **argv) {
 
         if (ctx.result.error) {
             errcode = transite_error(&ctx);
-            break;
+            continue;
         }
 
         if (ctx.result.opt != nullptr) {

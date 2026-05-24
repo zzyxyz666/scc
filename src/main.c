@@ -151,6 +151,7 @@ int main(int argc, const char **argv, const char **envp) {
         } else {
             print_file(tok_ring, fp);
         }
+        scc_lexer_drop_ring(tok_ring);
         need_end = true;
         goto lexer_drop;
     }

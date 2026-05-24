@@ -884,10 +884,11 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
             arg_node = scc_ast2ir_expr(ctx, arg_expr, false);
             if ((int)i < fixed_count) {
                 // 固定参数：转换为形参类型
-                // 每次迭代重新获取指针（scc_ast2ir_expr 可能触发 types 向量 realloc）
+                // 每次迭代重新获取指针（scc_ast2ir_expr 可能触发 types 向量
+                // realloc）
                 scc_hir_module_t *module = scc_ast2ir_mir_module(ctx);
-                const scc_hir_type_t *ft = scc_hir_module_get_type(
-                    module, func_type_ref);
+                const scc_hir_type_t *ft =
+                    scc_hir_module_get_type(module, func_type_ref);
                 scc_hir_type_ref_t param_type =
                     scc_vec_at(ft->data.function.params, i);
                 arg_node =
@@ -898,6 +899,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
                 scc_hir_module_t *module = scc_ast2ir_mir_module(ctx);
                 scc_hir_type_ref_t arg_type_ref =
                     scc_hir_module_get_value(module, arg_node)->type;
+                Assert(arg_type_ref != 0);
                 scc_hir_type_tag_t arg_tag =
                     scc_hir_module_get_type(module, arg_type_ref)->tag;
                 scc_hir_type_ref_t promoted =

@@ -1,6 +1,6 @@
 #include "stdio.h"
 
 int main(void) {
-    puts("hello world!");
+    puts("Hello World!");
     return 0;
 }
