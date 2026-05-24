@@ -7,134 +7,65 @@
 #include <scc_core.h>
 
 static const char *op_to_string(scc_lir_op_t op) {
-    switch (op) {
-    case SCC_LIR_MOV:
-        return "mov";
-    case SCC_LIR_LOAD:
-        return "load";
-    case SCC_LIR_LOAD_ADDR:
-        return "load.addr";
-    case SCC_LIR_STORE:
-        return "store";
-    // case SCC_LIR_STORE_ADDR:
-    //     return "store.addr";
-    case SCC_LIR_ADD:
-        return "add";
-    case SCC_LIR_SUB:
-        return "sub";
-    case SCC_LIR_MUL:
-        return "mul";
-    case SCC_LIR_DIV_S:
-        return "div.s";
-    case SCC_LIR_DIV_U:
-        return "div.u";
-    case SCC_LIR_REM_S:
-        return "rem.s";
-    case SCC_LIR_REM_U:
-        return "rem.u";
-    case SCC_LIR_AND:
-        return "and";
-    case SCC_LIR_OR:
-        return "or";
-    case SCC_LIR_XOR:
-        return "xor";
-    case SCC_LIR_SHL:
-        return "shl";
-    case SCC_LIR_SHR:
-        return "shr";
-    case SCC_LIR_SAR:
-        return "sar";
-    case SCC_LIR_NEG:
-        return "neg";
-    case SCC_LIR_NOT:
-        return "not";
-    case SCC_LIR_FADD:
-        return "fadd";
-    case SCC_LIR_FSUB:
-        return "fsub";
-    case SCC_LIR_FMUL:
-        return "fmul";
-    case SCC_LIR_FDIV:
-        return "fdiv";
-    case SCC_LIR_FNEG:
-        return "fneg";
-    case SCC_LIR_FCVT:
-        return "fcvt";
-    case SCC_LIR_CMP:
-        return "cmp";
-    case SCC_LIR_BR:
-        return "br";
-    case SCC_LIR_JMP:
-        return "jmp";
-    case SCC_LIR_JMP_INDIRECT:
-        return "jmp.indirect";
-    case SCC_LIR_CALL:
-        return "call";
-    case SCC_LIR_CALL_INDIRECT:
-        return "call.indirect";
-    case SCC_LIR_RET:
-        return "ret";
-    case SCC_LIR_PARALLEL_COPY:
-        return "parallel_copy";
-    case SCC_LIR_VA_START:
-        return "va_start";
-    case SCC_LIR_VA_ARG:
-        return "va_arg";
-    case SCC_LIR_VA_END:
-        return "va_end";
-    case SCC_LIR_VA_COPY:
-        return "va_copy";
-    case SCC_LIR_ALLOCA:
-        return "alloca";
-
-    case SCC_LIR_MEMCPY:
-        return "memcpy";
-    case SCC_LIR_MEMSET:
-        return "memset";
-    case SCC_LIR_NOP:
-        return "nop";
-    default:
-        return "???";
-    }
+    static const char *op_names[] = {
+        [SCC_LIR_MOV] = "mov",
+        [SCC_LIR_LOAD] = "load",
+        [SCC_LIR_LOAD_ADDR] = "load.addr",
+        [SCC_LIR_STORE] = "store",
+        [SCC_LIR_ADD] = "add",
+        [SCC_LIR_SUB] = "sub",
+        [SCC_LIR_MUL] = "mul",
+        [SCC_LIR_DIV_S] = "div.s",
+        [SCC_LIR_DIV_U] = "div.u",
+        [SCC_LIR_REM_S] = "rem.s",
+        [SCC_LIR_REM_U] = "rem.u",
+        [SCC_LIR_AND] = "and",
+        [SCC_LIR_OR] = "or",
+        [SCC_LIR_XOR] = "xor",
+        [SCC_LIR_SHL] = "shl",
+        [SCC_LIR_SHR] = "shr",
+        [SCC_LIR_SAR] = "sar",
+        [SCC_LIR_NEG] = "neg",
+        [SCC_LIR_NOT] = "not",
+        [SCC_LIR_FADD] = "fadd",
+        [SCC_LIR_FSUB] = "fsub",
+        [SCC_LIR_FMUL] = "fmul",
+        [SCC_LIR_FDIV] = "fdiv",
+        [SCC_LIR_FNEG] = "fneg",
+        [SCC_LIR_FCVT] = "fcvt",
+        [SCC_LIR_CMP] = "cmp",
+        [SCC_LIR_BR] = "br",
+        [SCC_LIR_JMP] = "jmp",
+        [SCC_LIR_JMP_INDIRECT] = "jmp.indirect",
+        [SCC_LIR_CALL] = "call",
+        [SCC_LIR_CALL_INDIRECT] = "call.indirect",
+        [SCC_LIR_RET] = "ret",
+        [SCC_LIR_PARALLEL_COPY] = "parallel_copy",
+        [SCC_LIR_VA_START] = "va_start",
+        [SCC_LIR_VA_ARG] = "va_arg",
+        [SCC_LIR_VA_END] = "va_end",
+        [SCC_LIR_VA_COPY] = "va_copy",
+        [SCC_LIR_ALLOCA] = "alloca",
+        [SCC_LIR_EXTEND] = "extend",
+        [SCC_LIR_MEMCPY] = "memcpy",
+        [SCC_LIR_MEMSET] = "memset",
+        [SCC_LIR_NOP] = "nop",
+    };
+    return op_names[op];
 }
 
 static const char *cond_to_string(scc_lir_cond_t cond) {
-    switch (cond) {
-    case SCC_LIR_COND_EQ:
-        return "eq";
-    case SCC_LIR_COND_NE:
-        return "ne";
-    case SCC_LIR_COND_SLT:
-        return "slt";
-    case SCC_LIR_COND_SLE:
-        return "sle";
-    case SCC_LIR_COND_SGT:
-        return "sgt";
-    case SCC_LIR_COND_SGE:
-        return "sge";
-    case SCC_LIR_COND_ULT:
-        return "ult";
-    case SCC_LIR_COND_ULE:
-        return "ule";
-    case SCC_LIR_COND_UGT:
-        return "ugt";
-    case SCC_LIR_COND_UGE:
-        return "uge";
-    case SCC_LIR_COND_FEQ:
-        return "feq";
-    case SCC_LIR_COND_FNE:
-        return "fne";
-    case SCC_LIR_COND_FLT:
-        return "flt";
-    case SCC_LIR_COND_FLE:
-        return "fle";
-    case SCC_LIR_COND_FGT:
-        return "fgt";
-    case SCC_LIR_COND_FGE:
-        return "fge";
-    default:
-        return "???";
-    }
+    static const char *names[] = {
+        [SCC_LIR_COND_EQ] = "eq",   [SCC_LIR_COND_NE] = "ne",
+        [SCC_LIR_COND_SLT] = "slt", [SCC_LIR_COND_SLE] = "sle",
+        [SCC_LIR_COND_SGT] = "sgt", [SCC_LIR_COND_SGE] = "sge",
+        [SCC_LIR_COND_ULT] = "ult", [SCC_LIR_COND_ULE] = "ule",
+        [SCC_LIR_COND_UGT] = "ugt", [SCC_LIR_COND_UGE] = "uge",
+        [SCC_LIR_COND_FEQ] = "feq", [SCC_LIR_COND_FNE] = "fne",
+        [SCC_LIR_COND_FLT] = "flt", [SCC_LIR_COND_FLE] = "fle",
+        [SCC_LIR_COND_FGT] = "fgt", [SCC_LIR_COND_FGE] = "fge",
+    };
+    return names[cond];
 }
 
 static void dump_operand(scc_lir_dump_ctx_t *ctx, const scc_lir_val_t *op) {
@@ -150,9 +81,6 @@ static void dump_operand(scc_lir_dump_ctx_t *ctx, const scc_lir_val_t *op) {
     case SCC_LIR_INSTR_KIND_VREG:
         scc_tree_dump_append_fmt(td, "%%%u", op->data.reg);
         break;
-    // case SCC_LIR_INSTR_KIND_PREG:
-    //     scc_tree_dump_append_fmt(td, "Phy%u", op->data.reg);
-    //     break;
     case SCC_LIR_INSTR_KIND_IMM:
         // TODO hack ap
         scc_tree_dump_append_fmt(td, "%lld", op->data.imm.data.digit);
@@ -241,6 +169,26 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
                                  ins->metadata.alloca.align_bytes);
         dump_operand(ctx, &ins->to);
         break;
+    case SCC_LIR_EXTEND: {
+        const char *ext_name = "";
+        switch (ins->ext) {
+        case SCC_LIR_EXT_ZEXT:
+            ext_name = "zext";
+            break;
+        case SCC_LIR_EXT_SEXT:
+            ext_name = "sext";
+            break;
+        default:
+            ext_name = "ext";
+            break;
+        }
+        scc_tree_dump_append_fmt(td, "%s(%d<-%d) ", ext_name, ins->size * 8,
+                                 ins->metadata.extend.from_size * 8);
+        dump_operand(ctx, &ins->to);
+        scc_tree_dump_append(td, " <- ");
+        dump_operand(ctx, &ins->arg0);
+        break;
+    }
     // case SCC_LIR_STORE_ADDR:
     case SCC_LIR_STORE:
         dump_operand(ctx, &ins->arg0);

@@ -188,7 +188,6 @@ scc_hir_func_ref_t scc_hir_builder_func(scc_hir_builder_t *builder,
     // 创建新函数
     scc_hir_func_t func;
     scc_hir_func_meta_t *meta = scc_malloc(sizeof(scc_hir_func_meta_t));
-    meta->defined = 0;
     Assert(meta != nullptr);
     func.meta = meta;
     scc_hir_func_init(&func, name);
@@ -231,6 +230,37 @@ scc_hir_bblock_ref_t scc_hir_builder_bblock(scc_hir_builder_t *builder,
     return bblock_ref;
 }
 
+scc_hir_bblock_ref_t scc_hir_builder_create_bblock(scc_hir_builder_t *builder,
+                                                   const char *label) {
+    SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
+    scc_hir_bblock_t bblock = {0};
+    if (label) {
+        bblock.name = label;
+    }
+    bblock.meta = nullptr;
+    scc_vec_init(*SCC_HIR_BBLOCK_VALUES(&bblock));
+    // 直接添加到模块，获得真实 ID，但不挂载到当前函数
+    return scc_hir_module_add_bblock(scc_hir_builder_get_module(builder),
+                                     &bblock);
+}
+
+void scc_hir_builder_append_bblock(scc_hir_builder_t *builder,
+                                   scc_hir_bblock_ref_t bblock) {
+    SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
+    scc_hir_func_t *func = scc_hir_module_get_func(
+        scc_hir_builder_get_module(builder), builder->current_func);
+    if (!func) {
+        LOG_ERROR("No current function");
+        return;
+    }
+    // FIXME 检查是否已经挂载过（可选，防止重复挂载）
+    for (usize i = 0; i < func->bblocks.size; i++) {
+        if (func->bblocks.data[i] == bblock)
+            return;
+    }
+    scc_vec_push(func->bblocks, bblock);
+}
+
 scc_hir_type_ref_t scc_hir_builder_type(scc_hir_builder_t *builder,
                                         const scc_hir_type_t *type_desc) {
     SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
@@ -270,15 +300,55 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
         .type = array_type_ref,
         .data.const_array.base_type = u8_type,
     };
-    char *buff = scc_malloc(len - 1);
-    Assert(buff);
+    scc_str_t buf;
+    scc_str_init(&buf);
     // FIXME content to real string
     for (usize i = 1; i < len - 1; i++) {
-        buff[i - 1] = str[i];
+        if (str[i] != '\\') {
+            scc_str_append_ch(&buf, str[i]);
+        } else {
+            if (i + 1 < len) {
+                i += 1;
+                switch (str[i]) {
+                case 'a':
+                    scc_str_append_ch(&buf, '\a');
+                    break;
+                case 'b':
+                    scc_str_append_ch(&buf, '\b');
+                    break;
+                case 'f':
+                    scc_str_append_ch(&buf, '\f');
+                    break;
+                case 'n':
+                    scc_str_append_ch(&buf, '\n');
+                    break;
+                case 't':
+                    scc_str_append_ch(&buf, '\t');
+                    break;
+                case 'r':
+                    scc_str_append_ch(&buf, '\r');
+                    break;
+                case '\\':
+                    scc_str_append_ch(&buf, '\\');
+                    break;
+                case '"':
+                    scc_str_append_ch(&buf, '"');
+                    break;
+                default:
+                    LOG_WARN("Unknown escape sequence: \\%c", str[i]);
+                    scc_str_append_ch(&buf, str[i]);
+                    break;
+                }
+            } else {
+                scc_str_append_ch(&buf, '\\');
+                LOG_ERROR("invalid escape character");
+            }
+        }
     }
-    buff[len - 2] = '\0';
+    scc_str_append_ch(&buf, '\0');
+    usize buf_len = scc_str_len(&buf);
     scc_vec_unsafe_from_buffer(const_array_value.data.const_array.fields,
-                               (u8 *)buff, len - 1);
+                               (u8 *)scc_str_move_cstr(&buf), buf_len);
     scc_hir_value_ref_t const_array_ref =
         scc_hir_module_add_value(GET_MODULE(builder), &const_array_value);
     Assert(const_array_ref != SCC_HIR_REF_nullptr);
@@ -291,6 +361,23 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
     scc_hir_value_ref_t pointer_to_global_value = scc_hir_builder_get_elem_ptr(
         builder, global_value_ref, SCC_HIR_VALUE_TAG_NULLPTR);
     return pointer_to_global_value;
+}
+
+scc_hir_value_ref_t scc_hir_builder_conv(scc_hir_builder_t *builder,
+                                         scc_hir_value_ref_t operand,
+                                         scc_hir_type_ref_t target_type,
+                                         int conv_kind) {
+    Assert(builder != nullptr);
+    scc_hir_value_t value;
+    scc_hir_value_init(&value, nullptr, SCC_HIR_VALUE_TAG_CONV);
+    value.type = target_type;
+    value.data.conv.operand = operand;
+    value.data.conv.target_type = target_type;
+    value.data.conv.conv_type = conv_kind;
+    scc_hir_value_ref_t ref =
+        scc_hir_module_add_value(&builder->cprog->module, &value);
+    scc_hir_builder_add_instr(builder, ref);
+    return ref;
 }
 
 void scc_hir_builder_begin_func(scc_hir_builder_t *builder,

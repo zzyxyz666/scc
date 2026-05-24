@@ -144,6 +144,17 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
                                                  const char *str, usize len);
 
 /**
+ * @brief 创建类型转换指令（SEXT/ZEXT/TRUNC）
+ * @param operand     被转换的值
+ * @param target_type 目标类型
+ * @param conv_kind   转换种类（SCC_HIR_CONV_SEXT/ZEXT/TRUNC）
+ */
+scc_hir_value_ref_t scc_hir_builder_conv(scc_hir_builder_t *builder,
+                                         scc_hir_value_ref_t operand,
+                                         scc_hir_type_ref_t target_type,
+                                         int conv_kind);
+
+/**
  * @brief 开始构建函数
  * @param func_ref 函数引用
  * @param param_names 参数名列表（可为nullptr）
@@ -170,6 +181,21 @@ scc_hir_func_ref_t scc_hir_builder_current_func(scc_hir_builder_t *builder);
  */
 scc_hir_bblock_ref_t scc_hir_builder_bblock(scc_hir_builder_t *builder,
                                             const char *label);
+
+/**
+ * @brief 创建一个新的基本块（仅分配对象，不添加到当前函数的基本块列表）
+ * @param label 基本块标签（可为 nullptr）
+ * @return 基本块引用（真实 ID）
+ */
+scc_hir_bblock_ref_t scc_hir_builder_create_bblock(scc_hir_builder_t *builder,
+                                                   const char *label);
+
+/**
+ * @brief 将指定基本块追加到当前函数的基本块列表末尾
+ * @param bblock 基本块引用
+ */
+void scc_hir_builder_append_bblock(scc_hir_builder_t *builder,
+                                   scc_hir_bblock_ref_t bblock);
 
 /**
  * @brief 开始构建新的基本块

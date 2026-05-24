@@ -120,11 +120,11 @@ static inline int scc_x86_patch_imm0_ex(scc_mcode_t *mcode, usize offset,
 
 static inline void scc_x86_patch(scc_mcode_t *mcode,
                                  scc_x86_patch_type_t patch_type, u64 offset,
-                                 i64 value) {
+                                 u64 value) {
     switch (patch_type) {
     case SCC_X86_PATCH_PC32:
-        scc_x86_patch_brdisp(mcode, offset - 4,
-                             scc_x86_op_relbr(value - offset));
+        i32 rel = value - offset;
+        scc_x86_patch_brdisp(mcode, offset - 4, scc_x86_op_relbr(rel));
         break;
     default:
         TODO();

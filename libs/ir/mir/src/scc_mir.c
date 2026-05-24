@@ -39,8 +39,11 @@ int scc_mir_vreg_map2slot(scc_mir_func_t *func, int vreg, int size, int align) {
         return 0;
     }
     int new_slot = scc_vec_size(meta->stack_slots);
-    scc_mir_stack_slot_t s = {
-        .slot_id = new_slot, .size = size, .alignment = align, .offset = 0};
+    scc_mir_stack_slot_t s = {.slot_id = new_slot,
+                              .size = size,
+                              .alignment = align,
+                              .offset = 0,
+                              .arg_idx = 0};
     scc_vec_push(meta->stack_slots, s);
     scc_hashtable_set(&meta->vreg2physic, (void *)(usize)vreg,
                       (void *)(usize)new_slot);

@@ -24,9 +24,9 @@ static void load_from_def(pe_idata_lib_ctx_t *ctx, const char *file_path,
     const char *fname = scc_str_as_cstr(&fpath);
     scc_file_t fp = scc_fopen(fname, SCC_FILE_READ);
     if (fp == nullptr) {
-        LOG_ERROR("load_from_def file read error: %s", fname);
         return;
     }
+    LOG_TRACE("load_from_def file read sucessful: %s", fname);
 
     usize fsize = scc_fsize(fp);
     char *buffer = scc_malloc(fsize);
@@ -152,7 +152,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
     }
 
     pe_idata_lib_ctx_t idata_lib_ctx;
-    pe_idata_lib_init(&idata_lib_ctx, __FILE__ "/../../.dll_def");
+    pe_idata_lib_init(&idata_lib_ctx, "./.scc_dll");
     scc_vec_foreach(symtab, i) {
         sccf_sym_t *sym = &scc_vec_at(symtab, i);
         if (sym->sccf_sym_type == SCCF_SYM_TYPE_EXTERN) {

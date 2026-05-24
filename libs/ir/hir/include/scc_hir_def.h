@@ -176,6 +176,13 @@ typedef struct {
     } func;
 } scc_hir_builtin_t;
 
+typedef enum {
+    SCC_HIR_CONV_NONE,
+    SCC_HIR_CONV_SEXT,
+    SCC_HIR_CONV_ZEXT,
+    SCC_HIR_CONV_TRUNC,
+} scc_hir_conv_type_t;
+
 struct scc_hir_value {
     scc_hir_type_ref_t type;
     const char *name;
@@ -199,9 +206,9 @@ struct scc_hir_value {
             scc_hir_value_ref_t value;
         } global_alloc;
         struct {
-            scc_hir_value_ref_t operand;
+            scc_hir_value_ref_t operand;    // 原始类型
             scc_hir_type_ref_t target_type; // 目标类型
-            enum { CONV_SEXT, CONV_ZEXT, CONV_TRUNC } conv_type;
+            scc_hir_conv_type_t conv_type;
         } conv;
         struct {
             scc_hir_value_ref_t target;
@@ -250,6 +257,7 @@ typedef struct scc_hir_func_meta {
     scc_hir_type_ref_t type;
     scc_hir_value_ref_vec_t params;
     int defined;
+    cbool is_variadic;
 } scc_hir_func_meta_t;
 
 #define SCC_HIR_BBLOCK_VALUES(bblock)                                          \

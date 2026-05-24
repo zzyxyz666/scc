@@ -62,8 +62,8 @@ static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
         scc_hashtable_usize_init(&bblock_offset);
         scc_reloc_vec_t relocs;
         scc_vec_init(relocs);
-        scc_vec_foreach(func->bblocks, i) {
-            scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
+        scc_vec_foreach(func->bblocks, j) {
+            scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, j);
             const scc_cfg_bblock_t *bb =
                 scc_cfg_module_unsafe_get_bblock(&mir_module->cfg_module, id);
 
@@ -72,20 +72,21 @@ static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
                               (void *)scc_mcode_size(mcode));
 
             scc_mir_instr_vec_t *instrs = SCC_MIR_BBLOCK_VALUES_PTR(bb);
-            scc_vec_foreach(*instrs, i) {
+            scc_vec_foreach(*instrs, k) {
                 const scc_mir_instr_t *ins =
-                    scc_vec_sized_at_ptr(*instrs, mir_module->instr_size, i);
+                    scc_vec_sized_at_ptr(*instrs, mir_module->instr_size, k);
                 // FIXME reloc symbol needed
                 scc_ir2mcode_emit_instr(mcode, &relocs, ins);
             }
         }
 
-        scc_vec_foreach(relocs, i) {
-            scc_reloc_t *reloc = &scc_vec_at(relocs, i);
+        scc_vec_foreach(relocs, j) {
+            scc_reloc_t *reloc = &scc_vec_at(relocs, j);
             if (reloc->target_kind == SCC_RELOC_TARGET_BBLOCK) {
                 reloc->target_kind = SCC_RELOC_TARGET_NONE;
                 usize addr = (usize)scc_hashtable_get(
                     &bblock_offset, (void *)(usize)reloc->bblock_id);
+                Assert(addr != 0);
                 scc_ir2mcode_patch(mcode, reloc, addr);
             } else if (reloc->target_kind == SCC_RELOC_TARGET_SYMBOL) {
                 usize sym_idx =

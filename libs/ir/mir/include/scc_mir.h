@@ -29,6 +29,7 @@ typedef struct scc_mir_stack_slot {
     int size;      // 通常是 8 字节 (指针大小)
     int alignment; // 对齐要求
     int offset;    // 相对于 RSP 的偏移 (最终确定)
+    int arg_idx;   // == 0 means local slot, > 0 means argument slot
 } scc_mir_stack_slot_t;
 typedef SCC_VEC(scc_mir_stack_slot_t) scc_mir_stack_slot_vec_t;
 

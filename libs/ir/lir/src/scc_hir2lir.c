@@ -428,21 +428,37 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
         scc_lir_builder_add_instr(ctx, &instr);
     } break;
     case SCC_HIR_VALUE_TAG_CONV: {
-        // 类型转换：使用 MOV 指令配合扩展/截断
+        // 类型转换：使用 LIR_EXTEND 指令实现符号/零扩展
         scc_lir_val_t src =
             ir_value_to_lir_operand(ctx, value->data.conv.operand);
         scc_lir_ext_t conv_ext = SCC_LIR_EXT_NONE;
-        if (value->data.conv.conv_type == CONV_SEXT)
+        if (value->data.conv.conv_type == SCC_HIR_CONV_SEXT)
             conv_ext = SCC_LIR_EXT_SEXT;
-        else if (value->data.conv.conv_type == CONV_ZEXT)
+        else if (value->data.conv.conv_type == SCC_HIR_CONV_ZEXT)
             conv_ext = SCC_LIR_EXT_ZEXT;
-        // TRUNC 用 NONE 即可（MOV 截断）
-        scc_lir_instr_t instr = {.op = SCC_LIR_MOV,
-                                 .size = size,
-                                 .ext = conv_ext,
-                                 .to = SCC_LIR_VREG(dst_vreg),
-                                 .arg0 = src};
-        scc_lir_builder_add_instr(ctx, &instr);
+        // TRUNC 用 SCC_LIR_MOV 截断
+        if (value->data.conv.conv_type == SCC_HIR_CONV_TRUNC) {
+            scc_lir_instr_t instr = {.op = SCC_LIR_MOV,
+                                     .size = size,
+                                     .to = SCC_LIR_VREG(dst_vreg),
+                                     .arg0 = src};
+            scc_lir_builder_add_instr(ctx, &instr);
+        } else {
+            // 计算源类型宽度
+            scc_hir_type_t *src_type = scc_hir_module_get_type(
+                ctx->hir_module,
+                scc_hir_module_get_value(ctx->hir_module,
+                                         value->data.conv.operand)
+                    ->type);
+            int from_size = scc_hir_module_type_size(ctx->hir_module, src_type);
+            scc_lir_instr_t instr = {.op = SCC_LIR_EXTEND,
+                                     .size = size,
+                                     .ext = conv_ext,
+                                     .to = SCC_LIR_VREG(dst_vreg),
+                                     .arg0 = src,
+                                     .metadata.extend.from_size = from_size};
+            scc_lir_builder_add_instr(ctx, &instr);
+        }
     } break;
     case SCC_HIR_VALUE_TAG_BUILTIN: {
         scc_hir_builtin_t *b = &value->data.builtin;
@@ -542,7 +558,7 @@ static void translate_func(ir2lir_ctx_t *ctx, scc_hir_func_t *ir_func) {
         .attr = SCC_LIR_ATTR_NONE,
         .frame_size = 0,
         .vregs_count = 0,
-        .is_va_arg = false,
+        .is_va_arg = func_meta->is_variadic,
     };
     scc_vec_push(ctx->lir_module->func_metas, lir_func_meta);
     ctx->current_func = ir_func;

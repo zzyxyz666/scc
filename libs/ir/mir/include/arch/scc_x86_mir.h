@@ -101,40 +101,6 @@ scc_mir_x86_instr_3(scc_mir_x86_instr_t *out, scc_x86_iform_t opcode,
     out->x86_instr.src_loc = pos;
 }
 
-static inline scc_x86_iform_t
-scc_mir_x86_mov_reg_mem(scc_x86_operand_value_t op0,
-                        scc_x86_operand_value_t op1) {
-    Assert(op0.size == op1.size);
-    Assert(op0.kind == SCC_X86_OPR_REG && op1.kind == SCC_X86_OPR_MEM);
-    return op0.size == 1 ? SCC_X86_IFORM_MOV_GPR8_MEMB
-                         : SCC_X86_IFORM_MOV_GPRV_MEMV;
-}
-static inline scc_x86_iform_t
-scc_mir_x86_mov_mem_reg(scc_x86_operand_value_t op0,
-                        scc_x86_operand_value_t op1) {
-    Assert(op0.size == op1.size);
-    Assert(op0.kind == SCC_X86_OPR_MEM && op1.kind == SCC_X86_OPR_REG);
-    return op0.size == 1 ? SCC_X86_IFORM_MOV_MEMB_GPR8
-                         : SCC_X86_IFORM_MOV_MEMV_GPRV;
-}
-static inline scc_x86_iform_t
-scc_mir_x86_mov_reg_reg(scc_x86_operand_value_t op0,
-                        scc_x86_operand_value_t op1) {
-    Assert(op0.size == op1.size);
-    Assert(op0.kind == SCC_X86_OPR_REG && op1.kind == SCC_X86_OPR_REG);
-    return op0.size == 1 ? SCC_X86_IFORM_MOV_GPR8_GPR8_8A
-                         : SCC_X86_IFORM_MOV_GPRV_GPRV_8B;
-}
-
-static inline scc_x86_iform_t
-scc_mir_x86_mov_reg_imm(scc_x86_operand_value_t op0,
-                        scc_x86_operand_value_t op1) {
-    Assert(op0.size == op1.size);
-    Assert(op0.kind == SCC_X86_OPR_REG && op1.kind == SCC_X86_OPR_IMM);
-    return op0.size == 1 ? SCC_X86_IFORM_MOV_GPR8_IMMB_B0
-                         : SCC_X86_IFORM_MOV_GPRV_IMMV;
-}
-
 void scc_x86_emit_move_to_vec(scc_mir_x86_instr_vec_t *vec,
                               scc_x86_operand_value_t dst,
                               scc_x86_operand_value_t src);

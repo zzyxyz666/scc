@@ -47,9 +47,14 @@ void scc_x86_instr_dump(scc_tree_dump_t *td, const scc_mir_func_t *func,
                 if (slot == nullptr) {
                     scc_tree_dump_append_fmt(td, "[slot:%d<null>]", slot_id);
                 } else {
-                    scc_tree_dump_append_fmt(td, "[slot:%d(of=%d,sz=%d,al=%d)]",
-                                             slot_id, slot->offset, slot->size,
-                                             slot->alignment);
+                    if (slot->arg_idx > 0) {
+                        scc_tree_dump_append_fmt(td, "[slot:arg%d]",
+                                                 slot->arg_idx);
+                    } else {
+                        scc_tree_dump_append_fmt(
+                            td, "[slot:%d(of=%d,sz=%d,al=%d)]", slot_id,
+                            slot->offset, slot->size, slot->alignment);
+                    }
                 }
             } else {
                 scc_tree_dump_append(td, "(");
@@ -135,29 +140,6 @@ scc_x86_operand_value_t scc_x86_lir_val_to_mir_op(scc_x86_64_isel_t *isel,
         break;
     }
     return op;
-}
-
-static scc_x86_operand_value_t build_mem_op(scc_x86_64_isel_t *isel,
-                                            scc_x86_operand_value_t base,
-                                            scc_x86_operand_value_t index,
-                                            int scale, i64 offset) {
-    (void)isel;
-    scc_x86_operand_value_t mem_op;
-    mem_op.kind = SCC_X86_OPR_MEM;
-    // base 必须为寄存器
-    Assert(base.kind == SCC_X86_OPR_REG);
-    mem_op.mem.base = base.reg;
-    // index 可选
-    if (index.kind == SCC_X86_OPR_REG) {
-        mem_op.mem.index = index.reg;
-        mem_op.mem.scale = scale;
-    } else {
-        mem_op.mem.index = SCC_X86_REG_INVALID;
-        mem_op.mem.scale = 1;
-    }
-    mem_op.mem.disp.displacement = offset;
-    mem_op.mem.disp.displacement_bits = 0;
-    return mem_op;
 }
 
 // 虚拟临时寄存器分配（简单递增）
@@ -247,20 +229,21 @@ void scc_x86_emit_move(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst_reg,
 
 void scc_x86_emit_load(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
                        scc_x86_operand_value_t src) {
+    scc_x86_operand_value_t tmp_reg = dst;
     if (dst.kind != SCC_X86_OPR_REG) {
-        scc_x86_operand_value_t tmp_reg = new_vreg_temp(isel, dst.size);
-        scc_x86_emit_move(isel, tmp_reg, dst);
-        dst = tmp_reg;
+        tmp_reg = new_vreg_temp(isel, src.size);
     }
-
-    scc_x86_emit_load_to_vec(&isel->instrs, dst, src);
+    scc_x86_emit_load_to_vec(&isel->instrs, tmp_reg, src);
+    if (dst.kind != SCC_X86_OPR_REG) {
+        scc_x86_emit_move(isel, dst, tmp_reg);
+    }
 }
 
 void scc_x86_emit_store(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
                         scc_x86_operand_value_t src) {
-    if (src.kind != SCC_X86_OPR_REG) {
+    if (src.kind == SCC_X86_OPR_MEM) {
         scc_x86_operand_value_t tmp_reg = new_vreg_temp(isel, src.size);
-        scc_x86_emit_move(isel, tmp_reg, src);
+        scc_x86_emit_load(isel, tmp_reg, src);
         src = tmp_reg;
     }
     scc_x86_emit_store_to_vec(&isel->instrs, dst, src);
@@ -279,52 +262,55 @@ static void emit_load_addr(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
 
     // ---- 处理 base ----
     scc_x86_operand_value_t base_reg = base;
-    if (base.kind != SCC_X86_OPR_REG) {
-        base_reg = new_vreg_temp(isel, size);
+    switch (base.kind) {
+    case SCC_X86_OPR_REG: {
+        base_reg = base;
+    } break;
+    case SCC_X86_OPR_RELOC: {
+        Assert(base.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL);
+        base_reg = new_vreg_temp(isel, 8);
         scc_x86_emit_move(isel, base_reg, base);
+    } break;
+    case SCC_X86_OPR_MEM: {
+        base_reg = new_vreg_temp(isel, 8);
+        scc_x86_emit_move(isel, base_reg, base);
+    } break;
+    default: {
+        Panic("Unsupported base kind %d in load_addr", base.kind);
+    }
     }
 
-    // ---- 处理 index * scale ----
-    scc_x86_operand_value_t scaled_index = index;
-    Assert(index.kind != SCC_X86_OPR_NONE);
-    // 确保 index 在寄存器中
-    if (index.kind != SCC_X86_OPR_REG) {
-        scc_x86_operand_value_t index_tmp = new_vreg_temp(isel, index.size);
-        scc_x86_emit_move(isel, index_tmp, index);
-        index = index_tmp;
+    scc_x86_operand_value_t index_reg = index;
+    switch (index.kind) {
+    case SCC_X86_OPR_REG: {
+        index_reg = index;
+    } break;
+    case SCC_X86_OPR_RELOC: {
+        Assert(index.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL);
+        index_reg = new_vreg_temp(isel, 8);
+        scc_x86_emit_move(isel, index_reg, index);
+    } break;
+    case SCC_X86_OPR_MEM: {
+        index_reg = new_vreg_temp(isel, 8);
+        scc_x86_emit_move(isel, index_reg, index);
+    } break;
+    case SCC_X86_OPR_IMM: {
+        index_reg = new_vreg_temp(isel, index.size);
+        scc_x86_emit_move(isel, index_reg, index);
+    } break;
+    default: {
+        Panic("Unsupported index kind %d in load_addr", base.kind);
+    }
     }
 
-    // ---- 计算 base + scaled_index ----
-    scc_x86_operand_value_t sum = base_reg;
-    if (base_reg.kind == SCC_X86_OPR_REG &&
-        scaled_index.kind == SCC_X86_OPR_REG) {
-        if (dst.reg != base_reg.reg) {
-            scc_x86_emit_move(isel, dst, base_reg);
-            sum = dst;
-        }
-        add_instr_2(isel, SCC_X86_IFORM_ADD_GPRV_GPRV_03, sum, scaled_index);
-    } else if (base_reg.kind == SCC_X86_OPR_REG) {
-        if (dst.reg != base_reg.reg)
-            scc_x86_emit_move(isel, dst, base_reg);
-        sum = dst;
-    } else if (scaled_index.kind == SCC_X86_OPR_REG) {
-        scc_x86_emit_move(isel, dst, scaled_index);
-        sum = dst;
-    } else {
-        // base 和 index 都无效 => 结果为 0
-        scc_x86_emit_move(isel, dst, scc_x86_op_imm(0, size));
-        return;
-    }
-
-    // ---- 加上 offset ----
-    if (offset != 0) {
-        scc_x86_operand_value_t mem_op = build_mem_op(
-            isel, sum, (scc_x86_operand_value_t){.kind = SCC_X86_OPR_NONE}, 1,
-            offset);
-        scc_x86_emit_move(isel, dst, mem_op);
-    } else if (sum.reg != dst.reg) {
-        scc_x86_emit_move(isel, dst, sum);
-    }
+    scc_x86_operand_value_t mem_op =
+        scc_x86_op_mem((scc_x86_mem_t){.base = base_reg.reg,
+                                       .index = index_reg.reg,
+                                       .scale = scale,
+                                       .disp.displacement = offset,
+                                       .disp.displacement_bits = 8},
+                       size);
+    scc_x86_emit_move(isel, dst, mem_op);
 }
 
 static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
@@ -455,8 +441,9 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
     case SCC_LIR_CMP: {
         Assert(src0.size == src1.size);
         if (scc_x86_op_is_vreg(&src0) && src1.kind == SCC_X86_OPR_IMM)
+            // SCC_X86_IFORM_CMP_GPR8_IMMB_82R7 历史遗留指令在amd64中已不再使用
             add_instr_2(isel,
-                        src0.size == 1 ? SCC_X86_IFORM_CMP_GPR8_IMMB_82R7
+                        src0.size == 1 ? SCC_X86_IFORM_CMP_GPR8_IMMB_80R7
                                        : SCC_X86_IFORM_CMP_GPRV_IMMZ,
                         src0, src1);
         else if (scc_x86_op_is_vreg(&src0) && scc_x86_op_is_vreg(&src1))
@@ -519,6 +506,44 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
         break;
     }
 
+    /* ---- 类型扩展 ---- */
+    case SCC_LIR_EXTEND: {
+        int from_size = instr->metadata.extend.from_size;
+        scc_x86_operand_value_t ext_src =
+            scc_x86_lir_val_to_mir_op(isel, &instr->arg0, from_size);
+
+        if (instr->ext == SCC_LIR_EXT_ZEXT) {
+            if (from_size == 4) {
+                // 32→64: x86-64 写32位寄存器自动零扩展到64位
+                scc_x86_emit_move(isel, dst, ext_src);
+            } else {
+                scc_x86_iform_t iform = (from_size == 1)
+                                            ? SCC_X86_IFORM_MOVZX_GPRV_GPR8
+                                            : SCC_X86_IFORM_MOVZX_GPRV_GPR16;
+                add_instr_2(isel, iform, dst, ext_src);
+            }
+        } else if (instr->ext == SCC_LIR_EXT_SEXT) {
+            scc_x86_iform_t iform;
+            switch (from_size) {
+            case 1:
+                iform = SCC_X86_IFORM_MOVSX_GPRV_GPR8;
+                break;
+            case 2:
+                iform = SCC_X86_IFORM_MOVSX_GPRV_GPR16;
+                break;
+            case 4:
+                iform = SCC_X86_IFORM_MOVSXD_GPRV_GPRZ;
+                break;
+            default:
+                UNREACHABLE();
+            }
+            add_instr_2(isel, iform, dst, ext_src);
+        } else {
+            UNREACHABLE();
+        }
+        break;
+    }
+
     /* ---- 其他（占位） ---- */
     case SCC_LIR_NOP:
         add_instr_0(isel, SCC_X86_IFORM_NOP_90);
@@ -575,11 +600,10 @@ static void sel_func(const scc_lir_module_t *lir_module,
             scc_cfg_module_unsafe_get_bblock(&lir_module->cfg_module, id);
         scc_lir_instr_vec_t *instrs = SCC_LIR_BBLOCK_VALUES(bb);
         scc_vec_foreach(*instrs, i) {
-            const scc_lir_instr_t *ins = &scc_vec_at(*instrs, i);
+            scc_lir_instr_t *ins = &scc_vec_at(*instrs, i);
             // HACK BR size
-            if (ins->op == SCC_LIR_CMP && i + 1 < scc_vec_size(*instrs) &&
-                scc_vec_at(*instrs, i + 1).op == SCC_LIR_BR) {
-                scc_vec_at(*instrs, i + 1).size = ins->size;
+            if (ins->op == SCC_LIR_BR) {
+                ins->size = scc_vec_at(*instrs, i - 1).size;
             }
             sel_mir(isel, ins);
         }

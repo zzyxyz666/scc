@@ -218,9 +218,13 @@ static int scale_to_enc(uint8_t scale) {
 
 /* 修正：位移大小只由数值范围决定，与基址寄存器无关 */
 static int disp_size(int32_t disp, scc_x86_reg_t base) {
-    (void)base;
-    if (disp == 0)
+    if (disp == 0) {
+        /* RBP/R13 with disp=0: must use mod=01 + disp8=0,
+           because mod=00 + r/m=101 means RIP-relative */
+        if (base == SCC_X86_REG_RBP || base == SCC_X86_REG_R13)
+            return 8;
         return 0;
+    }
     if (disp >= -128 && disp <= 127)
         return 8;
     return 32;
@@ -496,9 +500,11 @@ int scc_x86_encode_inst(scc_mcode_t *mcode, scc_x86_iform_t iform,
         } else if (ops[i].kind == SCC_X86_OPR_MEM) {
             base_reg = ops[i].mem.base;
             idx_reg = ops[i].mem.index;
-        } else if (ops[i].kind == SCC_X86_OPR_IMM ||
-                   ops[i].kind == SCC_X86_OPR_RELBR) {
+        } else if (ops[i].kind == SCC_X86_OPR_IMM) {
             imm_val = ops[i].imm0;
+            imm_idx = i;
+        } else if (ops[i].kind == SCC_X86_OPR_RELBR) {
+            imm_val = ops[i].brdisp; // i32 → i64 自动符号扩展
             imm_idx = i;
         }
     }

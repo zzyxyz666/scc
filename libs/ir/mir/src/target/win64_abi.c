@@ -7,11 +7,13 @@
 
 static const int WIN64_STACK_ALIGN = 16;
 
-static void frame_alloc_impl(scc_frame_layout_t *ctx,
-                             scc_mir_module_t *mir_module,
-                             scc_mir_func_t *mir_func) {
-    ctx->offset = 8;
+static void frame_layout_impl(scc_frame_layout_t *ctx,
+                              scc_mir_module_t *mir_module,
+                              scc_mir_func_t *mir_func) {
+    ctx->offset += 8; // call return address frame
     scc_mir_func_meta_t *func_meta = SCC_MIR_FUNC_META(mir_func);
+
+    // Pass 1: 处理局部变量槽 (arg_idx == 0)，从 RSP 向上分配偏移
     scc_vec_foreach(mir_func->bblocks, i) {
         scc_cfg_bblock_id_t id = scc_vec_at(mir_func->bblocks, i);
         scc_cfg_bblock_t *bb =
@@ -25,16 +27,17 @@ static void frame_alloc_impl(scc_frame_layout_t *ctx,
                     int slot_id = scc_x86_op_slot_id(op);
                     scc_mir_stack_slot_t *slot =
                         scc_mir_unsafe_slot(mir_func, slot_id);
+                    if (slot->arg_idx > 0)
+                        continue; // 传入参数槽，Pass 2 处理
                     if (slot->offset == 0) {
-                        ctx->offset += slot->size;
                         slot->offset = ctx->offset;
+                        ctx->offset += slot->size;
                     }
-
                     *op = scc_x86_op_mem(
                         (scc_x86_mem_t){
                             .seg = SCC_X86_REG_INVALID,
                             .base = SCC_X86_REG_RSP,
-                            .disp = {.displacement = -slot->offset},
+                            .disp = {.displacement = slot->offset},
                             .index = SCC_X86_REG_INVALID,
                             .scale = 1,
                         },
@@ -44,14 +47,50 @@ static void frame_alloc_impl(scc_frame_layout_t *ctx,
         }
     }
 
-    int total_size = ctx->offset + 32; // shadow space
+    int total_size = ctx->offset;
     ctx->offset =
         (total_size + WIN64_STACK_ALIGN - 1) & ~(WIN64_STACK_ALIGN - 1);
     func_meta->frame_size = ctx->offset;
+
+    // Pass 2: 处理传入参数槽 (arg_idx > 0)
+    // 在 Win64 布局中，栈上参数位于 return address + 8 + arg_idx * 8
+    // 即 RSP + frame_size + 8 + arg_idx * 8
+    scc_vec_foreach(mir_func->bblocks, i) {
+        scc_cfg_bblock_id_t id = scc_vec_at(mir_func->bblocks, i);
+        scc_cfg_bblock_t *bb =
+            scc_cfg_module_unsafe_get_bblock(&mir_module->cfg_module, id);
+        scc_mir_x86_instr_vec_t *instrs = SCC_MIR_X86_BBLOCK_INSTRS(bb);
+        scc_vec_foreach(*instrs, j) {
+            scc_mir_x86_instr_t *ins = &scc_vec_at(*instrs, j);
+            for (int k = 0; k < ins->x86_instr.num_operands; k++) {
+                scc_x86_operand_value_t *op = &ins->x86_instr.operands[k];
+                if (scc_x86_op_is_slot(op)) {
+                    int slot_id = scc_x86_op_slot_id(op);
+                    scc_mir_stack_slot_t *slot =
+                        scc_mir_unsafe_slot(mir_func, slot_id);
+                    if (slot->arg_idx == 0)
+                        continue; // 局部变量槽，Pass 1 已处理
+                    if (slot->offset == 0) {
+                        slot->offset =
+                            func_meta->frame_size + 8 + slot->arg_idx * 8;
+                    }
+                    *op = scc_x86_op_mem(
+                        (scc_x86_mem_t){
+                            .seg = SCC_X86_REG_INVALID,
+                            .base = SCC_X86_REG_RSP,
+                            .disp = {.displacement = slot->offset},
+                            .index = SCC_X86_REG_INVALID,
+                            .scale = 1,
+                        },
+                        op->size);
+                }
+            }
+        }
+    }
 }
 
-void scc_win_pc_x64_frame_alloc_init(scc_frame_layout_t *ctx) {
-    ctx->impl_fn = frame_alloc_impl;
+void scc_win_pc_x64_frame_layout_init(scc_frame_layout_t *ctx) {
+    ctx->impl_fn = frame_layout_impl;
 }
 
 /*
@@ -136,6 +175,15 @@ static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
     scc_x86_64_isel_t *isel = userdata;
 
     u8 size = 8;
+    scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(isel->func);
+    int call_stack_size = instr->metadata.call.arg_count * 8;
+    if (meta->frame_size < call_stack_size) {
+        meta->frame_size = call_stack_size;
+    }
+    if (meta->frame_size < 32) {
+        meta->frame_size = 32; // Windows X64 shadow space
+    }
+
     for (int i = instr->metadata.call.arg_count - 1; i >= 0; i -= 1) {
         scc_lir_val_t *args = &instr->metadata.call.args[i];
         switch (i) {
@@ -156,10 +204,15 @@ static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
                               scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         default:
-            scc_x86_operand_value_t op =
-                scc_x86_lir_val_to_mir_op(isel, args, size);
-            TODO();
-            add_instr_1(isel, SCC_X86_ICLASS_PUSH, op);
+            scc_x86_emit_move(
+                isel,
+                scc_x86_op_mem((scc_x86_mem_t){.base = SCC_X86_REG_RSP,
+                                               .index = SCC_X86_REG_INVALID,
+                                               .scale = 1,
+                                               .disp.displacement = i * 8,
+                                               .disp.displacement_bits = 8},
+                               size),
+                scc_x86_lir_val_to_mir_op(isel, args, size));
             break;
         }
     }
@@ -176,12 +229,32 @@ static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
         Panic("unhandled opcode");
     }
 
+    int ret_size = instr->size;
     scc_x86_operand_value_t ret_reg =
-        scc_x86_lir_val_to_mir_op(isel, &instr->to, size);
-    if (ret_reg.kind != SCC_X86_OPR_NONE) {
+        scc_x86_lir_val_to_mir_op(isel, &instr->to, ret_size);
+    if (ret_reg.kind != SCC_X86_OPR_NONE && ret_size != 0) {
         scc_x86_emit_move(isel, ret_reg,
-                          scc_x86_op_preg(SCC_X86_REG_RAX, size));
+                          scc_x86_op_preg(SCC_X86_REG_RAX, ret_size));
     }
+}
+
+// 查找或创建传入参数的栈槽 (arg_idx > 0 表示栈上传入参数)
+static int get_or_create_arg_slot(scc_mir_func_t *func, int arg_idx, int size) {
+    scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(func);
+    scc_vec_foreach(meta->stack_slots, i) {
+        scc_mir_stack_slot_t *s = &scc_vec_at(meta->stack_slots, i);
+        if (s->arg_idx == arg_idx)
+            return s->slot_id;
+    }
+    int slot_id = (int)scc_vec_size(meta->stack_slots);
+    scc_vec_push(meta->stack_slots, ((scc_mir_stack_slot_t){
+                                        .slot_id = slot_id,
+                                        .size = size,
+                                        .alignment = 8,
+                                        .offset = 0,
+                                        .arg_idx = arg_idx,
+                                    }));
+    return slot_id;
 }
 
 static void lower_param(void *userdata, const scc_lir_val_t *val,
@@ -202,9 +275,12 @@ static void lower_param(void *userdata, const scc_lir_val_t *val,
     case 3:
         *out = scc_x86_op_preg(SCC_X86_REG_R9, size);
         break;
-    default:
-        *out = scc_x86_op_slot(-val->data.arg, size);
+    default: {
+        scc_x86_64_isel_t *isel = userdata;
+        int slot_id = get_or_create_arg_slot(isel->func, val->data.arg, size);
+        *out = scc_x86_op_slot(slot_id, size);
         break;
+    }
     }
 }
 

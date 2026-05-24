@@ -23,3 +23,4 @@
 "./return_val_cases/19_goto.c"            = 219
 [stdout_val_cases]
 "./stdout_val_cases/01_include.c" = "Hello World!\n"
+"./stdout_val_cases/02_printf.c"  = "Hello printf: 123\n"

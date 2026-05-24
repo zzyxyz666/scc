@@ -14,7 +14,9 @@ void scc_frame_layout(scc_frame_layout_t *ctx, scc_mir_module_t *module) {
     scc_vec_foreach(module->cfg_module.funcs, i) {
         if (i == 0)
             continue;
-        ctx->impl_fn(ctx, module, &scc_vec_at(module->cfg_module.funcs, i));
+        scc_mir_func_t *func = &scc_vec_at(module->cfg_module.funcs, i);
+        ctx->offset = SCC_MIR_FUNC_META(func)->frame_size;
+        ctx->impl_fn(ctx, module, func);
     }
 }
 
@@ -69,7 +71,7 @@ void scc_mir_pass(scc_mir_module_t *mir_module, scc_mir_pass_stage_t stage) {
     // scc_x86_peephole_optimize(mir_module);
 
     scc_frame_layout_t frame_layout_ctx = {0};
-    scc_win_pc_x64_frame_alloc_init(&frame_layout_ctx);
+    scc_win_pc_x64_frame_layout_init(&frame_layout_ctx);
     scc_frame_layout(&frame_layout_ctx, mir_module);
     if (stage == SCC_MIR_STAGE_FRAME_LAYOUT) {
         return;

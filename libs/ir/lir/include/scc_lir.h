@@ -135,6 +135,9 @@ typedef enum {
     /* 栈管理 */
     SCC_LIR_ALLOCA,
 
+    /* 类型扩展 */
+    SCC_LIR_EXTEND,
+
     SCC_LIR_NOP
 } scc_lir_op_t;
 
@@ -207,6 +210,10 @@ typedef struct scc_lir_ins {
             int size_bytes;
             int align_bytes;
         } alloca;
+
+        struct scc_lir_extend {
+            int from_size; // 源类型宽度（字节）
+        } extend;
 
         struct {
             scc_lir_val_t ap;

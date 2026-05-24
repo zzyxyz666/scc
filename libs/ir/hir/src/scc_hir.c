@@ -56,6 +56,8 @@ void scc_hir_func_init(scc_hir_func_t *in, const char *name) {
     in->name = name;
     scc_hir_func_meta_t *meta = SCC_HIR_FUNC_META(in);
     meta->type = SCC_HIR_REF_nullptr;
+    meta->is_variadic = false;
+    meta->defined = false;
     scc_vec_init(in->bblocks);
     scc_vec_init(meta->params);
 }
@@ -109,6 +111,11 @@ void scc_hir_value_init(scc_hir_value_t *in, const char *name,
         break;
     case SCC_HIR_VALUE_TAG_RET:
         in->data.ret.ret_val = 0;
+        break;
+    case SCC_HIR_VALUE_TAG_CONV:
+        in->data.conv.conv_type = SCC_HIR_CONV_NONE;
+        in->data.conv.operand = 0;
+        in->data.conv.target_type = 0;
         break;
     default:
         UNREACHABLE();
