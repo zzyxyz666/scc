@@ -330,9 +330,9 @@ sstream_drop:
                                        config.entry_point_symbol);
     const sccf_t *sccf = sccf_builder_to_sccf(&sccf_builder);
     if (config.emit_stage == SCC_EMIT_STAGE_SCCF) {
-        sccf_buffer_t buffer;
-        scc_vec_init(buffer);
-        sccf_builder_to_buffer(&sccf_builder, &buffer);
+        // sccf_buffer_t buffer;
+        // scc_vec_init(buffer);
+        // sccf_builder_to_buffer(&sccf_builder, &buffer);
         if (fp == nullptr) {
             scc_printf("output exe at %s\n", config.output_file);
         } else {
