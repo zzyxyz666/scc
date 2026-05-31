@@ -49,16 +49,21 @@ static void alloc_instr(scc_reg_alloc_ctx_t *ctx,
         if (mapping == 0)
             slot = scc_mir_vreg_map2slot(ctx->func, vreg, size, 8);
         preg = ops->acquire_reg(ctx);
-        scc_vec_push(allocated, preg);
+        if (preg >= 0) {
+            scc_vec_push(allocated, preg);
 
-        if (access == SCC_REG_ALLOC_OP_ACCESS_READ ||
-            access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
-            ops->emit_reload(&before, preg, slot, size);
-        if (access == SCC_REG_ALLOC_OP_ACCESS_WRITE ||
-            access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
-            ops->emit_spill(&after, preg, slot, size);
+            if (access == SCC_REG_ALLOC_OP_ACCESS_READ ||
+                access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
+                ops->emit_reload(&before, preg, slot, size);
+            if (access == SCC_REG_ALLOC_OP_ACCESS_WRITE ||
+                access == SCC_REG_ALLOC_OP_ACCESS_READWRITE)
+                ops->emit_spill(&after, preg, slot, size);
 
-        ops->alloc_iter_replace_preg(&iter, preg, size);
+            ops->alloc_iter_replace_preg(&iter, preg, size);
+        } else {
+            /* 寄存器耗尽（顺序策略）：vreg 直接使用栈槽 */
+            ops->alloc_iter_replace_slot(&iter, slot, size);
+        }
     }
     ops->alloc_iter_end(&iter);
 

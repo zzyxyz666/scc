@@ -48,7 +48,9 @@ typedef enum scc_hir_type_tag {
     SCC_HIR_TYPE_STRUCT,
     SCC_HIR_TYPE_UNION,
     SCC_HIR_TYPE_VECTOR, // TODO SIMD
+    SCC_HIR_TYPE_COUNT,
 } scc_hir_type_tag_t;
+#define SCC_HIR_TYPE_VALID(tag) ((tag) < SCC_HIR_TYPE_COUNT && (tag) >= 0)
 
 struct scc_hir_type {
     scc_hir_type_tag_t tag;
@@ -134,6 +136,14 @@ typedef enum {
     SCC_HIR_OP_SHR,
     /// Shift right arithmetic.
     SCC_HIR_OP_SAR,
+    /// Unsigned greater than.
+    SCC_HIR_OP_UGT,
+    /// Unsigned less than.
+    SCC_HIR_OP_ULT,
+    /// Unsigned greater than or equal to.
+    SCC_HIR_OP_UGE,
+    /// Unsigned less than or equal to.
+    SCC_HIR_OP_ULE,
 } scc_hir_op_type_t;
 
 typedef enum {

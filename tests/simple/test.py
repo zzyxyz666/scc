@@ -7,6 +7,7 @@ executes the resulting binary, and validates the process return code or stdout.
 from __future__ import annotations
 
 import argparse
+import difflib
 import logging
 import os
 import subprocess
@@ -23,7 +24,8 @@ from typing import Sequence
 # Configuration
 # ---------------------------------------------------------------------------
 WORKSPACE = Path(__file__).resolve().parent
-CC_PATH = WORKSPACE / "../../build/dev/scc"
+CC_ROOT = WORKSPACE / "../.."
+CC_PATH = CC_ROOT / "build/dev/scc"
 CONFIG_PATH = WORKSPACE / "expect.toml"
 DEFAULT_TIMEOUT = 1  # seconds
 
@@ -99,8 +101,15 @@ class Runner:
                 text=True,
                 timeout=self.timeout,
             )
-        except subprocess.TimeoutExpired:
-            return False, "Compilation timed out"
+        except subprocess.TimeoutExpired as e:
+            # e.stdout, e.stderr 为已捕获的部分输出（字符串）
+            captured_stderr = e.stderr.strip() if e.stderr else ""
+            captured_stdout = e.stdout.strip() if e.stdout else ""
+            err_msg = f"""Compilation timed out.
+            stderr: {captured_stderr or '(no output)'}
+            stdout: {captured_stdout or '(no output)'}
+            cmd: {" ".join(cmd)}"""
+            return False, err_msg
         except OSError as exc:
             return False, f"Failed to invoke compiler: {exc}"
 
@@ -126,6 +135,26 @@ class Runner:
             return -1, "", f"Failed to run executable: {exc}"
 
         return proc.returncode, proc.stdout, proc.stderr.strip()
+
+    def _print_diff(self, expected: str, actual: str) -> None:
+        """Print unified diff between expected and actual stdout."""
+        expected_lines = expected.splitlines()
+        actual_lines = actual.splitlines()
+        diff = difflib.unified_diff(
+            expected_lines, actual_lines,
+            fromfile='expected', tofile='actual',
+            lineterm=''
+        )
+        # diff = difflib.ndiff(
+        #     expected_lines, actual_lines,
+        # )
+        diff_lines = list(diff)
+        if not diff_lines:
+            logger.error("  Strings differ but no diff generated?")
+            return
+        logger.error("  Diff (expected vs actual):")
+        for line in diff_lines:
+            logger.error("    %s", line)
 
     def run_one(self, test: TestCase) -> bool:
         """Run a single test case. Returns True if passed."""
@@ -157,9 +186,14 @@ class Runner:
         if passed:
             logger.info("  PASSED")
         else:
-            logger.error(
-                "  FAILED: expected %r, got %r", test.expected, actual
-            )
+            if test.test_type == "stdout":
+                logger.error("  FAILED: stdout mismatch")
+                self._print_diff(test.expected, actual)
+            else:
+                logger.error(
+                    "  FAILED: expected return code %r, got %r",
+                    test.expected, actual
+                )
 
         # 4. Cleanup
         self._remove(exe_path)
@@ -326,12 +360,12 @@ def main() -> None:
 
     runner = Runner(
         cc=args.cc,
-        workspace=WORKSPACE,
+        workspace=CC_ROOT,
         timeout=args.timeout,
         keep_temps=args.keep_temps,
     )
 
-    global_timeout = DEFAULT_TIMEOUT * 3
+    global_timeout = args.timeout * 3
     passed, total = runner.run_all(selected, global_timeout)
     logger.info("=" * 40)
     if global_timeout and total < len(selected):

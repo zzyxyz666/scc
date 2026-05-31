@@ -179,9 +179,10 @@ scc_hir_type_ref_t scc_ast2ir_integer_promotion(scc_ast2ir_ctx_t *ctx,
  *    d. 如果有符号类型可以表示无符号类型的所有值，无符号转换为有符号
  *    e. 否则，两个都转换为有符号类型的无符号版本
  */
-scc_hir_type_ref_t scc_ast2ir_usual_arithmetic_conversion(
-    scc_ast2ir_ctx_t *ctx, scc_hir_type_ref_t t1_ref,
-    scc_hir_type_ref_t t2_ref) {
+scc_hir_type_ref_t
+scc_ast2ir_usual_arithmetic_conversion(scc_ast2ir_ctx_t *ctx,
+                                       scc_hir_type_ref_t t1_ref,
+                                       scc_hir_type_ref_t t2_ref) {
     scc_hir_module_t *module = scc_ast2ir_mir_module(ctx);
     scc_hir_type_t *t1 = scc_hir_module_get_type(module, t1_ref);
     scc_hir_type_t *t2 = scc_hir_module_get_type(module, t2_ref);
@@ -200,13 +201,9 @@ scc_hir_type_ref_t scc_ast2ir_usual_arithmetic_conversion(
     scc_hir_type_ref_t p2_ref = scc_ast2ir_integer_promotion(ctx, t2_ref);
 
     scc_hir_type_tag_t tag1 =
-        (p1_ref != 0)
-            ? scc_hir_module_get_type(module, p1_ref)->tag
-            : t1->tag;
+        (p1_ref != 0) ? scc_hir_module_get_type(module, p1_ref)->tag : t1->tag;
     scc_hir_type_tag_t tag2 =
-        (p2_ref != 0)
-            ? scc_hir_module_get_type(module, p2_ref)->tag
-            : t2->tag;
+        (p2_ref != 0) ? scc_hir_module_get_type(module, p2_ref)->tag : t2->tag;
 
     // 如果提升后相同，直接返回
     if (tag1 == tag2)
@@ -252,6 +249,7 @@ scc_hir_type_ref_t scc_ast2ir_usual_arithmetic_conversion(
  * - 返回 -1 表示无需转换（同类型同大小）
  */
 static int determine_conv_kind(scc_hir_type_tag_t src, scc_hir_type_tag_t dst) {
+    Assert(SCC_HIR_TYPE_VALID(src) && SCC_HIR_TYPE_VALID(dst));
     if (src == dst)
         return -1;
 
@@ -302,10 +300,8 @@ scc_hir_value_ref_t scc_ast2ir_emit_conversion(scc_ast2ir_ctx_t *ctx,
                                                scc_hir_value_ref_t value,
                                                scc_hir_type_ref_t target_type) {
     scc_hir_module_t *module = scc_ast2ir_mir_module(ctx);
-    scc_hir_type_t *src_type =
-        scc_hir_module_get_type_by_value(module, value);
-    scc_hir_type_t *dst_type =
-        scc_hir_module_get_type(module, target_type);
+    scc_hir_type_t *src_type = scc_hir_module_get_type_by_value(module, value);
+    scc_hir_type_t *dst_type = scc_hir_module_get_type(module, target_type);
 
     if (src_type == nullptr || dst_type == nullptr)
         return value;

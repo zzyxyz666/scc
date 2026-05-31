@@ -1,9 +1,9 @@
 [package]
-name = "ap"
-version = "0.1.0"
-authors = []
+name        = "ap"
+version     = "0.1.0"
+authors     = []
 description = ""
 
-# dependencies = []
+dependencies = [{ name = "core", path = "../scc_core" }]
 # features = {}
 # default_features = []

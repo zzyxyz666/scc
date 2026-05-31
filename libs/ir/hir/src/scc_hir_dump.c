@@ -49,7 +49,9 @@ static const char *get_op_str(scc_hir_op_type_t op) {
         [SCC_HIR_OP_AND] = "&",       [SCC_HIR_OP_OR] = "|",
         [SCC_HIR_OP_XOR] = "^",       [SCC_HIR_OP_NOT] = "~",
         [SCC_HIR_OP_SHL] = "<<",      [SCC_HIR_OP_SHR] = ">>",
-        [SCC_HIR_OP_SAR] = ">>a",
+        [SCC_HIR_OP_SAR] = ">>a",     [SCC_HIR_OP_ULT] = "u<",
+        [SCC_HIR_OP_ULE] = "u<=",     [SCC_HIR_OP_UGT] = "u>",
+        [SCC_HIR_OP_UGE] = "u>=",
     };
     if (op >= 0 && (usize)op < sizeof(ops) / sizeof(ops[0]) && ops[op])
         return ops[op];

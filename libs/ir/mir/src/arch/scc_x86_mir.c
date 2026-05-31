@@ -42,12 +42,27 @@ scc_mir_x86_mov_mem_imm(scc_x86_operand_value_t op0,
                          : SCC_X86_IFORM_MOV_MEMV_IMMZ;
 }
 
+static inline u8 get_op_size(scc_x86_operand_value_t op, cbool get_value) {
+    if (get_value) {
+        return op.size;
+    }
+    if (op.kind == SCC_X86_OPR_MEM) {
+        return 8;
+    }
+    if (op.kind == SCC_X86_OPR_RELOC && op.reloc.kind == SCC_X86_OPR_MEM) {
+        return 8;
+    }
+    return op.size;
+}
+
 void scc_x86_emit_move_to_vec(scc_mir_x86_instr_vec_t *vec,
                               scc_x86_operand_value_t dst,
                               scc_x86_operand_value_t src) {
-    if (dst.size != src.size) {
-        LOG_WARN("Mismatched register sizes for move %d != %d", dst.size,
-                 src.size);
+    u8 dst_size = get_op_size(dst, false);
+    u8 src_size = get_op_size(src, false);
+    if (dst_size != src_size) {
+        LOG_FATAL("Mismatched register sizes for move %d != %d", dst_size,
+                  src_size);
     }
     scc_mir_x86_instr_t ins;
     if (dst.kind == SCC_X86_OPR_REG) {
@@ -60,7 +75,7 @@ void scc_x86_emit_move_to_vec(scc_mir_x86_instr_vec_t *vec,
         } else if (src.kind == SCC_X86_OPR_MEM ||
                    (src.kind == SCC_X86_OPR_RELOC &&
                     src.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL)) {
-            Assert(dst.size == 8);
+            Assert(dst_size == 8);
             scc_mir_x86_instr_2(&ins, SCC_X86_IFORM_LEA_GPRV_AGEN, dst, src,
                                 scc_pos_create());
         } else {
@@ -85,8 +100,11 @@ void scc_x86_emit_move_to_vec(scc_mir_x86_instr_vec_t *vec,
 void scc_x86_emit_load_to_vec(scc_mir_x86_instr_vec_t *vec,
                               scc_x86_operand_value_t dst,
                               scc_x86_operand_value_t src_addr) {
-    if (dst.size != src_addr.size) {
-        LOG_WARN("Mismatched sizes for load %d != %d", dst.size, src_addr.size);
+    u8 dst_size = get_op_size(dst, false);
+    u8 src_addr_size = get_op_size(src_addr, true);
+    if (dst_size != src_addr_size) {
+        LOG_FATAL("Mismatched sizes for load %d != %d", dst_size,
+                  src_addr_size);
     }
     Assert(dst.kind == SCC_X86_OPR_REG);
     scc_x86_operand_value_t mem_op;
@@ -99,9 +117,9 @@ void scc_x86_emit_load_to_vec(scc_mir_x86_instr_vec_t *vec,
                     .index = SCC_X86_REG_INVALID,
                     .scale = 1,
                     .disp.displacement = 0,
-                    .disp.displacement_bits = src_addr.size * 8,
+                    .disp.displacement_bits = src_addr_size * 8,
                 },
-            .size = src_addr.size,
+            .size = src_addr_size,
         };
     } else if (src_addr.kind == SCC_X86_OPR_MEM) {
         mem_op = src_addr;
@@ -117,9 +135,11 @@ void scc_x86_emit_load_to_vec(scc_mir_x86_instr_vec_t *vec,
 void scc_x86_emit_store_to_vec(scc_mir_x86_instr_vec_t *vec,
                                scc_x86_operand_value_t dst_addr,
                                scc_x86_operand_value_t src) {
-    if (dst_addr.size != src.size) {
-        LOG_WARN("Mismatched sizes for store %d != %d", dst_addr.size,
-                 src.size);
+    u8 dst_addr_size = get_op_size(dst_addr, true);
+    u8 src_size = get_op_size(src, false);
+    if (dst_addr_size != src_size) {
+        LOG_FATAL("Mismatched sizes for store %d != %d", dst_addr_size,
+                  src_size);
     }
     scc_x86_operand_value_t mem_op;
     if (dst_addr.kind == SCC_X86_OPR_REG) {
@@ -131,9 +151,9 @@ void scc_x86_emit_store_to_vec(scc_mir_x86_instr_vec_t *vec,
                     .index = SCC_X86_REG_INVALID,
                     .scale = 1,
                     .disp.displacement = 0,
-                    .disp.displacement_bits = dst_addr.size * 8,
+                    .disp.displacement_bits = dst_addr_size * 8,
                 },
-            .size = dst_addr.size,
+            .size = dst_addr_size,
         };
     } else if (dst_addr.kind == SCC_X86_OPR_MEM) {
         mem_op = dst_addr;

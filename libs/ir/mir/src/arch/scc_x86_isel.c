@@ -148,6 +148,17 @@ static scc_x86_operand_value_t new_vreg_temp(scc_x86_64_isel_t *isel,
     return scc_x86_op_vreg(scc_mir_alloc_vreg(isel->func), size);
 }
 
+/* 确保操作数为寄存器: IMM → 加载到临时虚拟寄存器 */
+static scc_x86_operand_value_t ensure_reg(scc_x86_64_isel_t *isel,
+                                          scc_x86_operand_value_t op) {
+    if (op.kind == SCC_X86_OPR_IMM) {
+        scc_x86_operand_value_t tmp = new_vreg_temp(isel, op.size);
+        scc_x86_emit_move(isel, tmp, op);
+        return tmp;
+    }
+    return op;
+}
+
 static scc_x86_iform_t cond_to_setcc(scc_lir_cond_t cond) {
     switch (cond) {
     case SCC_LIR_COND_EQ:
@@ -343,9 +354,11 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
         break;
     /* ---- 一元运算 ---- */
     case SCC_LIR_NEG:
+        emit_copy_if_needed(isel, dst, src0);
         add_instr_1(isel, SCC_X86_IFORM_NEG_GPRV, dst);
         break;
     case SCC_LIR_NOT:
+        emit_copy_if_needed(isel, dst, src0);
         add_instr_1(isel, SCC_X86_IFORM_NOT_GPRV, dst);
         break;
     /* ---- 算术/逻辑二元运算 ---- */
@@ -416,11 +429,18 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
         scc_x86_operand_value_t rax = scc_x86_op_preg(SCC_X86_REG_RAX, size);
         scc_x86_operand_value_t rdx = scc_x86_op_preg(SCC_X86_REG_RDX, size);
 
-        scc_x86_emit_move(isel, rax, src0);
-
         if (instr->op == SCC_LIR_DIV_S || instr->op == SCC_LIR_REM_S) {
+            if (size < 8) {
+                // TODO 可能需要在lir进行size对齐
+                scc_x86_operand_value_t rax64 =
+                    scc_x86_op_preg(SCC_X86_REG_RAX, 8);
+                add_instr_2(isel, SCC_X86_IFORM_MOVSXD_GPRV_GPRZ, rax64, src0);
+            } else {
+                scc_x86_emit_move(isel, rax, src0);
+            }
             add_instr_0(isel, SCC_X86_IFORM_CQO);
         } else {
+            scc_x86_emit_move(isel, rax, src0);
             scc_x86_operand_value_t zero = scc_x86_op_imm(0, size);
             scc_x86_emit_move(isel, rdx, zero);
         }
@@ -429,7 +449,12 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
             (instr->op == SCC_LIR_DIV_S || instr->op == SCC_LIR_REM_S)
                 ? SCC_X86_IFORM_IDIV_GPRV
                 : SCC_X86_IFORM_DIV_GPRV;
-        add_instr_1(isel, div_if, src1);
+        scc_x86_operand_value_t divisor = src1;
+        if (src1.kind == SCC_X86_OPR_IMM) {
+            divisor = new_vreg_temp(isel, size);
+            scc_x86_emit_move(isel, divisor, src1);
+        }
+        add_instr_1(isel, div_if, divisor);
 
         if (instr->op == SCC_LIR_REM_S || instr->op == SCC_LIR_REM_U)
             scc_x86_emit_move(isel, dst, rdx);
@@ -440,6 +465,11 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
     /* ---- 比较指令 ---- */
     case SCC_LIR_CMP: {
         Assert(src0.size == src1.size);
+        if (src0.kind == SCC_X86_OPR_IMM) {
+            scc_x86_operand_value_t tmp_reg = new_vreg_temp(isel, src0.size);
+            scc_x86_emit_move(isel, tmp_reg, src0);
+            src0 = tmp_reg;
+        }
         if (scc_x86_op_is_vreg(&src0) && src1.kind == SCC_X86_OPR_IMM)
             // SCC_X86_IFORM_CMP_GPR8_IMMB_82R7 历史遗留指令在amd64中已不再使用
             add_instr_2(isel,
@@ -511,6 +541,7 @@ static void sel_mir(scc_x86_64_isel_t *isel, const scc_lir_instr_t *instr) {
         int from_size = instr->metadata.extend.from_size;
         scc_x86_operand_value_t ext_src =
             scc_x86_lir_val_to_mir_op(isel, &instr->arg0, from_size);
+        ext_src = ensure_reg(isel, ext_src);
 
         if (instr->ext == SCC_LIR_EXT_ZEXT) {
             if (from_size == 4) {

@@ -73,16 +73,25 @@ static void get_implicit_regs(void *ctx, int opcode, const int **uses,
     }
 }
 
-/* ========== 寄存器池 ========== */
+/* ========== 默认寄存器池（位掩码策略） ========== */
 
-static const int reg_pool[] = {
-    SCC_X86_REG_R8,  SCC_X86_REG_R9,  SCC_X86_REG_R10, SCC_X86_REG_R11,
-    SCC_X86_REG_R12, SCC_X86_REG_R13, SCC_X86_REG_R14, SCC_X86_REG_R15};
+/*
+ * R8/R9 被排除在通用寄存器池之外，因为它们被 Win64 ABI 用作参数传递寄存器
+ * （RCX=arg0, RDX=arg1, R8=arg2, R9=arg3）。
+ * 如果把它们放在池中，当 lower_call 发出 MOV R8, vreg 时，
+ * 分配器可能把 R8 分配给源 vreg，导致冗余的 MOV R8, R8。
+ *
+ * 可用寄存器: R10, R11, R12, R13, R14, R15
+ */
+static const int reg_pool[] = {SCC_X86_REG_R10, SCC_X86_REG_R11,
+                               SCC_X86_REG_R12, SCC_X86_REG_R13,
+                               SCC_X86_REG_R14, SCC_X86_REG_R15};
+#define REG_POOL_SIZE ((int)SCC_ARRLEN(reg_pool))
 static uint32_t reg_mask = 0;
 
 static int acquire_reg(void *ctx) {
     (void)ctx;
-    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+    for (int i = 0; i < REG_POOL_SIZE; i++)
         if (!(reg_mask & (1u << i))) {
             reg_mask |= (1u << i);
             return reg_pool[i];
@@ -92,7 +101,7 @@ static int acquire_reg(void *ctx) {
 
 static void release_reg(void *ctx, int preg) {
     (void)ctx;
-    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+    for (int i = 0; i < REG_POOL_SIZE; i++)
         if (reg_pool[i] == preg) {
             reg_mask &= ~(1u << i);
             return;
@@ -101,7 +110,7 @@ static void release_reg(void *ctx, int preg) {
 
 static void mark_reg_used(void *ctx, int preg) {
     (void)ctx;
-    for (int i = 0; i < SCC_ARRLEN(reg_pool); i++)
+    for (int i = 0; i < REG_POOL_SIZE; i++)
         if (reg_pool[i] == preg) {
             reg_mask |= (1u << i);
             return;
@@ -112,6 +121,57 @@ static void clean_mark_regs(void *ctx) {
     (void)ctx;
     reg_mask = 0;
 }
+
+/* ========== 顺序分配策略（光标，永不回收） ========== */
+
+/*
+ * 顺序分配策略：按固定顺序分配寄存器（R8 → R9 → ... → R15），
+ * 一旦分配就永不回收（release_reg 为空操作）。
+ * 当所有 8 个寄存器耗尽后，acquire_reg 返回 -1，
+ * 分配器将 vreg 直接替换为栈槽（spill/reload 由内存操作数隐式完成）。
+ *
+ * 包含 R8/R9 是安全的，因为顺序分配避免了冲突：
+ * - 如果 R8 已被分配，参数 MOV R8, vreg 中的 vreg 会分配下一个可用寄存器（如
+ * R10）， 然后通过 MOV R8, R10 将值移入 R8。
+ * - 如果 R8 尚未分配，参数 MOV R8, vreg 的 vreg 会分配到 R8，
+ *   产生 MOV R8, R8（空操作），这在功能上是正确的。
+ */
+static const int seq_pool[] = {
+    SCC_X86_REG_R8,  SCC_X86_REG_R9,  SCC_X86_REG_R10, SCC_X86_REG_R11,
+    SCC_X86_REG_R12, SCC_X86_REG_R13, SCC_X86_REG_R14, SCC_X86_REG_R15};
+#define SEQ_POOL_SIZE ((int)SCC_ARRLEN(seq_pool))
+static int seq_cursor = 0;
+
+static int seq_acquire_reg(void *ctx) {
+    (void)ctx;
+    if (seq_cursor < SEQ_POOL_SIZE)
+        return seq_pool[seq_cursor++];
+    return -1; /* 寄存器耗尽 */
+}
+
+static void seq_release_reg(void *ctx, int preg) {
+    (void)ctx;
+    (void)preg;
+    /* 永不回收：释放为空操作 */
+}
+
+static void seq_mark_reg_used(void *ctx, int preg) {
+    (void)ctx;
+    for (int i = seq_cursor; i < SEQ_POOL_SIZE; i++)
+        if (seq_pool[i] == preg) {
+            /* 将光标移到该寄存器之后（燃烧） */
+            if (i + 1 > seq_cursor)
+                seq_cursor = i + 1;
+            return;
+        }
+}
+
+static void seq_clean_mark_regs(void *ctx) {
+    (void)ctx;
+    seq_cursor = 0;
+}
+
+/* ========== 指令迭代器（两种策略共享） ========== */
 
 static void x86_alloc_iter_begin(scc_reg_alloc_iter_t *iter) {
     iter->op_idx = 0;
@@ -128,8 +188,8 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
     while (iter->op_idx < num_ops) {
         const scc_x86_operand_value_t *op =
             &ins->x86_instr.operands[iter->op_idx];
-        scc_reg_op_access_t base_access = SCC_REG_ALLOC_OP_ACCESS_READWRITE;
-        // base_access = get_operand_access(opcode, iter->op_idx);
+        scc_reg_op_access_t base_access =
+            get_operand_access(opcode, iter->op_idx);
 
         *out_size = op->size;
         if (op->kind == SCC_X86_OPR_REG) {
@@ -223,11 +283,31 @@ static void x86_alloc_iter_end(scc_reg_alloc_iter_t *iter) {
     (void)iter; // 无需清理
 }
 
+/* ========== 回调表填充 ========== */
+
 void scc_reg_alloc_fill_arch_x86(scc_reg_alloc_op_t *ops) {
     ops->acquire_reg = acquire_reg;
     ops->release_reg = release_reg;
     ops->mark_reg_used = mark_reg_used;
     ops->clean_mark_regs = clean_mark_regs;
+
+    ops->alloc_iter_begin = x86_alloc_iter_begin;
+    ops->alloc_iter_next = x86_alloc_iter_next;
+    ops->alloc_iter_replace_preg = x86_alloc_iter_replace_preg;
+    ops->alloc_iter_replace_slot = x86_alloc_iter_replace_slot;
+    ops->alloc_iter_end = x86_alloc_iter_end;
+    ops->get_implicit_regs = get_implicit_regs;
+
+    ops->emit_spill = emit_spill;
+    ops->emit_reload = emit_reload;
+    ops->emit_copy = emit_copy;
+}
+
+void scc_reg_alloc_fill_seq_x86(scc_reg_alloc_op_t *ops) {
+    ops->acquire_reg = seq_acquire_reg;
+    ops->release_reg = seq_release_reg;
+    ops->mark_reg_used = seq_mark_reg_used;
+    ops->clean_mark_regs = seq_clean_mark_regs;
 
     ops->alloc_iter_begin = x86_alloc_iter_begin;
     ops->alloc_iter_next = x86_alloc_iter_next;
