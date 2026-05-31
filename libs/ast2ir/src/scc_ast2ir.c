@@ -326,8 +326,8 @@ scc_hir_type_ref_t scc_ast2ir_type(scc_ast2ir_ctx_t *ctx,
         return place_ref;
     } break;
     case SCC_AST_TYPE_ENUM:
-        scc_ast_canon_type_t *int_canon_type = scc_ast_ctx_get_builtin_type(
-            ctx->ast_ctx, SCC_AST_BUILTIN_TYPE_INT);
+        scc_ast_canon_type_t *int_canon_type = scc_ast_module_get_builtin_type(
+            ctx->ast_module, SCC_AST_BUILTIN_TYPE_INT);
         scc_ast_qual_type_t int_type = {
             .base.type = SCC_AST_TYPE_BUILTIN,
             .type = int_canon_type,
@@ -1650,8 +1650,9 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
             .record.name = decl->name,
         };
         scc_ast_qual_type_t type = {
-            .base.type =
-                SCC_AST_DECL_STRUCT ? SCC_AST_TYPE_STRUCT : SCC_AST_TYPE_UNION,
+            .base.type = decl->base.type == SCC_AST_DECL_STRUCT
+                             ? SCC_AST_TYPE_STRUCT
+                             : SCC_AST_TYPE_UNION,
             .type = &canon_type,
         };
         scc_hir_type_ref_t type_ref = scc_ast2ir_type(ctx, &type);
@@ -1698,13 +1699,13 @@ void scc_ast2ir_run(scc_ast2ir_ctx_t *ctx,
 }
 
 void scc_ast2ir_ctx_init(scc_ast2ir_ctx_t *ctx, const scc_abi_type_calc_t *abi,
-                         scc_ast_ctx_t *ast_ctx, scc_hir_cprog_t *cprog) {
+                         scc_ast_module_t *ast_module, scc_hir_cprog_t *cprog) {
     Assert(ctx != nullptr);
     Assert(abi != nullptr);
-    Assert(ast_ctx != nullptr);
+    Assert(ast_module != nullptr);
     Assert(cprog != nullptr);
     ctx->abi = abi;
-    ctx->ast_ctx = ast_ctx;
+    ctx->ast_module = ast_module;
     scc_hir_builder_init(&ctx->builder, cprog);
     scc_hashtable_usize_init(&ctx->ast2ir_cache);
     scc_hashtable_usize_init(&ctx->break_cache);
