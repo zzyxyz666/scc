@@ -9,7 +9,6 @@
 #include <x86/scc_x86_reg.h>
 
 scc_x86_reg_t mir_x86_trans_gpr(scc_x86_reg_t reg, u8 size) {
-    size *= 8;
     if (size == 0) {
         return reg;
     }
@@ -77,7 +76,7 @@ void mir_x86_to_mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
             }
         } else if (op_ptr->kind == SCC_X86_OPR_REG) {
             ops[i].kind = SCC_X86_OPR_REG;
-            ops[i].reg = mir_x86_trans_gpr(op_ptr->reg, op_ptr->size);
+            ops[i].reg = mir_x86_trans_gpr(op_ptr->reg, op_ptr->size_bits);
         } else {
             ops[i] = *op_ptr;
         }

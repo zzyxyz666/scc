@@ -212,8 +212,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
 
     scc_mcode_t mcode;
     scc_mcode_init(&mcode, SCC_MCODE_ARCH_X86_64);
-    // FIXME hack
-    mcode.code = *(scc_mcode_buff_t *)code_data;
+    scc_mcode_adopt_buf(&mcode, (scc_mcode_buff_t *)code_data);
     scc_vec_foreach(relocs, i) {
         sccf_reloc_t *reloc = &scc_vec_at(relocs, i);
         if (reloc->reloc_type == SCCF_RELOC_TYPE_EMPTY) {
@@ -243,7 +242,7 @@ void sccf2pe(scc_pe_builder_t *builder, const sccf_t *sccf) {
         scc_x86_patch(&mcode, SCC_X86_PATCH_PC32, reloc->offset + reloc->addend,
                       (i64)rva - (i64)code_range.virual_address);
     }
-    *(scc_mcode_buff_t *)code_data = mcode.code;
+    scc_mcode_disown_buf(&mcode, (scc_mcode_buff_t *)code_data);
 
     scc_pe_write_header(builder, &config);
     if (code_data != nullptr) {

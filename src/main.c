@@ -17,6 +17,9 @@
 #include <scc_ir2sccf.h>
 #include <sccf2pe.h>
 
+#define __SCC_TYPE_ABI_WIN_X64_IMPL__
+#include <scc_type_abi_win_x64.h>
+
 #include "config.h"
 void init_platform(void);
 #define GET_VALID_FP(fp) (fp == nullptr ? scc_stdout : fp)
@@ -240,10 +243,10 @@ sstream_drop:
     }
 
     scc_ast2ir_ctx_t ast2ir_ctx;
-#include <target/scc_abi_win_x64_pc.h>
     scc_hir_cprog_t cprog;
     scc_hir_cprog_init(&cprog);
-    scc_ast2ir_ctx_init(&ast2ir_ctx, &scc_ast_abi_impl, &ast_module, &cprog);
+    scc_ast2ir_ctx_init(&ast2ir_ctx, &SCC_TYPE_ABI_WIN_X64, &ast_module,
+                        &cprog);
     scc_ast2ir_run(&ast2ir_ctx, translation_unit);
     scc_ast2ir_ctx_drop(&ast2ir_ctx);
 

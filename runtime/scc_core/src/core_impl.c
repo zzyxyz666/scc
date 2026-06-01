@@ -5,6 +5,30 @@
 #define __SCC_LOG_IMPL_IMPORT_SRC__
 #include <scc_core_log.h>
 
+void *__scc_malloc(size_t size) {
+    void *p = scc_pal_malloc(size);
+    if (!p) {
+        LOG_FATAL("__scc_malloc: allocation failed (%zu bytes)", size);
+    }
+    return p;
+}
+
+void *__scc_calloc(size_t count, size_t size) {
+    void *p = scc_pal_calloc(count, size);
+    if (!p) {
+        LOG_FATAL("__scc_calloc: allocation failed (%zu x %zu)", count, size);
+    }
+    return p;
+}
+
+void *__scc_realloc(void *ptr, size_t new_size) {
+    void *p = scc_pal_realloc(ptr, new_size);
+    if (!p) {
+        LOG_FATAL("__scc_realloc: allocation failed (%zu bytes)", new_size);
+    }
+    return p;
+}
+
 void putchar_(char ch) {
     (void)ch;
     LOG_FATAL("you can't use printf.c directly");

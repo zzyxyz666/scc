@@ -179,7 +179,7 @@ static void x86_alloc_iter_begin(scc_reg_alloc_iter_t *iter) {
 }
 
 static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
-                                 int *out_size,
+                                 int *out_size_bits,
                                  scc_reg_op_access_t *out_access) {
     const scc_mir_x86_instr_t *ins = (const scc_mir_x86_instr_t *)iter->instr;
     scc_x86_iform_t opcode = ins->x86_instr.opcode;
@@ -191,7 +191,7 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
         scc_reg_op_access_t base_access =
             get_operand_access(opcode, iter->op_idx);
 
-        *out_size = op->size;
+        *out_size_bits = op->size_bits;
         if (op->kind == SCC_X86_OPR_REG) {
             if (iter->op_sub_idx == 0 && scc_x86_op_is_vreg(op)) {
                 *out_vreg = scc_x86_op_get_vreg(op);
@@ -204,7 +204,7 @@ static cbool x86_alloc_iter_next(scc_reg_alloc_iter_t *iter, int *out_vreg,
             continue;
         } else if (op->kind == SCC_X86_OPR_MEM) {
             const scc_x86_mem_t *mem = &op->mem;
-            *out_size = 8;
+            *out_size_bits = 64;
             // 子索引 0: 基址寄存器
             if (iter->op_sub_idx == 0) {
                 if (mem->base != SCC_X86_REG_INVALID &&

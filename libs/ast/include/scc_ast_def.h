@@ -323,7 +323,7 @@ struct scc_ast_expr {
             scc_ast_expr_t *expr;
         } cast;
         // sizeof / _Alignof / ...
-        union {
+        struct {
             scc_ast_qual_type_t *type;
             scc_ast_expr_t *expr;
         } attr_of;

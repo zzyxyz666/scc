@@ -23,7 +23,7 @@ void scc_mir_dump_bblock(scc_mir_dump_ctx_t *ctx, const scc_mir_func_t *func,
             switch (instr->opcode) {
             case SCC_MIR_PSEUDO_ALLOCA:
                 scc_tree_dump_append_fmt(td, "  alloca(%d)",
-                                         instr->data.alloc.size);
+                                         instr->data.alloc.size_bits);
                 break;
             default:
                 break;

@@ -4,9 +4,12 @@
 #include "scc_core_pal.h"
 #include "scc_core_type.h"
 
-#define scc_malloc scc_pal_malloc
-#define scc_calloc scc_pal_calloc
-#define scc_realloc scc_pal_realloc
+void *__scc_malloc(size_t size);
+void *__scc_calloc(size_t count, size_t size);
+void *__scc_realloc(void *ptr, size_t new_size);
+#define scc_malloc __scc_malloc
+#define scc_calloc __scc_calloc
+#define scc_realloc __scc_realloc
 #define scc_free scc_pal_free
 #define scc_exit scc_pal_exit
 #define scc_abort scc_pal_abort

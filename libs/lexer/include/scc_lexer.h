@@ -21,9 +21,13 @@ typedef struct scc_lexer {
     scc_lexer_tok_ring_t ring;
     int ring_ref_count;
     int jump_macro;
+    int max_token_len; /**< 最大 token 长度, 0=不限制 */
 } scc_lexer_t;
 
 void scc_lexer_init(scc_lexer_t *lexer, scc_sstream_ring_t *stream_ref);
+
+/** @brief 设置最大 token 长度限制, 超过时报错。0=不限制(默认) */
+void scc_lexer_set_max_token_len(scc_lexer_t *lexer, int max_len);
 
 /**
  * @brief 获取原始token

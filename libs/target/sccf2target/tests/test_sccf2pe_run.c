@@ -2,6 +2,7 @@
 #include <sccf2pe.h>
 #include <sccf_builder.h>
 #include <stdio.h>
+#include <x86/scc_x86_patch.h>
 
 int main() {
     char data[] = "Hello, World from SCC PE Builder!\n\0";
@@ -56,13 +57,13 @@ int main() {
                                           .offset = 7,
                                           .sect_type = SCCF_SECT_CODE,
                                           .sym_idx = str_idx,
-                                          .reloc_type = SCCF_RELOC_TYPE_REL});
+                                          .reloc_type = SCC_X86_OPR_RELBR});
     sccf_builder_add_reloc(&builder,
                            (sccf_reloc_t){.addend = 4,
                                           .offset = 13,
                                           .sect_type = SCCF_SECT_CODE,
                                           .sym_idx = puts_idx,
-                                          .reloc_type = SCCF_RELOC_TYPE_REL});
+                                          .reloc_type = SCC_X86_OPR_RELBR});
     const sccf_t *sccf = sccf_builder_to_sccf(&builder);
 
     scc_pe_builder_t pe_builder;

@@ -135,7 +135,7 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
     scc_tree_dump_node(td, "%s", op_to_string(ins->op));
 
     // 输出宽度和扩展标志
-    dump_size_ext(ctx, ins->size, ins->ext);
+    dump_size_ext(ctx, ins->size_bits, ins->ext);
     scc_tree_dump_append(td, " ");
 
     switch (ins->op) {
@@ -165,8 +165,8 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
         break;
     case SCC_LIR_ALLOCA:
         scc_tree_dump_append_fmt(td, "(sz=%zd,al=%zd) => ",
-                                 ins->metadata.alloca.size_bytes,
-                                 ins->metadata.alloca.align_bytes);
+                                 ins->metadata.alloca.size_bits,
+                                 ins->metadata.alloca.align_bits);
         dump_operand(ctx, &ins->to);
         break;
     case SCC_LIR_EXTEND: {
@@ -182,8 +182,8 @@ void scc_lir_dump_ins(scc_lir_dump_ctx_t *ctx, const scc_lir_instr_t *ins) {
             ext_name = "ext";
             break;
         }
-        scc_tree_dump_append_fmt(td, "%s(%d<-%d) ", ext_name, ins->size * 8,
-                                 ins->metadata.extend.from_size * 8);
+        scc_tree_dump_append_fmt(td, "%s(%d<-%d) ", ext_name, ins->size_bits,
+                                 ins->metadata.extend.from_size_bits);
         dump_operand(ctx, &ins->to);
         scc_tree_dump_append(td, " <- ");
         dump_operand(ctx, &ins->arg0);

@@ -61,10 +61,10 @@ static int infer_operand_width(const scc_x86_iform_info_t *info,
     for (int i = 0; i < info->num_explicit_ops; i++) {
         if (ops[i].kind == SCC_X86_OPR_REG && !info->ops[i].is_implicit) {
             uint16_t w;
-            if (ops[i].size > 0 && ops[i].reg >= SCC_X86_REG_R8 &&
+            if (ops[i].size_bits > 0 && ops[i].reg >= SCC_X86_REG_R8 &&
                 ops[i].reg <= SCC_X86_REG_R15) {
-                /* R8-R15：宽度由 size 字段推导 */
-                w = ops[i].size * 8;
+                /* R8-R15：宽度由 size_bits 字段推导（单位：bit） */
+                w = ops[i].size_bits;
             } else {
                 w = scc_reg_width(ops[i].reg);
             }

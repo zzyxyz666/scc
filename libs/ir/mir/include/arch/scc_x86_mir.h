@@ -52,7 +52,7 @@ static inline scc_x86_operand_value_t scc_x86_op_slot(int slot_id, u8 size) {
     o.mem.scale = 1;
     o.mem.disp.displacement = slot_id;
     o.mem.disp.displacement_bits = 0;
-    o.size = size;
+    o.size_bits = size;
     return o;
 }
 

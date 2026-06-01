@@ -334,6 +334,9 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
                 case '"':
                     scc_str_append_ch(&buf, '"');
                     break;
+                case '0':
+                    scc_str_append_ch(&buf, '\0');
+                    break;
                 default:
                     LOG_WARN("Unknown escape sequence: \\%c", str[i]);
                     scc_str_append_ch(&buf, str[i]);

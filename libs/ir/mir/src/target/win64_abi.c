@@ -41,7 +41,7 @@ static void frame_layout_impl(scc_frame_layout_t *ctx,
                             .index = SCC_X86_REG_INVALID,
                             .scale = 1,
                         },
-                        op->size);
+                        op->size_bits);
                 }
             }
         }
@@ -82,7 +82,7 @@ static void frame_layout_impl(scc_frame_layout_t *ctx,
                             .index = SCC_X86_REG_INVALID,
                             .scale = 1,
                         },
-                        op->size);
+                        op->size_bits);
                 }
             }
         }
@@ -118,7 +118,7 @@ static void prologue(scc_mir_instr_vec_t *userdata,
         /// FILL to shadow space
     }
 
-    u8 size = 8;
+    u8 size = 64;
     // sub rsp, frame_size
     if (frame_size > 0) {
         scc_mir_x86_instr_2(&instr, SCC_X86_IFORM_SUB_GPRV_IMMZ,
@@ -141,7 +141,7 @@ static void epilogue(scc_mir_instr_vec_t *userdata,
     */
     scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(func);
     int frame_size = meta->frame_size;
-    u8 size = 8;
+    u8 size = 64;
     // add rsp, frame_size
     if (frame_size > 0) {
         scc_mir_x86_instr_2(&instr, SCC_X86_IFORM_ADD_GPRV_IMMZ,
@@ -178,7 +178,7 @@ https://learn.microsoft.com/zh-cn/cpp/build/x64-calling-convention?view=msvc-180
 static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
     scc_x86_64_isel_t *isel = userdata;
 
-    u8 size = 8;
+    u8 size = 64;
     scc_mir_func_meta_t *meta = SCC_MIR_FUNC_META(isel->func);
     int call_stack_size = instr->metadata.call.arg_count * 8;
     if (meta->frame_size < call_stack_size) {
@@ -233,7 +233,7 @@ static void lower_call(void *userdata, const scc_lir_instr_t *instr) {
         Panic("unhandled opcode");
     }
 
-    int ret_size = instr->size;
+    int ret_size = instr->size_bits;
     scc_x86_operand_value_t ret_reg =
         scc_x86_lir_val_to_mir_op(isel, &instr->to, ret_size);
     if (ret_reg.kind != SCC_X86_OPR_NONE && ret_size != 0) {
@@ -265,7 +265,7 @@ static void lower_param(void *userdata, const scc_lir_val_t *val,
                         void *out_op) {
     scc_x86_operand_value_t *out = out_op;
     Assert(val->kind == SCC_LIR_INSTR_KIND_ARG);
-    u8 size = 8;
+    u8 size = 64;
     switch (val->data.arg) {
     case 0:
         *out = scc_x86_op_preg(SCC_X86_REG_RCX, size);
@@ -292,10 +292,10 @@ static void lower_ret(void *userdata, const scc_lir_instr_t *instr) {
     scc_x86_64_isel_t *isel = userdata;
     scc_lir_val_t ret_val = instr->metadata.ret_val;
     u8 size = 0;
-    if (instr->size) {
-        size = instr->size;
+    if (instr->size_bits) {
+        size = instr->size_bits;
     } else {
-        size = 8;
+        size = 64;
     }
     if (ret_val.kind != SCC_LIR_INSTR_KIND_NONE) {
         scc_x86_emit_move(isel, scc_x86_op_preg(SCC_X86_REG_RAX, size),

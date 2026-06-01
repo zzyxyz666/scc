@@ -14,8 +14,8 @@ typedef struct scc_mir_instr {
     int opcode;
     union {
         struct {
-            int size;
-            int align;
+            int size_bits;
+            int align_bits;
             int vreg;
         } alloc;
     } data;

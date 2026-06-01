@@ -1,6 +1,7 @@
 #include <scc_ast2ir.h>
 #include <scc_ast_def.h>
 #include <scc_ast_utils.h>
+#include <scc_hir_layout.h>
 
 /* ---------- internal helpers ---------- */
 
@@ -54,9 +55,8 @@ static cbool apply_integer_truncation(scc_ast2ir_ctx_t *ctx, scc_ap_t *val,
     if (!is_ast_integer_type(target_type))
         return false;
 
-    scc_abi_type_layout_t layout;
-    ctx->abi->compute_type_layout(ctx->abi, (void *)target_type, &layout);
-    int bits = layout.size * 8;
+    scc_hir_type_ref_t tref = scc_ast2ir_type(ctx, target_type);
+    int bits = scc_hir_type_size(scc_ast2ir_mir_module(ctx), tref, ctx->type_abi);
     if (bits >= (int)sizeof(scc_ap_digit) * 8)
         return true; /* no truncation needed */
 
@@ -342,34 +342,31 @@ cbool scc_ast2ir_eval_constant_int(scc_ast2ir_ctx_t *ctx, scc_ap_t *result,
     }
 
     case SCC_AST_EXPR_SIZE_OF: {
-        scc_abi_type_layout_t layout;
         if (expr->attr_of.type) {
-            ctx->abi->compute_type_layout(ctx->abi, (void *)expr->attr_of.type,
-                                           &layout);
+            scc_hir_type_ref_t tref = scc_ast2ir_type(ctx, expr->attr_of.type);
+            int size = scc_hir_type_size(scc_ast2ir_mir_module(ctx), tref,
+                                          ctx->type_abi);
+            scc_ap_set_int(result, size / 8);
+            return true;
         } else if (expr->attr_of.expr) {
-            /* sizeof expression: try to get the type through the ABI */
-            /* For constant expressions, sema should have annotated the type */
-            /* TODO: handle sizeof(expr) where expr is not a type */
             return false;
         } else {
             return false;
         }
-        scc_ap_set_int(result, layout.size);
-        return true;
     }
 
     case SCC_AST_EXPR_ALIGN_OF: {
-        scc_abi_type_layout_t layout;
         if (expr->attr_of.type) {
-            ctx->abi->compute_type_layout(ctx->abi, (void *)expr->attr_of.type,
-                                           &layout);
+            scc_hir_type_ref_t tref = scc_ast2ir_type(ctx, expr->attr_of.type);
+            int align = scc_hir_type_align(scc_ast2ir_mir_module(ctx), tref,
+                                            ctx->type_abi);
+            scc_ap_set_int(result, align / 8);
+            return true;
         } else if (expr->attr_of.expr) {
             return false;
         } else {
             return false;
         }
-        scc_ap_set_int(result, layout.alignment);
-        return true;
     }
 
     case SCC_AST_EXPR_IDENTIFIER:

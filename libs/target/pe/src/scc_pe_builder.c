@@ -23,6 +23,11 @@ static u32 reserve_file(scc_pe_builder_t *builder, u32 len, u32 align) {
 
     builder->file_offset = reserve_align(builder->file_offset, align);
     u32 offset = builder->file_offset;
+    /* TODO overflow check: u32 溢出保护, 设计未定暂用简单检查 */
+    if (builder->file_offset + len < builder->file_offset) {
+        LOG_FATAL("reserve_file: u32 overflow (offset=%u len=%u)",
+                  builder->file_offset, len);
+    }
     builder->file_offset += len;
     LOG_INFO("reserve_file %u bytes at %u [%u]", len, offset,
              builder->file_offset);
@@ -35,6 +40,11 @@ static u32 reserve_virtual(scc_pe_builder_t *builder, u32 len, u32 align) {
     }
 
     u32 offset = builder->virtual_offset;
+    /* TODO overflow check: u32 溢出保护, 设计未定暂用简单检查 */
+    if (builder->virtual_offset + len < builder->virtual_offset) {
+        LOG_FATAL("reserve_virtual: u32 overflow (offset=%u len=%u)",
+                  builder->virtual_offset, len);
+    }
     builder->virtual_offset += len;
     builder->virtual_offset = reserve_align(builder->virtual_offset, align);
     LOG_INFO("reserve_virtual %u bytes at %u [%u]", len, offset,

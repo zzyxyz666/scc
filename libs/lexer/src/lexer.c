@@ -44,6 +44,11 @@ void scc_lexer_init(scc_lexer_t *lexer, scc_sstream_ring_t *stream_ref) {
     lexer->stream_ref = stream_ref;
     lexer->ring_ref_count = 0;
     lexer->jump_macro = false;
+    lexer->max_token_len = 0; /* 0=不限制, 兼容旧行为 */
+}
+
+void scc_lexer_set_max_token_len(scc_lexer_t *lexer, int max_len) {
+    lexer->max_token_len = max_len;
 }
 
 static inline cbool is_whitespace(int ch) {
@@ -80,6 +85,11 @@ static inline cbool next_char(scc_lexer_t *lexer, scc_str_t *lexeme,
     scc_ring_next(*lexer->stream_ref, *out, ok);
     if (!ok)
         return false;
+    if (lexer->max_token_len > 0 &&
+        scc_str_len(lexeme) >= (usize)lexer->max_token_len) {
+        LOG_ERROR("token exceeds maximum length (%d)", lexer->max_token_len);
+        return false;
+    }
     scc_str_append_ch(lexeme, out->character);
     return true;
 }

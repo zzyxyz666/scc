@@ -134,24 +134,24 @@ usize scc_hir_module_type_size(scc_hir_module_t *ctx, scc_hir_type_t *type) {
         return 0;
     case SCC_HIR_TYPE_i8:
     case SCC_HIR_TYPE_u8:
-        return 1;
+        return 8;
     case SCC_HIR_TYPE_i16:
     case SCC_HIR_TYPE_u16:
-        return 2;
+        return 16;
     case SCC_HIR_TYPE_f32:
     case SCC_HIR_TYPE_i32:
     case SCC_HIR_TYPE_u32:
-        return 4;
+        return 32;
     case SCC_HIR_TYPE_f64:
     case SCC_HIR_TYPE_i64:
     case SCC_HIR_TYPE_u64:
-        return 8;
+        return 64;
     case SCC_HIR_TYPE_FUNC:
     case SCC_HIR_TYPE_PTR: {
         // TODO
-        // 目标指针大小，可以定义为 8（64位）或从 ABI 获取
+        // 目标指针大小，可以定义为 64（64位）或从 ABI 获取
         // 假设你的目标架构是 64 位
-        return 8;
+        return 64;
     }
     case SCC_HIR_TYPE_ARRAY: {
         usize elem_size = scc_hir_module_type_size(

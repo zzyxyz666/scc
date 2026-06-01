@@ -1,0 +1,9 @@
+[package]
+name        = "type_abi"
+version     = "0.1.0"
+authors     = []
+description = ""
+
+dependencies = [
+    { name = "scc_core", path = "../../../runtime/scc_core" },
+]
