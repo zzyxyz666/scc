@@ -1,7 +1,10 @@
+#include <scc_hir_layout.h>
 #include <scc_hir_module.h>
 
-void scc_hir_module_init(scc_hir_module_t *ctx) {
+void scc_hir_module_init(scc_hir_module_t *ctx, const scc_type_abi_t *abi) {
     scc_cfg_module_init(&ctx->cfg_module);
+    Assert(abi != nullptr);
+    ctx->abi = abi;
 
     scc_vec_init(ctx->values);
     scc_vec_init(ctx->types);
@@ -126,45 +129,7 @@ scc_hir_func_t *scc_hir_module_get_func(scc_hir_module_t *ctx,
     return scc_cfg_module_unsafe_get_func(&ctx->cfg_module, ref);
 }
 
-usize scc_hir_module_type_size(scc_hir_module_t *ctx, scc_hir_type_t *type) {
-    Assert(type != nullptr);
-    switch (type->tag) {
-    case SCC_HIR_TYPE_unknown:
-    case SCC_HIR_TYPE_void:
-        return 0;
-    case SCC_HIR_TYPE_i8:
-    case SCC_HIR_TYPE_u8:
-        return 8;
-    case SCC_HIR_TYPE_i16:
-    case SCC_HIR_TYPE_u16:
-        return 16;
-    case SCC_HIR_TYPE_f32:
-    case SCC_HIR_TYPE_i32:
-    case SCC_HIR_TYPE_u32:
-        return 32;
-    case SCC_HIR_TYPE_f64:
-    case SCC_HIR_TYPE_i64:
-    case SCC_HIR_TYPE_u64:
-        return 64;
-    case SCC_HIR_TYPE_FUNC:
-    case SCC_HIR_TYPE_PTR: {
-        // TODO
-        // 目标指针大小，可以定义为 64（64位）或从 ABI 获取
-        // 假设你的目标架构是 64 位
-        return 64;
-    }
-    case SCC_HIR_TYPE_ARRAY: {
-        usize elem_size = scc_hir_module_type_size(
-            ctx, scc_hir_module_get_type(ctx, type->data.array.base));
-        return elem_size * type->data.array.len;
-    }
-    case SCC_HIR_TYPE_STRUCT:
-    case SCC_HIR_TYPE_UNION:
-        // 暂时无法计算，保守返回 0 或报错
-        LOG_ERROR("Cannot compute size of struct/union without layout info");
-        return 0;
-    default:
-        LOG_ERROR("Unknown type tag %d", type->tag);
-        return 0;
-    }
+usize scc_hir_module_type_size(scc_hir_module_t *ctx, scc_hir_type_ref_t ref) {
+    Assert(ref != 0);
+    return scc_hir_type_size(ctx, ref, ctx->abi);
 }

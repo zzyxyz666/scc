@@ -285,21 +285,7 @@ scc_hir_type_ref_t scc_hir_builder_type(scc_hir_builder_t *builder,
 scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
                                                  const char *str, usize len) {
     SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
-    scc_hir_type_ref_t u8_type = scc_hir_builder_type_u8(builder);
-    scc_hir_type_t array_type = {
-        .tag = SCC_HIR_TYPE_ARRAY,
-        .data.array.base = u8_type,
-        .data.array.len = len - 1, // 包含 nullptr 结尾
-    };
-    scc_hir_type_ref_t array_type_ref =
-        scc_hir_builder_type(builder, &array_type);
 
-    // 5. 创建聚合节点
-    scc_hir_value_t const_array_value = {
-        .tag = SCC_HIR_VALUE_TAG_ARRAY,
-        .type = array_type_ref,
-        .data.const_array.base_type = u8_type,
-    };
     scc_str_t buf;
     scc_str_init(&buf);
     // FIXME content to real string
@@ -348,8 +334,23 @@ scc_hir_value_ref_t scc_hir_builder_const_string(scc_hir_builder_t *builder,
             }
         }
     }
-    scc_str_append_ch(&buf, '\0');
-    usize buf_len = scc_str_len(&buf);
+    usize buf_len = scc_str_len(&buf) + 1;
+
+    scc_hir_type_ref_t u8_type = scc_hir_builder_type_u8(builder);
+    scc_hir_type_t array_type = {
+        .tag = SCC_HIR_TYPE_ARRAY,
+        .data.array.base = u8_type,
+        .data.array.len = buf_len, // 包含 '\0' 结尾
+    };
+
+    scc_hir_type_ref_t array_type_ref =
+        scc_hir_builder_type(builder, &array_type);
+    scc_hir_value_t const_array_value = {
+        .tag = SCC_HIR_VALUE_TAG_ARRAY,
+        .type = array_type_ref,
+        .data.const_array.base_type = u8_type,
+    };
+
     scc_vec_unsafe_from_buffer(const_array_value.data.const_array.fields,
                                (u8 *)scc_str_move_cstr(&buf), buf_len);
     scc_hir_value_ref_t const_array_ref =

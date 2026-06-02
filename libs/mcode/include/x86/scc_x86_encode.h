@@ -50,6 +50,7 @@ typedef struct {
 
 static inline scc_x86_operand_value_t scc_x86_op_preg(scc_x86_reg_t reg,
                                                       u8 size_bits) {
+    Assert(size_bits % 8 == 0);
     scc_x86_operand_value_t o = {
         .kind = SCC_X86_OPR_REG,
         .reg = reg,
@@ -61,6 +62,7 @@ static inline scc_x86_reg_t scc_x86_op_vreg_reg(int vreg) {
     return (int)SCC_X86_REG_COUNT + vreg;
 }
 static inline scc_x86_operand_value_t scc_x86_op_vreg(int vreg, u8 size_bits) {
+    Assert(size_bits % 8 == 0);
     scc_x86_operand_value_t o = {
         .kind = SCC_X86_OPR_REG,
         .reg = scc_x86_op_vreg_reg(vreg),
@@ -77,6 +79,7 @@ static inline scc_x86_operand_value_t scc_x86_op_relbr(i32 rel) {
     return o;
 }
 static inline scc_x86_operand_value_t scc_x86_op_imm(i64 imm, u8 size_bits) {
+    Assert(size_bits % 8 == 0);
     scc_x86_operand_value_t o = {
         .kind = SCC_X86_OPR_IMM,
         .simm0 = imm,
@@ -86,6 +89,7 @@ static inline scc_x86_operand_value_t scc_x86_op_imm(i64 imm, u8 size_bits) {
 }
 static inline scc_x86_operand_value_t scc_x86_op_mem(scc_x86_mem_t mem,
                                                      u8 size_bits) {
+    Assert(size_bits % 8 == 0);
     scc_x86_operand_value_t o = {
         .kind = SCC_X86_OPR_MEM,
         .mem = mem,

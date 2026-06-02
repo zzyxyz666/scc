@@ -647,9 +647,9 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         scc_hir_value_ref_t index =
             scc_ast2ir_expr(ctx, expr->subscript.index, false);
         // 保证 index 至少 64 位，防止后端寄存器分配时宽度错误
-        scc_hir_type_t *idx_type =
-            scc_hir_module_get_type_by_value(scc_ast2ir_mir_module(ctx), index);
-        if (idx_type != nullptr &&
+        scc_hir_type_ref_t idx_type =
+            scc_hir_module_get_value(scc_ast2ir_mir_module(ctx), index)->type;
+        if (idx_type != SCC_CFG_ID_nullptr &&
             scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), idx_type) <
                 sizeof(void *) * 8) {
             scc_hir_type_t ptrw_desc;
@@ -720,14 +720,10 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         // 这里用简单的启发式：根据大小变化决定
         scc_hir_type_t *src_type = scc_hir_module_get_type_by_value(
             scc_ast2ir_mir_module(ctx), operand);
-        scc_hir_type_t *dst_type =
-            scc_hir_module_get_type(scc_ast2ir_mir_module(ctx), target_type);
-
-        usize src_size = scc_hir_module_type_size(
-            scc_ast2ir_mir_module(ctx),
-            src_type); // 你可能有这个函数，否则自行计算
+        usize src_size =
+            scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), operand);
         usize dst_size =
-            scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), dst_type);
+            scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), target_type);
 
         int conv_kind;
         if (dst_size > src_size) {
@@ -776,10 +772,8 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         }
 
         // 2. 计算大小
-        const scc_hir_type_t *type =
-            scc_hir_module_get_type(scc_ast2ir_mir_module(ctx), hir_type);
         usize dst_size =
-            scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), type);
+            scc_hir_module_type_size(scc_ast2ir_mir_module(ctx), hir_type);
 
         scc_ap_t val;
         val.data.digit = dst_size / 8;

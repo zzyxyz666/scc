@@ -244,7 +244,7 @@ sstream_drop:
 
     scc_ast2ir_ctx_t ast2ir_ctx;
     scc_hir_cprog_t cprog;
-    scc_hir_cprog_init(&cprog);
+    scc_hir_cprog_init(&cprog, &SCC_TYPE_ABI_WIN_X64);
     scc_ast2ir_ctx_init(&ast2ir_ctx, &SCC_TYPE_ABI_WIN_X64, &ast_module,
                         &cprog);
     scc_ast2ir_run(&ast2ir_ctx, translation_unit);

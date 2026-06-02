@@ -327,7 +327,11 @@ void scc_hir_dump_value_linear(scc_hir_dump_t *ctx,
     case SCC_HIR_VALUE_TAG_GLOBAL_ALLOC:
         scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s", value->name);
         scc_tree_dump_begin_line(ctx->dump_ctx);
-        scc_hir_dump_value_linear(ctx, value->data.global_alloc.value);
+        if (value->data.global_alloc.value) {
+            scc_hir_dump_value_linear(ctx, value->data.global_alloc.value);
+        } else {
+            scc_tree_dump_append(ctx->dump_ctx, "<zero initializer>");
+        }
         break;
     case SCC_HIR_VALUE_TAG_ARRAY:
         scc_tree_dump_append(ctx->dump_ctx, "const_array ");

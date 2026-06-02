@@ -508,7 +508,6 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
             }
             alloc_val_node = scc_hir_builder_global_alloca(
                 &ctx->builder, final_type_ref, init_val);
-            scc_vec_push(ctx->builder.cprog->global_vals, alloc_val_node);
         } else {
             alloc_val_node = scc_hir_builder_alloca(&ctx->builder,
                                                     final_type_ref, decl->name);
