@@ -492,10 +492,9 @@ scc_hir_value_ref_t scc_hir_builder_global_alloca(scc_hir_builder_t *builder,
                                                   scc_hir_type_ref_t type,
                                                   scc_hir_value_ref_t value) {
     SCC_HIR_BUILDER_CHECK_NO_BORROW(builder);
-    // 全局变量的实际类型是指向 type 的指针
-    scc_hir_type_t ptr_type = {.tag = SCC_HIR_TYPE_PTR,
-                               .data.pointer.base = type};
-    scc_hir_type_ref_t ptr_type_ref = scc_hir_builder_type(builder, &ptr_type);
+    scc_hir_type_ref_t ptr_type_ref = scc_hir_builder_type(
+        builder,
+        &(scc_hir_type_t){.tag = SCC_HIR_TYPE_PTR, .data.pointer.base = type});
 
     // FIXME
     char *name = scc_malloc(32);
@@ -612,28 +611,52 @@ scc_hir_value_ref_t scc_hir_builder_get_elem_ptr(scc_hir_builder_t *builder,
         builder, type_ref,
         scc_hir_module_get_type_by_value(GET_MODULE(builder), target));
     Assert(type_ref != nullptr);
-    scc_hir_type_t type = *type_ref;     // 拷贝一份，避免后续借用
+    scc_hir_type_t val_type = *type_ref; // 拷贝一份，避免后续借用
     SCC_HIR_BUILDER_END_BORROW(builder); // type_ref
 
-    if (type.tag == SCC_HIR_TYPE_PTR) {
+    if (val_type.tag == SCC_HIR_TYPE_PTR) {
+        scc_hir_type_ref_t base_ref = val_type.data.pointer.base;
         scc_hir_type_t *base_type = nullptr;
         SCC_HIR_BUILDER_BEGIN_BORROW(
             builder, base_type,
-            scc_hir_module_get_type(GET_MODULE(builder),
-                                    type_ref->data.pointer.base));
-        if (base_type->tag == SCC_HIR_TYPE_ARRAY) {
-            scc_hir_type_t type = (scc_hir_type_t){
-                .tag = SCC_HIR_TYPE_PTR,
-                .data.pointer.base = base_type->data.array.base,
-            };
-            SCC_HIR_BUILDER_END_BORROW(builder); // base_type
-            get_ptr_node.type = scc_hir_builder_type(builder, &type);
+            scc_hir_module_get_type(GET_MODULE(builder), base_ref));
+        Assert(base_type != nullptr);
+        scc_hir_type_tag_t base_tag = base_type->tag;
+
+        if (base_tag == SCC_HIR_TYPE_ARRAY) {
+            // 数组 GEP：返回指向元素类型的指针
+            scc_hir_type_ref_t elem_ref = base_type->data.array.base;
+            SCC_HIR_BUILDER_END_BORROW(builder);
+            get_ptr_node.type =
+                scc_hir_builder_type(builder, &(scc_hir_type_t){
+                                                  .tag = SCC_HIR_TYPE_PTR,
+                                                  .data.pointer.base = elem_ref,
+                                              });
+        } else if (base_tag == SCC_HIR_TYPE_STRUCT ||
+                   base_tag == SCC_HIR_TYPE_UNION) {
+            // 结构体/联合体 GEP：index 是字段编号，返回指向字段类型的指针
+            usize field_idx = 0;
+            scc_hir_value_t *idx_val =
+                scc_hir_module_get_value(GET_MODULE(builder), index);
+            if (idx_val && idx_val->tag == SCC_HIR_VALUE_TAG_INTEGER) {
+                field_idx = (usize)idx_val->data.integer.data.digit;
+            }
+            Assert(field_idx < scc_vec_size(base_type->data.aggregate.fields));
+            scc_hir_type_ref_t field_ref =
+                scc_vec_at(base_type->data.aggregate.fields, field_idx);
+            SCC_HIR_BUILDER_END_BORROW(builder);
+            get_ptr_node.type = scc_hir_builder_type(
+                builder, &(scc_hir_type_t){
+                             .tag = SCC_HIR_TYPE_PTR,
+                             .data.pointer.base = field_ref,
+                         });
         } else {
-            SCC_HIR_BUILDER_END_BORROW(builder); // base_type
-            get_ptr_node.type = scc_hir_builder_type(builder, &type);
+            // 其他类型：保持原指针类型
+            SCC_HIR_BUILDER_END_BORROW(builder);
+            get_ptr_node.type = scc_hir_builder_type(builder, &val_type);
         }
     } else {
-        get_ptr_node.type = scc_hir_builder_type(builder, &type);
+        get_ptr_node.type = scc_hir_builder_type(builder, &val_type);
     }
 
     scc_hir_value_ref_t value_ref =

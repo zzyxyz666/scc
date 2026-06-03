@@ -481,7 +481,8 @@ static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
                 scc_ast_expr_t *operand = parse_cast_expression(parser);
                 if (!operand) {
                     // FIXME postfix-expression
-                    scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
+                    scc_ast_expr_t *expr =
+                        SCC_AST_ALLOC_EXPR(parser->ast_module);
                     // FIXME pos
                     scc_ast_expr_lvalue_init(expr, type, type->base.loc);
                     operand = scc_parse_initializer(parser, expr);
@@ -681,7 +682,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         case SCC_TOK_L_PAREN: // left(args)
         {
             if (!scc_parser_next_consume(parser, nullptr))
-                return left;
+                goto done;
             pos = left->base.loc;
             scc_ast_expr_vec_t args;
             scc_vec_init(args);
@@ -719,7 +720,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         case SCC_TOK_DEREF: {
             scc_lexer_tok_t op_tok;
             if (!scc_parser_next_consume(parser, &op_tok))
-                return left;
+                goto done;
             scc_lexer_tok_t ident_tok;
             if (!scc_parser_next_consume(parser, &ident_tok) ||
                 ident_tok.type != SCC_TOK_IDENT) {
@@ -729,18 +730,22 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
                 parser_sync(parser);
                 return nullptr;
             }
-            const char *name = scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&ident_tok.lexeme));
+            const char *name = scc_ast_module_intern(
+                parser->ast_module, scc_str_as_cstr(&ident_tok.lexeme));
 
             scc_ast_expr_t *member = SCC_AST_ALLOC_EXPR(parser->ast_module);
             Assert(member != nullptr);
             if (op_tok.type == SCC_TOK_DOT) {
                 scc_ast_expr_member_init(member, left, name, ident_tok.loc);
-            } else {
+            } else if (op_tok.type == SCC_TOK_DEREF) {
                 scc_ast_expr_ptr_member_init(member, left, name, ident_tok.loc);
+            } else {
+                UNREACHABLE();
             }
 
             scc_lexer_tok_drop(&op_tok);
             left = member;
+            scc_parse_expr_sema(parser, member);
             break;
         }
         case SCC_TOK_ADD_ADD: // left++
@@ -748,7 +753,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         {
             scc_lexer_tok_t op_tok;
             if (!scc_parser_next_consume(parser, &op_tok))
-                return left;
+                goto done;
             scc_ast_expr_op_t op = map_token_to_unary_op(op_tok.type, false);
             scc_ast_expr_t *expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
             Assert(expr != nullptr);
@@ -762,6 +767,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         }
     }
 done:
+    scc_parse_expr_sema(parser, left);
     return left;
 }
 
@@ -787,8 +793,11 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
         Assert(expr != nullptr);
-        scc_ast_expr_identifier_init(expr, scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)),
-                                     tok.loc);
+        scc_ast_expr_identifier_init(
+            expr,
+            scc_ast_module_intern(parser->ast_module,
+                                  scc_str_as_cstr(&tok.lexeme)),
+            tok.loc);
         break;
     }
     case SCC_TOK_INT_LITERAL: {
@@ -796,8 +805,11 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
         Assert(expr != nullptr);
-        scc_ast_expr_literal_int_init(expr, scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)), false,
-                                      tok.loc);
+        scc_ast_expr_literal_int_init(
+            expr,
+            scc_ast_module_intern(parser->ast_module,
+                                  scc_str_as_cstr(&tok.lexeme)),
+            false, tok.loc);
         break;
     }
     case SCC_TOK_FLOAT_LITERAL: {
@@ -805,8 +817,11 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
         Assert(expr != nullptr);
-        scc_ast_expr_literal_float_init(expr, scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)),
-                                        false, tok.loc);
+        scc_ast_expr_literal_float_init(
+            expr,
+            scc_ast_module_intern(parser->ast_module,
+                                  scc_str_as_cstr(&tok.lexeme)),
+            false, tok.loc);
         break;
     }
     case SCC_TOK_CHAR_LITERAL: {
@@ -814,8 +829,11 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
         Assert(expr != nullptr);
-        scc_ast_expr_literal_char_init(expr, scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)),
-                                       false, tok.loc);
+        scc_ast_expr_literal_char_init(
+            expr,
+            scc_ast_module_intern(parser->ast_module,
+                                  scc_str_as_cstr(&tok.lexeme)),
+            false, tok.loc);
         break;
     }
     case SCC_TOK_STRING_LITERAL: {
@@ -835,13 +853,13 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             scc_str_append(&string, &tmp);
         }
 
-        const char *pooled_str = scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&string));
+        const char *pooled_str =
+            scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&string));
         scc_str_drop(&string);
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
         Assert(expr != nullptr);
         // FIXME loc
-        scc_ast_expr_literal_string_init(expr, pooled_str, false,
-                                         tok.loc);
+        scc_ast_expr_literal_string_init(expr, pooled_str, false, tok.loc);
         break;
     }
     case SCC_TOK_L_PAREN:

@@ -150,6 +150,7 @@ void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
             break;
         }
     }
+    scc_ring_reset(*input);
 
     scc_lexer_tok_vec_t output_vec;
     scc_pproc_expand_by_vec(macro_table, &expaned_buffer, &output_vec, false,

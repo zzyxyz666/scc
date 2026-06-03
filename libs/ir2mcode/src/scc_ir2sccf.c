@@ -39,7 +39,7 @@ static inline void scc_ir_symbol_to_sect_data(const scc_cfg_symbol_t *symbol,
         scc_vec_push(*sect_data, meta->data.init_data[i]);
     }
     // struct {
-    //     u8 *init_data; // 初始化数据（若为 NULL 则零初始化）
+    //     u8 *init_data; // 初始化数据（若为 nullptr 则零初始化）
     //     usize size;    // 数据大小（字节）
     //     int align;     // 对齐要求
     // } data;

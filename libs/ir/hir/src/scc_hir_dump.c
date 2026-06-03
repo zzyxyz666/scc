@@ -79,17 +79,16 @@ static const char *get_type_tag_str(scc_hir_type_tag_t tag) {
 
 static void dump_type_linear_with_visited(scc_hir_dump_t *ctx,
                                           scc_hir_type_ref_t type_ref,
-                                          scc_hashtable_t *visited) {
+                                          scc_hashtable_t *visited,
+                                          cbool extened) {
     if (!ctx || !type_ref) {
         LOG_ERROR("invalid parameter");
         return;
     }
     // 检查循环
     if (scc_hashtable_get(visited, (void *)(usize)type_ref)) {
-        scc_tree_dump_append(ctx->dump_ctx, " <recursive>");
-        return;
+        extened = false;
     }
-    scc_hashtable_set(visited, (void *)(usize)type_ref, (void *)1);
 
     scc_hir_type_t *type = scc_hir_module_get_type(GET_MODULE(ctx), type_ref);
     if (!type) {
@@ -117,12 +116,14 @@ static void dump_type_linear_with_visited(scc_hir_dump_t *ctx,
         break;
     case SCC_HIR_TYPE_ARRAY:
         scc_tree_dump_append(ctx->dump_ctx, "[");
-        dump_type_linear_with_visited(ctx, type->data.array.base, visited);
+        dump_type_linear_with_visited(ctx, type->data.array.base, visited,
+                                      extened);
         scc_tree_dump_append_fmt(ctx->dump_ctx, ", %zu]", type->data.array.len);
         break;
     case SCC_HIR_TYPE_PTR:
         scc_tree_dump_append(ctx->dump_ctx, "*");
-        dump_type_linear_with_visited(ctx, type->data.pointer.base, visited);
+        dump_type_linear_with_visited(ctx, type->data.pointer.base, visited,
+                                      extened);
         break;
     case SCC_HIR_TYPE_FUNC:
         scc_tree_dump_append(ctx->dump_ctx, "(");
@@ -130,25 +131,39 @@ static void dump_type_linear_with_visited(scc_hir_dump_t *ctx,
             if (i > 0)
                 scc_tree_dump_append(ctx->dump_ctx, ", ");
             dump_type_linear_with_visited(
-                ctx, scc_vec_at(type->data.function.params, i), visited);
+                ctx, scc_vec_at(type->data.function.params, i), visited,
+                extened);
         }
         if (type->data.function.ret_type) {
             scc_tree_dump_append(ctx->dump_ctx, ") -> ");
             dump_type_linear_with_visited(ctx, type->data.function.ret_type,
-                                          visited);
+                                          visited, extened);
         } else {
             scc_tree_dump_append(ctx->dump_ctx, ")");
         }
         break;
     case SCC_HIR_TYPE_STRUCT:
     case SCC_HIR_TYPE_UNION:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "%s {",
-                                 type->tag == SCC_HIR_TYPE_STRUCT ? "struct"
-                                                                  : "union");
-        for (usize i = 0; i < scc_vec_size(type->data.aggregate.fields); i++) {
-            dump_type_linear_with_visited(
-                ctx, scc_vec_at(type->data.aggregate.fields, i), visited);
-            scc_tree_dump_append(ctx->dump_ctx, ";");
+        scc_hashtable_set(visited, (void *)(usize)type_ref, (void *)1);
+        const char *tag_name =
+            type->tag == SCC_HIR_TYPE_STRUCT ? "struct" : "union";
+        if (type->name) {
+            scc_tree_dump_append_fmt(ctx->dump_ctx, "%s %s {", tag_name,
+                                     type->name);
+        } else {
+            scc_tree_dump_append_fmt(ctx->dump_ctx, "%s T%u {", tag_name,
+                                     type_ref);
+        }
+        if (extened) {
+            for (usize i = 0; i < scc_vec_size(type->data.aggregate.fields);
+                 i++) {
+                dump_type_linear_with_visited(
+                    ctx, scc_vec_at(type->data.aggregate.fields, i), visited,
+                    extened);
+                scc_tree_dump_append(ctx->dump_ctx, ";");
+            }
+        } else {
+            scc_tree_dump_append(ctx->dump_ctx, "...");
         }
         scc_tree_dump_append(ctx->dump_ctx, "}");
         break;
@@ -162,8 +177,28 @@ void scc_hir_dump_type_linear(scc_hir_dump_t *ctx,
                               scc_hir_type_ref_t type_ref) {
     scc_hashtable_t visited;
     scc_hashtable_usize_init(&visited);
-    dump_type_linear_with_visited(ctx, type_ref, &visited);
+    dump_type_linear_with_visited(ctx, type_ref, &visited, false);
     scc_hashtable_drop(&visited);
+}
+static void scc_hir_dump_types_linear(scc_hir_dump_t *ctx) {
+    scc_hir_module_t *module = GET_MODULE(ctx);
+    // 遍历所有类型（跳过索引0，保留给无效引用）
+    for (usize i = 1; i < scc_vec_size(module->types); i++) {
+        scc_hir_type_t *type = &module->types.data[i];
+        if (type->tag == SCC_HIR_TYPE_unknown)
+            continue;
+
+        scc_hashtable_t visited;
+        scc_hashtable_usize_init(&visited);
+
+        scc_tree_dump_begin_line(ctx->dump_ctx);
+        scc_tree_dump_node(ctx->dump_ctx, "T%u", (unsigned)i);
+        scc_tree_dump_append(ctx->dump_ctx, " = ");
+        dump_type_linear_with_visited(ctx, (scc_hir_type_ref_t)i, &visited,
+                                      true);
+
+        scc_hashtable_drop(&visited);
+    }
 }
 
 static void format_ref_or_value(scc_hir_dump_t *ctx,
@@ -249,12 +284,18 @@ void scc_hir_dump_value_linear(scc_hir_dump_t *ctx,
         // 值已经在 format 中输出，这里不需要再做
         break;
     case SCC_HIR_VALUE_TAG_AGGREGATE:
-        // 聚合类型：递归输出每个元素（每个占一行）
-        scc_vec_foreach(value->data.aggregate.fields, i) {
-            scc_hir_dump_value_linear(
-                ctx, scc_vec_at(value->data.aggregate.fields, i));
-            scc_tree_dump_append(ctx->dump_ctx, "\n");
+        scc_tree_dump_append(ctx->dump_ctx, "{");
+        if (scc_vec_size(value->data.aggregate.fields) > 0) {
+            scc_tree_dump_push(ctx->dump_ctx, true);
+            scc_vec_foreach(value->data.aggregate.fields, i) {
+                scc_tree_dump_begin_line(ctx->dump_ctx);
+                scc_hir_dump_value_linear(
+                    ctx, scc_vec_at(value->data.aggregate.fields, i));
+            }
+            scc_tree_dump_pop(ctx->dump_ctx);
+            scc_tree_dump_begin_line(ctx->dump_ctx);
         }
+        scc_tree_dump_append(ctx->dump_ctx, "}");
         return;
     case SCC_HIR_VALUE_TAG_ALLOC:
         scc_tree_dump_append(ctx->dump_ctx, "alloc");
@@ -325,8 +366,9 @@ void scc_hir_dump_value_linear(scc_hir_dump_t *ctx,
                                  value->data.arg_ref.idx);
         break;
     case SCC_HIR_VALUE_TAG_GLOBAL_ALLOC:
-        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s", value->name);
+        scc_tree_dump_append_fmt(ctx->dump_ctx, "global %s:", value->name);
         scc_tree_dump_begin_line(ctx->dump_ctx);
+        scc_tree_dump_append(ctx->dump_ctx, "  ");
         if (value->data.global_alloc.value) {
             scc_hir_dump_value_linear(ctx, value->data.global_alloc.value);
         } else {
@@ -422,6 +464,7 @@ void scc_hir_dump_func_linear(scc_hir_dump_t *ctx, scc_hir_func_ref_t func_ref,
 }
 
 void scc_hir_dump_cprog_linear(scc_hir_dump_t *ctx) {
+    scc_hir_dump_types_linear(ctx);
     for (usize i = 0; i < scc_vec_size(ctx->cprog->global_vals); i++) {
         scc_tree_dump_begin_line(ctx->dump_ctx);
         scc_hir_dump_value_linear(ctx, scc_vec_at(ctx->cprog->global_vals, i));

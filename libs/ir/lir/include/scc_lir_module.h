@@ -44,7 +44,7 @@ scc_lir_symbol_id_t scc_lir_module_add_func_decl(scc_lir_module_t *lir_module,
  * @param mod       模块
  * @param name      符号名
  * @param kind      种类 (DATA 或 EXTERN)
- * @param init_data 初始化数据 (若为 DATA 定义；若为 NULL 则零初始化)
+ * @param init_data 初始化数据 (若为 DATA 定义；若为 nullptr 则零初始化)
  * @param size      数据大小 (若为 EXTERN 可为 0)
  * @param align     对齐要求
  * @param attr      属性

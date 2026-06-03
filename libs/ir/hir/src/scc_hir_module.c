@@ -46,8 +46,16 @@ void scc_hir_module_drop(scc_hir_module_t *ctx) {
 
     for (usize i = 1; i < ctx->types.size; i++) {
         scc_hir_type_t *type = &ctx->types.data[i];
-        if (type->tag == SCC_HIR_TYPE_FUNC) {
+        switch (type->tag) {
+        case SCC_HIR_TYPE_FUNC:
             scc_vec_free(type->data.function.params);
+            break;
+        case SCC_HIR_TYPE_STRUCT:
+        case SCC_HIR_TYPE_UNION:
+            scc_vec_free(type->data.aggregate.fields);
+            break;
+        default:
+            break;
         }
     }
 

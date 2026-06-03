@@ -36,8 +36,8 @@ static void symtab_add_symbol(scc_sema_symtab_t *sema_symtab,
     if (scc_str_is_empty(&name)) {
         scc_sema_symtab_add_symbol(sema_symtab, decl->name, ast_node_ref);
     } else {
-        const char *pooled = scc_strpool_intern(&sema_symtab->name_pool,
-                                                scc_str_as_cstr(&name));
+        const char *pooled =
+            scc_strpool_intern(&sema_symtab->name_pool, scc_str_as_cstr(&name));
         scc_sema_symtab_add_symbol(sema_symtab, pooled, ast_node_ref);
         scc_str_drop(&name);
     }
@@ -58,6 +58,100 @@ static void type_callback(scc_sema_ctx_t *sema_ctx,
     return;
 }
 
+/* ---------- 类型解析辅助函数 (用于成员访问) ---------- */
+
+// 从 qual_type 解析到底层的 struct/union 声明（跟随 typedef 链）
+static scc_ast_decl_t *resolve_to_struct_decl(scc_ast_qual_type_t *type) {
+    if (!type)
+        return nullptr;
+
+    // 跟随 typedef 链
+    while (type->base.type == SCC_AST_TYPE_TYPEDEF) {
+        if (!type->type || !type->type->typedef_type.decl)
+            return nullptr;
+        if (type->type->typedef_type.decl->base.type != SCC_AST_DECL_TYPEDEF)
+            return nullptr;
+        type = type->type->typedef_type.decl->typedef_decl.type;
+        if (!type)
+            return nullptr;
+    }
+
+    if (type->base.type == SCC_AST_TYPE_STRUCT ||
+        type->base.type == SCC_AST_TYPE_UNION) {
+        if (type->type)
+            return type->type->record.decl;
+    }
+    return nullptr;
+}
+
+// 从表达式中解析出其 qual_type（用于确定基表达式的类型）
+static scc_ast_qual_type_t *resolve_expr_qual_type(scc_sema_ctx_t *sema_ctx,
+                                                   scc_ast_expr_t *expr) {
+    if (!expr)
+        return nullptr;
+
+    switch (expr->base.type) {
+    case SCC_AST_EXPR_IDENTIFIER: {
+        scc_ast_decl_t *decl = expr->identifier._target;
+        if (!decl)
+            return nullptr;
+        if (decl->base.type == SCC_AST_DECL_VAR)
+            return decl->var.type;
+        if (decl->base.type == SCC_AST_DECL_PARAM)
+            return decl->param.type;
+        return nullptr;
+    }
+    case SCC_AST_EXPR_MEMBER: {
+        scc_ast_qual_type_t *base_type =
+            resolve_expr_qual_type(sema_ctx, expr->member.base);
+        if (!base_type)
+            return nullptr;
+        scc_ast_decl_t *sd = resolve_to_struct_decl(base_type);
+        if (!sd)
+            return nullptr;
+        scc_ast_decl_vec_t *fields = &sd->record.fields;
+        if (expr->member._target_idx >= scc_vec_size(*fields))
+            return nullptr;
+        scc_ast_decl_t *field = scc_vec_at(*fields, expr->member._target_idx);
+        if (field->base.type == SCC_AST_DECL_VAR)
+            return field->var.type;
+        return nullptr;
+    }
+    case SCC_AST_EXPR_PTR_MEMBER: {
+        scc_ast_qual_type_t *base_type =
+            resolve_expr_qual_type(sema_ctx, expr->member.base);
+        if (!base_type || base_type->base.type != SCC_AST_TYPE_POINTER)
+            return nullptr;
+        scc_ast_qual_type_t *pointee =
+            base_type->type ? base_type->type->pointer.pointee : nullptr;
+        if (!pointee)
+            return nullptr;
+        scc_ast_decl_t *sd = resolve_to_struct_decl(pointee);
+        if (!sd)
+            return nullptr;
+        scc_ast_decl_vec_t *fields = &sd->record.fields;
+        if (expr->member._target_idx >= scc_vec_size(*fields))
+            return nullptr;
+        scc_ast_decl_t *field = scc_vec_at(*fields, expr->member._target_idx);
+        if (field->base.type == SCC_AST_DECL_VAR)
+            return field->var.type;
+        return nullptr;
+    }
+    case SCC_AST_EXPR_UNARY: {
+        if (expr->unary.op == SCC_AST_OP_INDIRECTION) {
+            scc_ast_qual_type_t *op_type =
+                resolve_expr_qual_type(sema_ctx, expr->unary.operand);
+            if (!op_type || op_type->base.type != SCC_AST_TYPE_POINTER)
+                return nullptr;
+            return op_type->type ? op_type->type->pointer.pointee : nullptr;
+        }
+        return nullptr;
+    }
+    default:
+        return nullptr;
+    }
+}
+
 static void expr_callback(scc_sema_ctx_t *sema_ctx,
                           scc_ast_node_kind_t node_type, void *node) {
     scc_sema_symtab_t *sema_symtab = sema_ctx->context;
@@ -67,18 +161,78 @@ static void expr_callback(scc_sema_ctx_t *sema_ctx,
     }
     scc_ast_expr_t *expr = SCC_AST_CAST_TO(scc_ast_expr_t, node);
     if (node_type == SCC_AST_EXPR_IDENTIFIER) {
-        scc_ast_node_t *node =
+        scc_ast_node_t *sym_node =
             scc_sema_symtab_lookup_symbol(sema_symtab, expr->identifier.name);
-        if (node == nullptr) {
+        if (sym_node == nullptr) {
             SCC_ERROR(expr->base.loc, "sema error: Identifier '%s' not found",
                       expr->identifier.name);
-        } else if (!SCC_AST_IS_A(scc_ast_decl_t, node)) {
+        } else if (!SCC_AST_IS_A(scc_ast_decl_t, sym_node)) {
             SCC_ERROR(expr->base.loc,
                       "sema error: Identifier '%s' is not a variable",
                       expr->identifier.name);
         } else {
-            expr->identifier._target = SCC_AST_CAST_TO(scc_ast_decl_t, node);
+            expr->identifier._target =
+                SCC_AST_CAST_TO(scc_ast_decl_t, sym_node);
         }
+        return;
+    }
+
+    if (node_type == SCC_AST_EXPR_MEMBER ||
+        node_type == SCC_AST_EXPR_PTR_MEMBER) {
+        scc_ast_expr_t *base = expr->member.base;
+
+        // 获取基表达式的 qual_type
+        scc_ast_qual_type_t *base_type = resolve_expr_qual_type(sema_ctx, base);
+        if (!base_type) {
+            SCC_ERROR(expr->base.loc,
+                      "cannot determine type for member access");
+            return;
+        }
+
+        // 对于 ->，基表达式应为指针类型，解引用得到目标 struct/union
+        scc_ast_decl_t *struct_decl = nullptr;
+        if (node_type == SCC_AST_EXPR_PTR_MEMBER) {
+            if (base_type->base.type != SCC_AST_TYPE_POINTER) {
+                SCC_ERROR(expr->base.loc,
+                          "base expression of '->' must be a pointer");
+                return;
+            }
+            scc_ast_qual_type_t *pointee =
+                base_type->type ? base_type->type->pointer.pointee : nullptr;
+            if (!pointee) {
+                SCC_ERROR(expr->base.loc,
+                          "cannot dereference pointer for '->'");
+                return;
+            }
+            struct_decl = resolve_to_struct_decl(pointee);
+        } else {
+            struct_decl = resolve_to_struct_decl(base_type);
+        }
+
+        if (!struct_decl) {
+            SCC_ERROR(expr->base.loc,
+                      "base expression is not a struct or union");
+            return;
+        }
+
+        // 按名称查找字段，计算 field index
+        scc_ast_decl_vec_t *fields = &struct_decl->record.fields;
+        cbool found = false;
+        for (usize i = 0; i < scc_vec_size(*fields); i++) {
+            scc_ast_decl_t *field = scc_vec_at(*fields, i);
+            if (field && field->name &&
+                scc_strcmp(field->name, expr->member.name) == 0) {
+                expr->member._target_idx = i;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            SCC_ERROR(expr->base.loc, "struct/union has no member '%s'",
+                      expr->member.name);
+        }
+        return;
     }
 
     return;

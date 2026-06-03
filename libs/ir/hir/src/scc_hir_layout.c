@@ -45,7 +45,8 @@ int scc_hir_type_align(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
             scc_hir_type_ref_t fr = scc_vec_at(type->data.aggregate.fields, i);
             int fa_bits = scc_hir_type_align(mod, fr, abi);
             int fs_bits = scc_hir_type_size(mod, fr, abi);
-            int fa2_bits = scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
+            int fa2_bits =
+                scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
             if (fa2_bits > max_align_bits)
                 max_align_bits = fa2_bits;
         }
@@ -116,14 +117,16 @@ int scc_hir_type_size(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
             scc_hir_type_ref_t fr = scc_vec_at(type->data.aggregate.fields, i);
             int fs_bits = scc_hir_type_size(mod, fr, abi);
             int fa_bits = scc_hir_type_align(mod, fr, abi);
-            int fa2_bits = scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
+            int fa2_bits =
+                scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
             offset_bits = SCC_ALIGN_UP(offset_bits, fa2_bits);
             offset_bits += fs_bits;
             if (fa2_bits > max_align_bits)
                 max_align_bits = fa2_bits;
         }
-        return SCC_ALIGN_UP(offset_bits,
-                            scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
+        return SCC_ALIGN_UP(
+            offset_bits,
+            scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
     }
 
     case SCC_HIR_TYPE_UNION: {
@@ -137,8 +140,9 @@ int scc_hir_type_size(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
             if (fa_bits > max_align_bits)
                 max_align_bits = fa_bits;
         }
-        return SCC_ALIGN_UP(max_size_bits,
-                            scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
+        return SCC_ALIGN_UP(
+            max_size_bits,
+            scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
     }
 
     default:
@@ -149,8 +153,8 @@ int scc_hir_type_size(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
 int scc_hir_field_offset(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
                          int field_idx, const scc_type_abi_t *abi) {
     scc_hir_type_t *type = scc_hir_module_get_type(mod, ref);
-    if (!type || (type->tag != SCC_HIR_TYPE_STRUCT &&
-                  type->tag != SCC_HIR_TYPE_UNION))
+    if (!type ||
+        (type->tag != SCC_HIR_TYPE_STRUCT && type->tag != SCC_HIR_TYPE_UNION))
         return 0;
 
     if (type->tag == SCC_HIR_TYPE_UNION)
@@ -162,10 +166,12 @@ int scc_hir_field_offset(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
         return 0;
 
     for (int i = 0; i < count; i++) {
-        scc_hir_type_ref_t fr = scc_vec_at(type->data.aggregate.fields, (usize)i);
+        scc_hir_type_ref_t fr =
+            scc_vec_at(type->data.aggregate.fields, (usize)i);
         int fs_bits = scc_hir_type_size(mod, fr, abi);
         int fa_bits = scc_hir_type_align(mod, fr, abi);
-        int fa2_bits = scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
+        int fa2_bits =
+            scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
         offset_bits = SCC_ALIGN_UP(offset_bits, fa2_bits);
         if (i == field_idx)
             return offset_bits;
@@ -178,9 +184,9 @@ scc_hir_aggregate_layout_t *
 scc_hir_aggregate_layout(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
                          const scc_type_abi_t *abi) {
     scc_hir_type_t *type = scc_hir_module_get_type(mod, ref);
-    if (!type || (type->tag != SCC_HIR_TYPE_STRUCT &&
-                  type->tag != SCC_HIR_TYPE_UNION))
-        return NULL;
+    if (!type ||
+        (type->tag != SCC_HIR_TYPE_STRUCT && type->tag != SCC_HIR_TYPE_UNION))
+        return nullptr;
 
     int fc = (int)scc_vec_size(type->data.aggregate.fields);
 
@@ -226,7 +232,8 @@ scc_hir_aggregate_layout(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
             scc_vec_at(type->data.aggregate.fields, (usize)i);
         int fs_bits = scc_hir_type_size(mod, fr, abi);
         int fa_bits = scc_hir_type_align(mod, fr, abi);
-        int fa2_bits = scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
+        int fa2_bits =
+            scc_type_abi_get_field_align(abi, fs_bits / 8, fa_bits / 8) * 8;
         offset_bits = SCC_ALIGN_UP(offset_bits, fa2_bits);
 
         al->fields[i].offset = offset_bits;
@@ -238,8 +245,9 @@ scc_hir_aggregate_layout(scc_hir_module_t *mod, scc_hir_type_ref_t ref,
             max_align_bits = fa2_bits;
     }
 
-    al->size = SCC_ALIGN_UP(offset_bits,
-                            scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
+    al->size = SCC_ALIGN_UP(
+        offset_bits,
+        scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8);
     al->align = scc_type_abi_get_aggregate_align(abi, max_align_bits / 8) * 8;
     return al;
 }

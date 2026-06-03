@@ -22,8 +22,7 @@ static inline cbool scc_lexer_peek_non_blank(scc_lexer_tok_ring_t *stream,
         scc_ring_peek(*stream, *out, ok);
         if (!ok || out->type != SCC_TOK_BLANK)
             break;
-        scc_ring_next_consume(*stream, *out, ok);
-        scc_lexer_tok_drop(out);
+        scc_ring_next(*stream, *out, ok);
     }
     return ok;
 }

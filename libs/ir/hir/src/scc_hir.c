@@ -117,6 +117,9 @@ void scc_hir_value_init(scc_hir_value_t *in, const char *name,
         in->data.conv.operand = 0;
         in->data.conv.target_type = 0;
         break;
+    case SCC_HIR_VALUE_TAG_AGGREGATE:
+        scc_vec_init(in->data.aggregate.fields);
+        break;
     default:
         UNREACHABLE();
         break;

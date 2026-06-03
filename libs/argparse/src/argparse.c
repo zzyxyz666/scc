@@ -171,12 +171,20 @@ static int validate_and_cleanup(scc_argparse_context_t *ctx,
     scc_vec_foreach(ctx->current_cmd->args, i) {
         scc_argparse_arg_t *arg = &scc_vec_at(ctx->current_cmd->args, i);
         if (arg->spec.flag_required) {
-            // 检查是否已存储（非空）
-            if (arg->spec.store.str_store == nullptr ||
-                *arg->spec.store.str_store == nullptr) {
-                errcode = SCC_ARGPARSE_ERR_MISSING_ARG;
-                ctx->err_ctx = arg->name;
-                goto END;
+            if (arg->spec.value_type == SCC_ARGPARSE_VAL_TYPE_LIST) {
+                if (arg->spec.store.vec_store == nullptr ||
+                    scc_vec_size(*arg->spec.store.vec_store) == 0) {
+                    errcode = SCC_ARGPARSE_ERR_MISSING_ARG;
+                    ctx->err_ctx = arg->name;
+                    goto END;
+                }
+            } else {
+                if (arg->spec.store.str_store == nullptr ||
+                    *arg->spec.store.str_store == nullptr) {
+                    errcode = SCC_ARGPARSE_ERR_MISSING_ARG;
+                    ctx->err_ctx = arg->name;
+                    goto END;
+                }
             }
         }
     }
@@ -265,9 +273,13 @@ static int handle_positional_arg(scc_argparse_context_t *ctx,
     if (ctx->positional_index < (int)scc_vec_size(ctx->current_cmd->args)) {
         scc_argparse_arg_t *arg =
             &scc_vec_at(ctx->current_cmd->args, ctx->positional_index);
-        *arg->spec.store.str_store = ctx->result.value;
+        if (arg->spec.value_type == SCC_ARGPARSE_VAL_TYPE_LIST) {
+            scc_vec_push(*arg->spec.store.vec_store, ctx->result.value);
+        } else {
+            *arg->spec.store.str_store = ctx->result.value;
+            ctx->positional_index++;
+        }
         arg->spec.raw_value = ctx->result.value;
-        ctx->positional_index++;
     } else {
         ctx->parsing_done = true;
         return SCC_ARGPARSE_ERR_UNKNOWN_ARG;

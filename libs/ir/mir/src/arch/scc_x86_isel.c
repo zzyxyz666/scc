@@ -266,58 +266,60 @@ static void emit_load_addr(scc_x86_64_isel_t *isel, scc_x86_operand_value_t dst,
                            i64 offset) {
     usize size_bits = dst.size_bits;
     Assert(size_bits == 64);
-    // 前置断言：dst 必须是寄存器
     Assert(dst.kind == SCC_X86_OPR_REG);
-    // scale 必须是 1,2,4,8 之一
-    Assert(scale == 1 || scale == 2 || scale == 4 || scale == 8);
 
     // ---- 处理 base ----
     scc_x86_operand_value_t base_reg = base;
     switch (base.kind) {
-    case SCC_X86_OPR_REG: {
-        base_reg = base;
-    } break;
-    case SCC_X86_OPR_RELOC: {
+    case SCC_X86_OPR_REG:
+        break;
+    case SCC_X86_OPR_RELOC:
         Assert(base.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL);
         base_reg = new_vreg_temp(isel, 64);
         scc_x86_emit_move(isel, base_reg, base);
-    } break;
-    case SCC_X86_OPR_MEM: {
+        break;
+    case SCC_X86_OPR_MEM:
         base_reg = new_vreg_temp(isel, 64);
         scc_x86_emit_move(isel, base_reg, base);
-    } break;
-    default: {
+        break;
+    default:
         Panic("Unsupported base kind %d in load_addr", base.kind);
     }
-    }
 
-    scc_x86_operand_value_t index_reg = index;
-    switch (index.kind) {
-    case SCC_X86_OPR_REG: {
-        index_reg = index;
-    } break;
-    case SCC_X86_OPR_RELOC: {
-        Assert(index.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL);
-        index_reg = new_vreg_temp(isel, 64);
-        scc_x86_emit_move(isel, index_reg, index);
-    } break;
-    case SCC_X86_OPR_MEM: {
-        index_reg = new_vreg_temp(isel, 64);
-        scc_x86_emit_move(isel, index_reg, index);
-    } break;
-    case SCC_X86_OPR_IMM: {
-        index_reg = new_vreg_temp(isel, index.size_bits);
-        scc_x86_emit_move(isel, index_reg, index);
-    } break;
-    default: {
-        Panic("Unsupported index kind %d in load_addr", base.kind);
-    }
+    // ---- 处理 index 和 scale ----
+    // scale=0 表示 struct/union 字段 GEP：字段索引已被折叠进 offset，
+    // x86-64 SIB 不支持 scale=0，所以跳 index register，直接用 base+disp
+    scc_x86_reg_t index_reg = SCC_X86_REG_INVALID;
+    int sib_scale = 1;
+    if (scale != 0) {
+        Assert(scale == 1 || scale == 2 || scale == 4 || scale == 8);
+        sib_scale = scale;
+        switch (index.kind) {
+        case SCC_X86_OPR_REG:
+            index_reg = index.reg;
+            break;
+        case SCC_X86_OPR_RELOC:
+            Assert(index.reloc.target == SCC_X86_RELOC_TARGET_SYMBOL);
+            index_reg = new_vreg_temp(isel, 64).reg;
+            scc_x86_emit_move(isel, scc_x86_op_preg(index_reg, 64), index);
+            break;
+        case SCC_X86_OPR_MEM:
+            index_reg = new_vreg_temp(isel, 64).reg;
+            scc_x86_emit_move(isel, scc_x86_op_preg(index_reg, 64), index);
+            break;
+        case SCC_X86_OPR_IMM:
+            index_reg = new_vreg_temp(isel, index.size_bits).reg;
+            scc_x86_emit_move(isel, scc_x86_op_preg(index_reg, 64), index);
+            break;
+        default:
+            Panic("Unsupported index kind %d in load_addr", index.kind);
+        }
     }
 
     scc_x86_operand_value_t mem_op =
         scc_x86_op_mem((scc_x86_mem_t){.base = base_reg.reg,
-                                       .index = index_reg.reg,
-                                       .scale = scale,
+                                       .index = index_reg,
+                                       .scale = sib_scale,
                                        .disp.displacement = offset,
                                        .disp.displacement_bits = 8},
                        size_bits);

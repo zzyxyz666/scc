@@ -27,9 +27,9 @@ static const scc_type_abi_t SCC_TYPE_ABI_WIN_X64 = {
     .long_double_size = 8,
     .va_list_size = 4,
 
-    .type_align = NULL,
+    .type_align = nullptr,
     .field_align = scc_win64_field_align,
-    .aggregate_align = NULL,
+    .aggregate_align = nullptr,
 };
 
 #endif /* __SCC_TYPE_ABI_WIN_X64_H__ */
