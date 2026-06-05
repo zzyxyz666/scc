@@ -1,4 +1,5 @@
 #include <sccf_builder.h>
+#include <sccf_log.h>
 
 void sccf_builder_init(sccf_builder_t *builder) {
     builder->aligned = 64;

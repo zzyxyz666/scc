@@ -45,7 +45,8 @@ void scc_hashtable_usize_init(scc_hashtable_t *ht) {
 }
 
 static usize next_power_of_two(usize n) {
-    if (n == 0) return 32;
+    if (n == 0)
+        return 32;
     n--;
     n |= n >> 1;
     n |= n >> 2;
@@ -56,8 +57,8 @@ static usize next_power_of_two(usize n) {
     return n + 1;
 }
 
-static scc_hashtable_entry_t *find_entry(scc_hashtable_t *ht, const void *key,
-                                         u32 hash) {
+static scc_hashtable_entry_t *find_entry(const scc_hashtable_t *ht,
+                                         const void *key, u32 hash) {
     if (ht->entries.cap == 0)
         return nullptr;
 

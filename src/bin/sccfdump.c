@@ -1,5 +1,7 @@
-#include <sccf_utils.h>
+#include <sccf_log.h>
+
 #include <argparse.h>
+#include <sccf_utils.h>
 
 void init_platform(void);
 
@@ -20,67 +22,96 @@ typedef struct {
 
 static const char *arch_name(sccf_enum_t arch) {
     switch (arch) {
-    case SCCF_ARCH_UNKNOWN: return "UNKNOWN";
-    case SCCF_ARCH_RISCV32: return "RISC-V 32";
-    case SCCF_ARCH_RISCV64: return "RISC-V 64";
-    case SCCF_ARCH_X86:     return "x86";
-    case SCCF_ARCH_AMD64:   return "AMD64";
-    default:                return "UNKNOWN";
+    case SCCF_ARCH_UNKNOWN:
+        return "UNKNOWN";
+    case SCCF_ARCH_RISCV32:
+        return "RISC-V 32";
+    case SCCF_ARCH_RISCV64:
+        return "RISC-V 64";
+    case SCCF_ARCH_X86:
+        return "x86";
+    case SCCF_ARCH_AMD64:
+        return "AMD64";
+    default:
+        return "UNKNOWN";
     }
 }
 
 static const char *type_name(sccf_enum_t type) {
     switch (type) {
-    case SCCF_TYPE_FLAG_EXECUTABLE: return "executable";
-    case SCCF_TYPE_FLAG_RELOCATABLE: return "relocatable";
-    case SCCF_TYPE_FLAG_EXE_RELOC:  return "exe+reloc";
-    default:                        return "UNKNOWN";
+    case SCCF_TYPE_FLAG_EXECUTABLE:
+        return "executable";
+    case SCCF_TYPE_FLAG_RELOCATABLE:
+        return "relocatable";
+    case SCCF_TYPE_FLAG_EXE_RELOC:
+        return "exe+reloc";
+    default:
+        return "UNKNOWN";
     }
 }
 
 static const char *sect_type_name(sccf_enum_t t) {
     switch (t) {
-    case SCCF_SECT_NONE:       return "NONE";
-    case SCCF_SECT_CODE:       return "CODE";
-    case SCCF_SECT_DATA:       return "DATA";
-    case SCCF_SECT_RODATA:     return "RODATA";
-    case SCCF_SECT_UNINIT_DATA: return "BSS";
-    case SCCF_SECT_SYMTAB:     return "SYMTAB";
-    case SCCF_SECT_STRTAB:     return "STRTAB";
-    case SCCF_SECT_RELOCS:     return "RELOCS";
-    default:                   return "UNKNOWN";
+    case SCCF_SECT_NONE:
+        return "NONE";
+    case SCCF_SECT_CODE:
+        return "CODE";
+    case SCCF_SECT_DATA:
+        return "DATA";
+    case SCCF_SECT_RODATA:
+        return "RODATA";
+    case SCCF_SECT_UNINIT_DATA:
+        return "BSS";
+    case SCCF_SECT_SYMTAB:
+        return "SYMTAB";
+    case SCCF_SECT_STRTAB:
+        return "STRTAB";
+    case SCCF_SECT_RELOCS:
+        return "RELOCS";
+    default:
+        return "UNKNOWN";
     }
 }
 
 static const char *sym_type_name(sccf_enum_t t) {
     switch (t) {
-    case SCCF_SYM_TYPE_UNDEF:  return "UNDEF";
-    case SCCF_SYM_TYPE_FUNC:   return "FUNC";
-    case SCCF_SYM_TYPE_DATA:   return "DATA";
-    case SCCF_SYM_TYPE_EXTERN: return "EXTERN";
-    default:                   return "?";
+    case SCCF_SYM_TYPE_UNDEF:
+        return "UNDEF";
+    case SCCF_SYM_TYPE_FUNC:
+        return "FUNC";
+    case SCCF_SYM_TYPE_DATA:
+        return "DATA";
+    case SCCF_SYM_TYPE_EXTERN:
+        return "EXTERN";
+    default:
+        return "?";
     }
 }
 
 static const char *sym_bind_name(sccf_enum_t b) {
     switch (b) {
-    case SCCF_SYM_BIND_LOCAL:  return "LOCAL";
-    case SCCF_SYM_BIND_GLOBAL: return "GLOBAL";
-    case SCCF_SYM_BIND_WEAK:   return "WEAK";
-    default:                   return "?";
+    case SCCF_SYM_BIND_LOCAL:
+        return "LOCAL";
+    case SCCF_SYM_BIND_GLOBAL:
+        return "GLOBAL";
+    case SCCF_SYM_BIND_WEAK:
+        return "WEAK";
+    default:
+        return "?";
     }
 }
 
 static void dump_header(const sccf_header_t *hdr) {
     scc_printf("header:\n");
-    scc_printf("  magic:      %c%c%c%c%c%c%c%c\n",
-           hdr->magic[0], hdr->magic[1], hdr->magic[2], hdr->magic[3],
-           hdr->magic[4], hdr->magic[5], hdr->magic[6], hdr->magic[7]);
+    scc_printf("  magic:      %c%c%c%c%c%c%c%c\n", hdr->magic[0], hdr->magic[1],
+               hdr->magic[2], hdr->magic[3], hdr->magic[4], hdr->magic[5],
+               hdr->magic[6], hdr->magic[7]);
     scc_printf("  type:       %u (%s)\n", hdr->type, type_name(hdr->type));
     scc_printf("  version:    %u\n", hdr->version);
     scc_printf("  arch:       %u (%s)\n", hdr->arch, arch_name(hdr->arch));
     scc_printf("  entry:      0x%llx\n", (unsigned long long)hdr->entry_point);
-    scc_printf("  sect_count: %llu\n", (unsigned long long)hdr->sect_header_num);
+    scc_printf("  sect_count: %llu\n",
+               (unsigned long long)hdr->sect_header_num);
 }
 
 static void dump_sections(u8 *base) {
@@ -88,14 +119,14 @@ static void dump_sections(u8 *base) {
     scc_printf("sections:\n");
     for (usize i = 0; i < (usize)hdr->sect_header_num; i++) {
         const sccf_sect_header_t *sh = sccf_sect_header(base, i);
-        if (!sh) break;
-        scc_printf("  [%-2llu] %-8s size=%-8llu data_sz=%-8llu align=%-8llu name=%.8s\n",
-               (unsigned long long)i,
-               sect_type_name(sh->sccf_sect_type),
-               (unsigned long long)sh->size,
-               (unsigned long long)sh->data_size,
-               (unsigned long long)sh->addralign,
-               sh->name);
+        if (!sh)
+            break;
+        scc_printf("  [%-2llu] %-8s size=%-8llu data_sz=%-8llu align=%-8llu "
+                   "name=%.8s\n",
+                   (unsigned long long)i, sect_type_name(sh->sccf_sect_type),
+                   (unsigned long long)sh->size,
+                   (unsigned long long)sh->data_size,
+                   (unsigned long long)sh->addralign, sh->name);
     }
 }
 
@@ -106,7 +137,7 @@ static void dump_symbols(u8 *base) {
         return;
     }
     usize str_idx = sccf_find_sect_by_type(base, SCCF_SECT_STRTAB);
-    const char *strtab = NULL;
+    const char *strtab = nullptr;
     if (str_idx < ((const sccf_header_t *)base)->sect_header_num) {
         strtab = (const char *)sccf_sect_data(base, str_idx);
     }
@@ -119,12 +150,10 @@ static void dump_symbols(u8 *base) {
     for (usize i = 0; i < count; i++) {
         const char *name = strtab ? strtab + syms[i].name_offset : "";
         scc_printf("  [%-2llu] %-8s %-6s %-8s 0x%-6llx %s\n",
-               (unsigned long long)i,
-               sym_type_name(syms[i].sccf_sym_type),
-               sym_bind_name(syms[i].sccf_sym_bind),
-               sect_type_name(syms[i].sccf_sect_type),
-               (unsigned long long)syms[i].sccf_sect_offset,
-               name);
+                   (unsigned long long)i, sym_type_name(syms[i].sccf_sym_type),
+                   sym_bind_name(syms[i].sccf_sym_bind),
+                   sect_type_name(syms[i].sccf_sect_type),
+                   (unsigned long long)syms[i].sccf_sect_offset, name);
     }
 }
 
@@ -137,16 +166,17 @@ static void dump_relocs(u8 *base) {
 
     const sccf_sect_header_t *sh = sccf_sect_header(base, reloc_idx);
     usize count = sh->size / sizeof(sccf_reloc_t);
-    const sccf_reloc_t *relocs = (const sccf_reloc_t *)sccf_sect_data(base, reloc_idx);
+    const sccf_reloc_t *relocs =
+        (const sccf_reloc_t *)sccf_sect_data(base, reloc_idx);
 
     scc_printf("relocations:\n");
     for (usize i = 0; i < count; i++) {
-        scc_printf("  [%-2llu] type=%-3u sect=%-8s sym=%-2llu offset=0x%-6llx\n",
-               (unsigned long long)i,
-               relocs[i].reloc_type,
-               sect_type_name(relocs[i].sect_type),
-               (unsigned long long)relocs[i].sym_idx,
-               (unsigned long long)relocs[i].offset);
+        scc_printf(
+            "  [%-2llu] type=%-3u sect=%-8s sym=%-2llu offset=0x%-6llx\n",
+            (unsigned long long)i, relocs[i].reloc_type,
+            sect_type_name(relocs[i].sect_type),
+            (unsigned long long)relocs[i].sym_idx,
+            (unsigned long long)relocs[i].offset);
     }
 }
 
@@ -160,19 +190,23 @@ static void dump_hex(u8 *base, int verbose) {
             continue;
 
         u8 *data = sccf_sect_data(base, i);
-        if (!data || sh->size == 0) continue;
+        if (!data || sh->size == 0)
+            continue;
 
         scc_printf("section [%-2llu] %.8s (%llu bytes):\n",
-               (unsigned long long)i, sh->name, (unsigned long long)sh->size);
+                   (unsigned long long)i, sh->name,
+                   (unsigned long long)sh->size);
         usize limit = verbose ? sh->size : (sh->size > 256 ? 256 : sh->size);
         for (usize j = 0; j < limit; j++) {
-            if (j % 16 == 0) scc_printf("  %08llx: ", (unsigned long long)j);
+            if (j % 16 == 0)
+                scc_printf("  %08llx: ", (unsigned long long)j);
             scc_printf("%02x ", data[j]);
-            if ((j + 1) % 16 == 0 || j + 1 == limit) scc_printf("\n");
+            if ((j + 1) % 16 == 0 || j + 1 == limit)
+                scc_printf("\n");
         }
         if (limit < sh->size)
             scc_printf("  ... (%llu more bytes)\n",
-                   (unsigned long long)(sh->size - limit));
+                       (unsigned long long)(sh->size - limit));
     }
 }
 
@@ -240,7 +274,8 @@ int main(int argc, const char **argv, const char **envp) {
     config.get_section_idx = -1;
 
     scc_argparse_t argparse;
-    scc_argparse_init(&argparse, hints[HINT_PROG_NAME], hints[HINT_DESCRIPTION]);
+    scc_argparse_init(&argparse, hints[HINT_PROG_NAME],
+                      hints[HINT_DESCRIPTION]);
     argparse.lang = lang;
 
     scc_argparse_cmd_t *root = scc_argparse_get_root(&argparse);
@@ -286,13 +321,17 @@ int main(int argc, const char **argv, const char **envp) {
     scc_argparse_cmd_add_opt(root, &opt_verbose);
 
     scc_argparse_opt_t opt_get_section;
-    scc_argparse_opt_init(&opt_get_section, 0, "get-section", hints[HINT_GET_SECTION]);
-    scc_argparse_spec_setup_string(&opt_get_section.spec, &config.get_section_name);
+    scc_argparse_opt_init(&opt_get_section, 0, "get-section",
+                          hints[HINT_GET_SECTION]);
+    scc_argparse_spec_setup_string(&opt_get_section.spec,
+                                   &config.get_section_name);
     scc_argparse_cmd_add_opt(root, &opt_get_section);
 
     scc_argparse_opt_t opt_get_section_idx;
-    scc_argparse_opt_init(&opt_get_section_idx, 0, "get-section-idx", hints[HINT_GET_SECTION_IDX]);
-    scc_argparse_spec_setup_int(&opt_get_section_idx.spec, &config.get_section_idx);
+    scc_argparse_opt_init(&opt_get_section_idx, 0, "get-section-idx",
+                          hints[HINT_GET_SECTION_IDX]);
+    scc_argparse_spec_setup_int(&opt_get_section_idx.spec,
+                                &config.get_section_idx);
     scc_argparse_cmd_add_opt(root, &opt_get_section_idx);
 
     scc_argparse_arg_t arg_file;
@@ -310,14 +349,14 @@ int main(int argc, const char **argv, const char **envp) {
 
     scc_file_t fp = scc_fopen(config.filepath, SCC_FILE_READ);
     if (!fp) {
-        LOG_ERROR("cannot open %s", config.filepath);
+        SCC_ERROR((scc_pos_t){0}, "cannot open %s", config.filepath);
         return 1;
     }
 
     usize fsize = scc_fsize(fp);
     if (fsize < sizeof(sccf_header_t)) {
-        LOG_ERROR("file too small: %s (%llu bytes)", config.filepath,
-                  (unsigned long long)fsize);
+        SCC_ERROR((scc_pos_t){0}, "file too small: %s (%llu bytes)",
+                  config.filepath, (unsigned long long)fsize);
         scc_fclose(fp);
         return 1;
     }
@@ -328,7 +367,7 @@ int main(int argc, const char **argv, const char **envp) {
     usize nread = scc_fread(fp, scc_vec_unsafe_get_data(buf), fsize);
     scc_fclose(fp);
     if (nread != fsize) {
-        LOG_ERROR("short read %s", config.filepath);
+        SCC_ERROR((scc_pos_t){0}, "short read %s", config.filepath);
         scc_vec_free(buf);
         return 1;
     }
@@ -347,14 +386,15 @@ int main(int argc, const char **argv, const char **envp) {
             const sccf_header_t *hdr = (const sccf_header_t *)base;
             for (usize i = 0; i < (usize)hdr->sect_header_num; i++) {
                 const sccf_sect_header_t *sh = sccf_sect_header(base, i);
-                if (sh && scc_memcmp(sh->name,
-                                     config.get_section_name, 8) == 0) {
+                if (sh &&
+                    scc_memcmp(sh->name, config.get_section_name, 8) == 0) {
                     idx = i;
                     break;
                 }
             }
             if (idx == (usize)-1) {
-                LOG_ERROR("section not found: %s", config.get_section_name);
+                SCC_ERROR((scc_pos_t){0}, "section not found: %s",
+                          config.get_section_name);
                 scc_vec_free(buf);
                 return 1;
             }
@@ -362,7 +402,8 @@ int main(int argc, const char **argv, const char **envp) {
 
         const sccf_sect_header_t *sh = sccf_sect_header(base, idx);
         if (!sh) {
-            LOG_ERROR("invalid section index: %d", config.get_section_idx);
+            SCC_ERROR((scc_pos_t){0}, "invalid section index: %d",
+                      config.get_section_idx);
             scc_vec_free(buf);
             return 1;
         }
@@ -377,7 +418,8 @@ int main(int argc, const char **argv, const char **envp) {
         } else if (config.output) {
             scc_file_t ofp = scc_fopen(config.output, SCC_FILE_WRITE);
             if (!ofp) {
-                LOG_ERROR("cannot open output: %s", config.output);
+                SCC_ERROR((scc_pos_t){0}, "cannot open output: %s",
+                          config.output);
                 scc_vec_free(buf);
                 return 1;
             }
@@ -398,12 +440,17 @@ int main(int argc, const char **argv, const char **envp) {
         dump_symbols(base);
         dump_relocs(base);
     } else {
-        if (config.dump_header) dump_header(&sccf.header);
-        if (config.dump_sections) dump_sections(base);
-        if (config.dump_symbols) dump_symbols(base);
-        if (config.dump_relocs) dump_relocs(base);
+        if (config.dump_header)
+            dump_header(&sccf.header);
+        if (config.dump_sections)
+            dump_sections(base);
+        if (config.dump_symbols)
+            dump_symbols(base);
+        if (config.dump_relocs)
+            dump_relocs(base);
     }
-    if (config.dump_hex) dump_hex(base, config.verbose);
+    if (config.dump_hex)
+        dump_hex(base, config.verbose);
 
     scc_vec_free(buf);
     return 0;

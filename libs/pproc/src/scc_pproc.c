@@ -1,3 +1,6 @@
+#define __SCC_PPROC_LOG_IMPL__
+#include <scc_pproc_log.h>
+
 #include <pproc_expand.h>
 #include <scc_lexer.h>
 #include <scc_lexer_utils.h>

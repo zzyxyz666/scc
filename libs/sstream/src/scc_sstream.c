@@ -1,3 +1,6 @@
+#define __SCC_SSTREAM_LOG_IMPL__
+#include <scc_sstream_log.h>
+
 #include <scc_sstream.h>
 
 // 内部扫描函数：从指定位置扫描下一个有效字符
@@ -91,7 +94,7 @@ int scc_sstream_init(scc_sstream_t *stream, const char *fname, int ring_size) {
     if (fsize == 0) {
         stream->fill_pos = scc_pos_create();
         stream->fill_pos.name = fname;
-        SCC_WARN(stream->fill_pos, "file size is 0");
+        LOG_WARN("file size is 0");
         scc_sstream_init_by_buffer(stream, "", 0, false, ring_size);
         return 0;
     }

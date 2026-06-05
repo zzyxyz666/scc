@@ -1,13 +1,8 @@
+#include <scc_mcode_log.h>
+
 #include <x86/scc_x86_encode.h>
 #include <x86/scc_x86_iform.h>
 #include <x86/scc_x86_reg.h>
-
-#if 1
-#ifdef LOG_INFO
-#undef LOG_INFO
-#endif
-#define LOG_INFO(...)
-#endif
 
 /* ---------- 内部辅助 ---------- */
 static inline void emit_u8(scc_mcode_t *m, uint8_t v) {
@@ -167,7 +162,7 @@ static void emit_rex(scc_mcode_t *m, const scc_x86_encoding_t *enc,
     if (b != SCC_X86_REG_INVALID && reg_rex_bit(b))
         rex |= 1;
     if (rex != 0x40) {
-        LOG_INFO("[REX] emit 0x%02x", (uint8_t)rex);
+        LOG_TRACE("[REX] emit 0x%02x", (uint8_t)rex);
         emit_u8(m, (uint8_t)rex);
     }
 }
@@ -249,7 +244,7 @@ static void emit_immediate(scc_mcode_t *m, const scc_x86_encoding_t *enc,
     else if (!scc_strcmp(oc2, "q"))
         imm_size = 8;
 
-    LOG_INFO("[IMM] val=%lld size=%d", imm_val, imm_size);
+    LOG_TRACE("[IMM] val=%lld size=%d", imm_val, imm_size);
     switch (imm_size) {
     case 1:
         emit_u8(m, (uint8_t)imm_val);
@@ -287,8 +282,8 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
     for (int i = 0; i < num_ops; i++) {
         const char *tname = tmpl[i].name;
         if (ops[i].kind == SCC_X86_OPR_REG) {
-            LOG_INFO("[OPD] %d: REG kind, name=\"%s\" reg=%d", i, tname,
-                     ops[i].reg);
+            LOG_TRACE("[OPD] %d: REG kind, name=\"%s\" reg=%d", i, tname,
+                      ops[i].reg);
             if (scc_strcmp(tname, "REG0") == 0)
                 reg_r = ops[i].reg;
             else if (scc_strcmp(tname, "REG1") == 0)
@@ -307,8 +302,8 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
             imm_idx = i;
         }
     }
-    LOG_INFO("[MODRM] reg_r=%d (ord=%d) reg_b=%d (ord=%d)", reg_r,
-             scc_reg_ordinal(reg_r), reg_b, scc_reg_ordinal(reg_b));
+    LOG_TRACE("[MODRM] reg_r=%d (ord=%d) reg_b=%d (ord=%d)", reg_r,
+              scc_reg_ordinal(reg_r), reg_b, scc_reg_ordinal(reg_b));
 
     uint8_t modrm = 0;
 
@@ -426,8 +421,8 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
             reg_b == SCC_X86_REG_INVALID) {
             modrm = 0xC0 | (reg_low3(reg_r) & 7);
             emit_u8(m, modrm);
-            LOG_INFO("[MODRM] single reg operand treated as rm, emit 0x%02x",
-                     modrm);
+            LOG_TRACE("[MODRM] single reg operand treated as rm, emit 0x%02x",
+                      modrm);
         } else {
             modrm = 0xC0;
             if (enc->modrm_reg_fix >= 0)
@@ -449,7 +444,7 @@ static void emit_modrm_sib_disp(scc_mcode_t *m,
         }
     }
 
-    LOG_INFO("[MODRM] emit byte 0x%02x", modrm);
+    LOG_TRACE("[MODRM] emit byte 0x%02x", modrm);
 
     // 立即数在 ModRM 后发射
     if (imm_idx >= 0) {
@@ -469,7 +464,7 @@ int scc_x86_encode_inst(scc_mcode_t *mcode, scc_x86_iform_t iform,
     int num_ops = info->num_explicit_ops;
     const scc_x86_encoding_t *enc = &info->encode;
     const scc_x86_operand_t *tmpl = info->ops;
-    LOG_INFO("[ENCODE] %s", info->iform_name);
+    LOG_TRACE("[ENCODE] %s", info->iform_name);
 
     scc_x86_reg_t reg_field = SCC_X86_REG_INVALID;
     scc_x86_reg_t rm_field = SCC_X86_REG_INVALID;
@@ -521,7 +516,7 @@ int scc_x86_encode_inst(scc_mcode_t *mcode, scc_x86_iform_t iform,
     }
 
     int op_width = infer_operand_width(info, ops);
-    LOG_INFO("[OPWIDTH] %d bits", op_width);
+    LOG_TRACE("[OPWIDTH] %d bits", op_width);
 
     if (!enc->has_modrm) {
         rm_field = reg_field;

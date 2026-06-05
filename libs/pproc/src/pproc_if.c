@@ -1,3 +1,5 @@
+#include <scc_pproc_log.h>
+
 #include <scc_lexer_utils.h>
 #include <scc_pproc.h>
 

@@ -104,6 +104,7 @@ A.2.1 Expressions
     constant-expression:
         conditional-expression
 */
+#include <scc_parser_log.h>
 
 #include <parser_utils.h>
 #include <scc_ast_utils.h>
@@ -342,6 +343,7 @@ static void parser_sync(scc_parser_t *parser) {
 
 static scc_ast_expr_t *parse_expression_with_precedence(scc_parser_t *parser,
                                                         int min_prec) {
+    LOG_TRACE("parse_expression_with_precedence(min_prec=%d)", min_prec);
     // 从最底层（cast-expression）开始
     scc_ast_expr_t *left = parse_cast_expression(parser);
     if (!left)
@@ -361,6 +363,7 @@ static scc_ast_expr_t *parse_expression_with_precedence(scc_parser_t *parser,
         if (!scc_parser_next_consume(parser, &op_tok))
             break;
         scc_ast_expr_op_t op = map_token_to_binary_op(op_tok.type);
+        LOG_TRACE("  binary op=%d at prec=%d", op, prec);
         scc_lexer_tok_drop(&op_tok);
 
         // 解析右操作数（优先级 +1，确保左结合）
@@ -377,10 +380,12 @@ static scc_ast_expr_t *parse_expression_with_precedence(scc_parser_t *parser,
         scc_ast_expr_binary_init(expr, op, left, right, left->base.loc);
         left = expr;
     }
+    LOG_TRACE("  => expr type=%d", left ? left->base.type : -1);
     return left;
 }
 // 赋值表达式（右结合）
 scc_ast_expr_t *scc_parse_assignment_expression(scc_parser_t *parser) {
+    LOG_TRACE("scc_parse_assignment_expression()");
     // 先解析左侧的 unary-expression（C 标准规定赋值左边必须是
     // unary-expression）
     scc_ast_expr_t *left = nullptr;
@@ -400,6 +405,7 @@ scc_ast_expr_t *scc_parse_assignment_expression(scc_parser_t *parser) {
         if (!scc_parser_next_consume(parser, &op_tok))
             return left;
         scc_ast_expr_op_t op = map_token_to_assign_op(op_tok.type);
+        LOG_TRACE("  assignment op=%d", op);
         scc_lexer_tok_drop(&op_tok);
 
         // 解析右侧（右结合：继续调用 parse_assignment_expression）
@@ -420,6 +426,7 @@ scc_ast_expr_t *scc_parse_assignment_expression(scc_parser_t *parser) {
 
 // 条件表达式（右结合）
 static scc_ast_expr_t *parse_conditional_expression(scc_parser_t *parser) {
+    LOG_TRACE("parse_conditional_expression()");
     scc_ast_expr_t *cond_expr =
         parse_expression_with_precedence(parser, PREC_LOGICAL_OR);
     if (!cond_expr)
@@ -466,6 +473,7 @@ static scc_ast_expr_t *parse_conditional_expression(scc_parser_t *parser) {
 
 // 类型转换表达式 (type-name) cast-expression
 static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
+    LOG_TRACE("parse_cast_expression()");
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     scc_ast_qual_type_t *type = nullptr;
     if (tok_ptr && tok_ptr->type == SCC_TOK_L_PAREN) {
@@ -476,6 +484,7 @@ static scc_ast_expr_t *parse_cast_expression(scc_parser_t *parser) {
         if (type) {
             // 消耗了类型名后，下一个应该是 ')'
             if (scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
+                LOG_TRACE("  detected type cast");
                 // 是类型转换，解析后面的 cast-expression（注意 cast-expression
                 // 可以嵌套）
                 scc_ast_expr_t *operand = parse_cast_expression(parser);
@@ -524,6 +533,7 @@ static scc_ast_expr_t *parse_unary_expression(scc_parser_t *parser) {
             & * + - ~ !
     */
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
+    LOG_TRACE("parse_unary_expression()");
     if (!tok_ptr)
         return nullptr;
 
@@ -543,6 +553,7 @@ static scc_ast_expr_t *parse_unary_expression(scc_parser_t *parser) {
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
         scc_ast_expr_op_t op = map_token_to_unary_op(tok.type, true);
+        LOG_TRACE("  unary op=%d", op);
         scc_pos_t pos = tok.loc;
         scc_lexer_tok_drop(&tok);
 
@@ -574,6 +585,7 @@ static scc_ast_expr_t *parse_unary_expression(scc_parser_t *parser) {
 
 // sizeof 表达式（特殊处理两种形式）
 static scc_ast_expr_t *parse_sizeof_expression(scc_parser_t *parser) {
+    LOG_TRACE("parse_sizeof_expression()");
     scc_lexer_tok_t tok_ptr;
     if (!scc_parser_next_consume(parser, &tok_ptr) ||
         tok_ptr.type != SCC_TOK_SIZEOF) {
@@ -606,6 +618,7 @@ static scc_ast_expr_t *parse_sizeof_expression(scc_parser_t *parser) {
         }
 
         Assert(type_name != nullptr);
+        LOG_TRACE("  sizeof(type)");
         scc_ast_expr_sizeof_init(expr, type_name, nullptr, pos);
         return expr;
     }
@@ -613,6 +626,7 @@ next:
     // 尝试解析 sizeof unary-expression
     scc_ast_expr_t *operand = parse_unary_expression(parser);
     if (operand != nullptr) {
+        LOG_TRACE("  sizeof(expr)");
         scc_ast_expr_sizeof_init(expr, nullptr, operand, pos);
         return expr;
     }
@@ -623,6 +637,7 @@ next:
 
 // 后缀表达式
 static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
+    LOG_TRACE("parse_postfix_expression()");
     scc_ast_expr_t *left = parse_primary_expression(parser);
     const scc_lexer_tok_t *tok_ptr = nullptr;
     scc_pos_t pos = scc_pos_create();
@@ -658,6 +673,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         switch (tok_ptr->type) {
         case SCC_TOK_L_BRACKET: // left[expr]
         {
+            LOG_TRACE("  postfix: array subscript");
             if (!scc_parser_next_consume(parser, nullptr))
                 return left;
             pos = left->base.loc;
@@ -681,6 +697,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         }
         case SCC_TOK_L_PAREN: // left(args)
         {
+            LOG_TRACE("  postfix: function call");
             if (!scc_parser_next_consume(parser, nullptr))
                 goto done;
             pos = left->base.loc;
@@ -718,6 +735,8 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         }
         case SCC_TOK_DOT:
         case SCC_TOK_DEREF: {
+            LOG_TRACE("  postfix: member access (%s)",
+                      tok_ptr->type == SCC_TOK_DOT ? "." : "->");
             scc_lexer_tok_t op_tok;
             if (!scc_parser_next_consume(parser, &op_tok))
                 goto done;
@@ -751,6 +770,7 @@ static scc_ast_expr_t *parse_postfix_expression(scc_parser_t *parser) {
         case SCC_TOK_ADD_ADD: // left++
         case SCC_TOK_SUB_SUB: // left--
         {
+            LOG_TRACE("  postfix: inc/dec");
             scc_lexer_tok_t op_tok;
             if (!scc_parser_next_consume(parser, &op_tok))
                 goto done;
@@ -781,6 +801,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
             string-literal
             ( expression )
     */
+    LOG_TRACE("parse_primary_expression()");
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     if (!tok_ptr)
         return nullptr;
@@ -789,6 +810,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
     scc_ast_expr_t *expr = nullptr;
     switch (tok_ptr->type) {
     case SCC_TOK_IDENT: {
+        LOG_TRACE("  primary: identifier");
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
@@ -801,6 +823,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         break;
     }
     case SCC_TOK_INT_LITERAL: {
+        LOG_TRACE("  primary: int literal");
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
@@ -813,6 +836,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         break;
     }
     case SCC_TOK_FLOAT_LITERAL: {
+        LOG_TRACE("  primary: float literal");
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
@@ -825,6 +849,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         break;
     }
     case SCC_TOK_CHAR_LITERAL: {
+        LOG_TRACE("  primary: char literal");
         if (!scc_parser_next_consume(parser, &tok))
             return nullptr;
         expr = SCC_AST_ALLOC_EXPR(parser->ast_module);
@@ -837,6 +862,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         break;
     }
     case SCC_TOK_STRING_LITERAL: {
+        LOG_TRACE("  primary: string literal");
         scc_str_t string = scc_str_empty();
         scc_lexer_tok_t tok;
         while (1) {
@@ -863,6 +889,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
         break;
     }
     case SCC_TOK_L_PAREN:
+        LOG_TRACE("  primary: parenthesized expression");
         scc_parser_next_consume(parser, nullptr);
         expr = scc_parse_expression(parser);
         if (!scc_parser_consume_if(parser, SCC_TOK_R_PAREN)) {
@@ -882,6 +909,7 @@ static scc_ast_expr_t *parse_primary_expression(scc_parser_t *parser) {
 }
 
 scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
+    LOG_DEBUG("scc_parse_expression()");
     scc_ast_expr_t *left = scc_parse_assignment_expression(parser);
     if (!left)
         return nullptr;
@@ -892,6 +920,7 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
         if (tok_ptr == nullptr || tok_ptr->type != SCC_TOK_COMMA) {
             break;
         }
+        LOG_TRACE("  comma expression");
         scc_pos_t pos = tok_ptr->loc;
         scc_parser_next_consume(parser, nullptr);
 
@@ -909,6 +938,7 @@ scc_ast_expr_t *scc_parse_expression(scc_parser_t *parser) {
 }
 
 scc_ast_expr_t *scc_parser_constant_expression(scc_parser_t *parser) {
+    LOG_DEBUG("scc_parser_constant_expression()");
     // TODO check constant
     return parse_conditional_expression(parser);
 }

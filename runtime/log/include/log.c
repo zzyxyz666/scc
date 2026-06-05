@@ -25,8 +25,8 @@ int log_default_handler(logger_t *module, log_level_t level, const char *file,
     case LOG_LEVEL_TRACE: level_str = "TRACE"; break;
     default:              level_str = "NOTSET"; break;
     }
-    /// @note: 定义 __LOG_NO_COLOR__ 会取消颜色输出
-    #ifndef __LOG_NO_COLOR__
+/// @note: 定义 __LOG_NO_COLOR__ 会取消颜色输出
+#ifndef __LOG_NO_COLOR__
     const char *color_code;
     switch (level) {
         case LOG_LEVEL_DEBUG: color_code = ANSI_FG_CYAN; break;
@@ -54,7 +54,6 @@ int log_default_handler(logger_t *module, log_level_t level, const char *file,
     }
     va_end(args);
     log_puts(module->buf);
-    log_puts("\n");
     // for clangd warning
     // clang-analyzer-deadcode.DeadStores
     (void)color_code;

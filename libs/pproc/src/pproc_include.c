@@ -1,3 +1,5 @@
+#include <scc_pproc_log.h>
+
 #include <pproc_expand.h>
 #include <scc_core_ring.h>
 #include <scc_path.h>
@@ -39,9 +41,8 @@ static int switch_file_stack(scc_pproc_t *pp, scc_str_t *fname, scc_pos_t *pos,
     return -1;
 FOPEN:
     if ((int)scc_vec_size(pp->file_stack) >= pp->config.max_include_depth) {
-        SCC_FATAL(*pos, "include depth exceeds maximum (%d)",
+        LOG_FATAL("Include depth exceeds maximum (%d)",
                   pp->config.max_include_depth);
-        LOG_FATAL("Include depth is too deep...");
     }
 
     scc_pproc_file_t *file = scc_malloc(sizeof(scc_pproc_file_t));

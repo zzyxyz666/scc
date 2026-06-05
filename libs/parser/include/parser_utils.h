@@ -71,7 +71,6 @@ static inline void scc_parser_reset(scc_parser_t *parser) {
     scc_ring_reset(*parser->ring);
 }
 
-#include <scc_pos_log.h>
 static inline scc_pos_t scc_parser_got_current_pos(scc_parser_t *parser) {
     const scc_lexer_tok_t *tok = scc_parser_peek(parser);
     scc_pos_t pos = scc_pos_create();

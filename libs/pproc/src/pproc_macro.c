@@ -1,3 +1,5 @@
+#include <scc_pproc_log.h>
+
 #include <pproc_macro.h>
 
 // 创建宏对象

@@ -1,3 +1,6 @@
+#define __SCC_MIR_LOG_IMPL__
+#include <scc_mir_log.h>
+
 #include <scc_mir.h>
 
 void scc_mir_func_meta_init(scc_mir_func_meta_t *func_meta) {

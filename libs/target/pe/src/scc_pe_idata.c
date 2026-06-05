@@ -1,3 +1,5 @@
+#include <scc_pe_log.h>
+
 #include <scc_pe_idata.h>
 
 // RVA Relative Virtual Address

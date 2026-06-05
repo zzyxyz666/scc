@@ -2,6 +2,7 @@
  * @file scc_hir2lir.c
  * @brief 将高级 IR (scc_ir) 降级为低层 LIR (scc_lir)
  */
+#include <scc_lir_log.h>
 
 #include <scc_hashtable.h>
 #include <scc_hir2lir.h>
@@ -323,6 +324,7 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
     if (scc_hashtable_get(&ctx->value_to_vreg, (void *)(uintptr_t)value_ref))
         return;
 
+    LOG_TRACE("translate val_ref=%zu tag=%d", (size_t)value_ref, value->tag);
     u8 size_bits = 0;
     scc_lir_ext_t ext = SCC_LIR_EXT_NONE;
     ir_type_to_lir_size_ext(ctx->hir_module, value->type, &size_bits, &ext);
@@ -643,6 +645,9 @@ static void translate_hir_value(ir2lir_ctx_t *ctx, scc_hir_value_t *value,
 
 static void translate_func(ir2lir_ctx_t *ctx, scc_hir_func_t *ir_func) {
     scc_hir_func_meta_t *func_meta = SCC_HIR_FUNC_META(ir_func);
+    LOG_DEBUG("translate func '%s' (%zu bblocks)",
+              ir_func->name ? ir_func->name : "?",
+              scc_vec_size(ir_func->bblocks));
 
     scc_lir_func_meta_t *lir_func_meta =
         scc_malloc(sizeof(scc_lir_func_meta_t));
@@ -689,6 +694,8 @@ static void translate_func(ir2lir_ctx_t *ctx, scc_hir_func_t *ir_func) {
 }
 
 void scc_hir2lir(scc_lir_module_t *module, scc_hir_cprog_t *cprog) {
+    LOG_INFO("HIR -> LIR lowering start (%zu funcs)",
+             scc_vec_size(cprog->func_defs));
     Assert(module != nullptr && cprog != nullptr);
 
     // FIXME

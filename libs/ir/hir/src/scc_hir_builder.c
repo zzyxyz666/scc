@@ -1,3 +1,5 @@
+#include <scc_hir_log.h>
+
 #include <scc_hir_builder.h>
 #include <scc_hir_def.h>
 #include <scc_hir_prog.h>

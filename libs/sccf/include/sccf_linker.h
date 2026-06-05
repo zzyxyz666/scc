@@ -13,6 +13,12 @@ typedef struct {
     scc_hashtable_t str2offset;
     sccf_sym_vec_t symtab;
     sccf_reloc_vec_t relocs;
+    const char *entry_symbol_name;
 } sccf_linker_t;
+
+void sccf_linker_init(sccf_linker_t *linker);
+void sccf_linker_add_sccf(sccf_linker_t *linker, const sccf_t *sccf);
+void sccf_linker_set_entry_symbol_name(sccf_linker_t *linker, const char *name);
+const sccf_t *sccf_linker_link(sccf_linker_t *linker);
 
 #endif /* __SCC_FORMAT_LINKER_H__ */

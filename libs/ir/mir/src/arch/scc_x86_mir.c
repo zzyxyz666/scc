@@ -1,3 +1,5 @@
+#include <scc_mir_log.h>
+
 #include <arch/scc_x86_mir.h>
 
 static inline scc_x86_iform_t

@@ -1,3 +1,6 @@
+#define __SCC_HIR_LOG_IMPL__
+#include <scc_hir_log.h>
+
 #include <scc_hir.h>
 
 void scc_hir_type_init(scc_hir_type_t *in, scc_hir_type_tag_t tag) {

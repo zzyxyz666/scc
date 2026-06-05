@@ -1,3 +1,6 @@
+#define __SCC_PARSER_LOG_IMPL__
+#include <scc_parser_log.h>
+
 #include <parser_utils.h>
 #include <scc_parser.h>
 
@@ -55,6 +58,7 @@ void scc_parser_drop(scc_parser_t *parser) {
 }
 
 scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
+    LOG_INFO("start parsing translation unit");
     scc_ast_translation_unit_t *unit =
         scc_malloc(sizeof(scc_ast_translation_unit_t));
     if (!unit)
@@ -71,6 +75,8 @@ scc_ast_translation_unit_t *scc_parse_translation_unit(scc_parser_t *parser) {
     while (1) {
         scc_ast_decl_t *decl = scc_parse_declaration(parser);
         if (decl != nullptr) {
+            LOG_DEBUG("parsed declaration type=%d name='%s'", decl->base.type,
+                      decl->name ? decl->name : "?");
             scc_vec_push(unit->declarations, decl);
         } else {
             parser->errcode = 1;

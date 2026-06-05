@@ -1,3 +1,5 @@
+#include <scc_pproc_log.h>
+
 #include <pproc_expand.h>
 #include <scc_lexer_utils.h>
 #include <scc_pproc.h>
@@ -125,6 +127,8 @@ void scc_pproc_expand_by_src(scc_pproc_macro_table_t *macro_table,
                              scc_lexer_tok_ring_t *output,
                              const scc_pproc_macro_t *macro,
                              cbool need_keep_org_pos) {
+    LOG_DEBUG("expand macro '%s' type=%s", scc_str_as_cstr(&macro->name),
+              macro->type == SCC_PP_MACRO_OBJECT ? "object" : "function");
     scc_lexer_tok_vec_t expaned_buffer;
     scc_vec_init(expaned_buffer);
 
@@ -412,6 +416,8 @@ static void concact(scc_pproc_expand_t *ctx, scc_lexer_tok_vec_t *tok_buffer,
 
 static inline void expand_function_macro(scc_pproc_expand_t *ctx,
                                          const scc_pproc_macro_t *macro) {
+    LOG_DEBUG("expand function macro '%s' (line %d)",
+              scc_str_as_cstr(&macro->name), ctx->call_pos.line);
 
     scc_lexer_tok_vec_t tok_buffer;
     scc_vec_init(tok_buffer);
@@ -543,6 +549,7 @@ static inline void expand_function_macro(scc_pproc_expand_t *ctx,
 
 static inline void expand_object_macro(scc_pproc_expand_t *ctx,
                                        const scc_pproc_macro_t *macro) {
+    LOG_DEBUG("expand object macro '%s'", scc_str_as_cstr(&macro->name));
     scc_lexer_tok_vec_t tok_buffer;
     scc_vec_init(tok_buffer);
 
@@ -578,13 +585,13 @@ static inline void expand_object_macro(scc_pproc_expand_t *ctx,
 static cbool parse_defined(scc_pproc_expand_t *expand_ctx, scc_pos_t *tok_pos) {
     scc_lexer_tok_t next_tok = {0};
     if (scc_lexer_next_non_blank(expand_ctx->input, &next_tok) == false) {
-        SCC_ERROR(*tok_pos, "Unexpected before defined EOF");
+        SCC_ERROR(*tok_pos, "unexpected before 'defined' EOF");
     }
     if (next_tok.type == SCC_TOK_L_PAREN) {
         scc_lexer_tok_drop(&next_tok);
         scc_lexer_next_non_blank(expand_ctx->input, &next_tok);
         if (scc_get_tok_subtype(next_tok.type) != SCC_TOK_SUBTYPE_IDENTIFIER) {
-            SCC_ERROR(next_tok.loc, "Expected identifier before defined");
+            SCC_ERROR(next_tok.loc, "expected identifier before 'defined'");
             scc_lexer_tok_drop(&next_tok);
         }
 
@@ -603,7 +610,7 @@ static cbool parse_defined(scc_pproc_expand_t *expand_ctx, scc_pos_t *tok_pos) {
                 scc_lexer_tok_drop(&next_tok);
                 return false;
             } else {
-                SCC_ERROR(next_tok.loc, "Expected ')'");
+                SCC_ERROR(next_tok.loc, "expected ')'");
                 scc_lexer_tok_drop(&next_tok);
             }
         }
@@ -652,10 +659,14 @@ void scc_pproc_expand_macro(scc_pproc_expand_t *expand_ctx) {
 
         if (macro == nullptr || need_skip(expand_ctx, macro)) {
             // FIXME maybe keyword is error or don't parse c keyword or number
+            LOG_DEBUG("skip macro expansion for '%s'",
+                      scc_str_as_cstr(&tok.lexeme));
             tok.type += SCC_TOK_DISABLED;
             scc_vec_push(expand_ctx->output, tok);
             continue;
         }
+        LOG_DEBUG("expand macro '%s' type=%s", scc_str_as_cstr(&tok.lexeme),
+                  macro->type == SCC_PP_MACRO_OBJECT ? "object" : "function");
         expand_ctx->need_rescan = true;
 
         expand_ctx->call_pos = tok.loc;

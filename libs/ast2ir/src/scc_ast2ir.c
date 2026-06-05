@@ -1,3 +1,6 @@
+#define __SCC_AST2IR_LOG_IMPL__
+#include <scc_ast2ir_log.h>
+
 #include <scc_ast2ir.h>
 #include <scc_ast_def.h>
 #include <scc_ast_utils.h>
@@ -192,6 +195,7 @@ void scc_ast2ir_stmt(scc_ast2ir_ctx_t *ctx, const scc_ast_stmt_t *stmt) {
         return;
     }
 
+    LOG_DEBUG("stmt type=%d", stmt->base.type);
     switch (stmt->base.type) {
     case SCC_AST_STMT_COMPOUND: {
         scc_vec_foreach(stmt->compound.block_items, i) {
@@ -542,6 +546,7 @@ void scc_ast2ir_decl(scc_ast2ir_ctx_t *ctx, const scc_ast_decl_t *decl,
         break;
     }
     case SCC_AST_DECL_FUNC: {
+        LOG_DEBUG("function '%s'", decl->name);
         scc_hir_type_ref_t func_type_ref =
             scc_ast2ir_type(ctx, decl->func.type);
         scc_hir_func_ref_t func_ref =
@@ -674,6 +679,8 @@ void scc_ast2ir_run(scc_ast2ir_ctx_t *ctx,
                     const scc_ast_translation_unit_t *tu) {
     Assert(ctx != nullptr && tu != nullptr);
 
+    LOG_INFO("translating %zu declaration(s) to HIR",
+             scc_vec_size(tu->declarations));
     scc_vec_foreach(tu->declarations, i) {
         scc_ast_decl_t *decl = scc_vec_at(tu->declarations, i);
         scc_ast2ir_decl(ctx, decl, true);

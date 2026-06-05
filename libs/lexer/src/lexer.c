@@ -1,4 +1,6 @@
-#include <lexer_log.h>
+#define __SCC_LEXER_LOG_IMPL__
+#include <scc_lexer_log.h>
+
 #include <scc_lexer.h>
 
 static const struct {
@@ -153,7 +155,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
             while (1) {
                 if (!next_char(lexer, &lex, &cur)) {
                     // 文件结束，注释未闭合
-                    LOG_ERROR("Unterminated block comment");
+                    SCC_ERROR(start_loc, "unterminated block comment");
                     break;
                 }
                 if (cur.character == '*' && peek_char(lexer, &next) &&
@@ -234,7 +236,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         next_char(lexer, &lex, &cur); // 开头的 '
         while (1) {
             if (!peek_char(lexer, &cur)) {
-                LOG_ERROR("Unterminated character literal");
+                SCC_ERROR(start_loc, "unterminated character literal");
                 break;
             }
             if (cur.character == '\'') {
@@ -257,7 +259,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
         next_char(lexer, &lex, &cur); // 开头的 "
         while (1) {
             if (!peek_char(lexer, &cur)) {
-                LOG_ERROR("Unterminated string literal");
+                SCC_ERROR(start_loc, "unterminated string literal");
                 break;
             }
             if (cur.character == '"') {
@@ -487,7 +489,7 @@ void scc_lexer_get_token(scc_lexer_t *lexer, scc_lexer_tok_t *token) {
     token->type = token->type; // 上面已设
     token->loc = start_loc;
     token->lexeme = lex; // 转移所有权
-    LEX_DEBUG("get token `%s` (%s) at %s:%d:%d", scc_get_tok_name(token->type),
+    LOG_DEBUG("get token `%s` (%s) at %s:%d:%d", scc_get_tok_name(token->type),
               scc_str_as_cstr(&token->lexeme), token->loc.name, token->loc.line,
               token->loc.col);
 }

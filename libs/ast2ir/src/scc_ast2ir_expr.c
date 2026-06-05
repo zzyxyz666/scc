@@ -1,3 +1,5 @@
+#include <scc_ast2ir_log.h>
+
 #include <scc_ast2ir.h>
 #include <scc_ast_def.h>
 #include <scc_ast_utils.h>
@@ -158,9 +160,11 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         return 0;
     }
 
+    LOG_DEBUG("expr type=%d is_lvalue=%d", expr->base.type, (int)is_lvalue);
     cbool is_assign = true;
     switch (expr->base.type) {
     case SCC_AST_EXPR_BINARY: {
+        LOG_DEBUG("  binary op=%d", expr->binary.op);
         scc_ast_expr_t tmp_expr;
         scc_hir_value_ref_t lhs = SCC_HIR_REF_nullptr,
                             rhs = SCC_HIR_REF_nullptr;
@@ -365,6 +369,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         return scc_hir_builder_binop(&ctx->builder, op, lhs, rhs);
     } break;
     case SCC_AST_EXPR_UNARY: {
+        LOG_DEBUG("  unary op=%d", expr->unary.op);
         if (expr->unary.op == SCC_AST_OP_ADDRESS_OF) {
             return scc_ast2ir_expr(ctx, expr->unary.operand, true);
         } else if (expr->unary.op == SCC_AST_OP_INDIRECTION) {
@@ -508,6 +513,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         UNREACHABLE();
     } break;
     case SCC_AST_EXPR_COND: {
+        LOG_DEBUG("  ternary conditional");
         scc_hir_type_ref_t true_type = SCC_HIR_REF_nullptr;
         scc_hir_type_ref_t false_type = SCC_HIR_REF_nullptr;
 
@@ -559,7 +565,10 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         return scc_hir_builder_load(&ctx->builder, result_slot);
     } break;
     case SCC_AST_EXPR_CALL: {
-        // 转换参数
+        LOG_DEBUG("  call '%s'",
+                  expr->call.callee->identifier._target
+                      ? expr->call.callee->identifier._target->name
+                      : "?");
         scc_hir_value_ref_vec_t args;
         scc_vec_init(args);
 
@@ -640,7 +649,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         return node;
     }
     case SCC_AST_EXPR_ARRAY_SUBSCRIPT: {
-        // 1. 计算数组/指针基址（右值，得到地址）
+        LOG_DEBUG("  array subscript");
         scc_hir_value_ref_t base_ptr =
             scc_ast2ir_expr(ctx, expr->subscript.array, true);
         // 2. 计算下标值
@@ -670,7 +679,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
         }
     }
     case SCC_AST_EXPR_MEMBER: {
-        // 1. 获取基对象的左值（地址）
+        LOG_DEBUG("  member access field_idx=%zu", expr->member._target_idx);
         scc_hir_value_ref_t base_ptr =
             scc_ast2ir_expr(ctx, expr->member.base, true);
         // 2. 通过偏移生成字段地址
@@ -688,7 +697,7 @@ scc_hir_value_ref_t scc_ast2ir_expr(scc_ast2ir_ctx_t *ctx,
             return scc_hir_builder_load(&ctx->builder, field_ptr);
     }
     case SCC_AST_EXPR_PTR_MEMBER: {
-        // 1. 计算指针值（obj->field 等价于 (*obj).field）
+        LOG_DEBUG("  ptr member access");
         scc_hir_value_ref_t obj_ptr =
             scc_ast2ir_expr(ctx, expr->member.base, false);
         // 2. 解引用得到对象地址，再访问成员

@@ -1,9 +1,7 @@
-#include <scc_pe_builder.h>
+#define __SCC_PE_LOG_IMPL__
+#include <scc_pe_log.h>
 
-#ifdef LOG_INFO
-#undef LOG_INFO
-#endif
-#define LOG_INFO(...)
+#include <scc_pe_builder.h>
 
 #define reserve_align(offset, size) ((offset) + ((size) - 1)) & ~((size) - 1)
 

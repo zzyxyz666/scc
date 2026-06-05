@@ -43,14 +43,14 @@ static inline void scc_mcode_drop(scc_mcode_t *mcode) {
  * 避免拷贝大块代码数据。
  */
 static inline void scc_mcode_adopt_buf(scc_mcode_t *mcode,
-                                        scc_mcode_buff_t *buf) {
+                                       scc_mcode_buff_t *buf) {
     scc_vec_free(mcode->code);
     mcode->code.size = buf->size;
     mcode->code.cap = buf->cap;
     mcode->code.data = buf->data;
     buf->size = 0;
     buf->cap = 0;
-    buf->data = NULL;
+    buf->data = nullptr;
 }
 
 /**
@@ -61,14 +61,14 @@ static inline void scc_mcode_adopt_buf(scc_mcode_t *mcode,
  * 避免拷贝大块代码数据。
  */
 static inline void scc_mcode_disown_buf(scc_mcode_t *mcode,
-                                         scc_mcode_buff_t *out) {
+                                        scc_mcode_buff_t *out) {
     scc_vec_free(*out);
     out->size = mcode->code.size;
     out->cap = mcode->code.cap;
     out->data = mcode->code.data;
     mcode->code.size = 0;
     mcode->code.cap = 0;
-    mcode->code.data = NULL;
+    mcode->code.data = nullptr;
 }
 
 static inline void scc_mcode_add_u8(scc_mcode_t *mcode, u8 data) {

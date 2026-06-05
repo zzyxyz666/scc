@@ -1,5 +1,6 @@
 #include <scc_pe_idata.h>
 #include <sccf2pe.h>
+#include <sccf_log.h>
 #include <sccf_utils.h>
 #include <x86/scc_x86_patch.h>
 

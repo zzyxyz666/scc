@@ -1,3 +1,5 @@
+#include <scc_hir_log.h>
+
 #include <scc_hir_dump.h>
 #include <scc_hir_prog.h>
 #include <scc_tree_dump.h>

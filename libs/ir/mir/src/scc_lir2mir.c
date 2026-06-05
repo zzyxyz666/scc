@@ -1,9 +1,14 @@
+#include <scc_mir_log.h>
+
 #include <arch/scc_x86_isel.h>
 #include <scc_lir2mir.h>
+#include <scc_mir_module.h>
 #include <target/scc_win64.h>
 
 void scc_lir2mir(scc_mir_module_t *mir_module,
                  const scc_lir_module_t *lir_module) {
+    LOG_INFO("LIR -> MIR conversion (%zu funcs)",
+             scc_vec_size(lir_module->cfg_module.funcs));
     // Move
     mir_module->cfg_module = lir_module->cfg_module;
 

@@ -1,3 +1,6 @@
+#define __SCC_IR2MCODE_LOG_IMPL__
+#include <scc_ir2mcode_log.h>
+
 #include <scc_ir2mcode.h>
 #include <scc_mcode.h>
 #include <scc_mir_module.h>
@@ -117,10 +120,13 @@ void scc_ir2mcode_patch(scc_mcode_t *mcode, scc_reloc_t *reloc, i64 value) {
 void scc_ir2mcode(scc_mcode_t *mcode, scc_reloc_vec_t *relocs,
                   const scc_mir_module_t *mir_module) {
     Assert(mir_module != nullptr && mcode != nullptr);
+    LOG_INFO("MIR -> machine code (%zu funcs)",
+             scc_vec_size(mir_module->cfg_module.funcs));
     scc_vec_foreach(mir_module->cfg_module.funcs, i) {
         if (i == 0)
             continue;
         scc_mir_func_t *func = &scc_vec_at(mir_module->cfg_module.funcs, i);
+        LOG_DEBUG("  func[%zu]: %s", (size_t)i, func->name ? func->name : "?");
         scc_vec_foreach(func->bblocks, i) {
             scc_cfg_bblock_id_t id = scc_vec_at(func->bblocks, i);
             const scc_cfg_bblock_t *bb =

@@ -150,6 +150,7 @@ A.2.4 External definitions
     declaration
     declaration-list declaration
 */
+#include <scc_parser_log.h>
 
 #include <parser_utils.h>
 #include <scc_ast_utils.h>
@@ -157,6 +158,7 @@ A.2.4 External definitions
 
 scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
                                       scc_ast_expr_t *base) {
+    LOG_DEBUG("scc_parse_initializer()");
     /*
     initializer:
         assignment-expression
@@ -179,10 +181,11 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
     tok_ptr = scc_parser_peek(parser);
     scc_ast_expr_t *init = nullptr;
     if (!(tok_ptr && tok_ptr->type == SCC_TOK_L_BRACE)) {
-        // TODO int a = 1, b = 1;
+        LOG_TRACE("  simple initializer (assignment-expr)");
         init = scc_parse_assignment_expression(parser);
         return init;
     }
+    LOG_TRACE("  compound initializer {...}");
     scc_parser_next_consume(parser, &tok);
     scc_pos_t pos = tok.loc;
     scc_lexer_tok_drop(&tok);
@@ -205,8 +208,11 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
                 scc_parser_next_consume(parser, &tok);
                 lhs = SCC_AST_ALLOC_EXPR(parser->ast_module);
                 Assert(lhs != nullptr);
-                scc_ast_expr_member_init(lhs, ptr, scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)),
-                                         tok.loc);
+                scc_ast_expr_member_init(
+                    lhs, ptr,
+                    scc_ast_module_intern(parser->ast_module,
+                                          scc_str_as_cstr(&tok.lexeme)),
+                    tok.loc);
                 if (!scc_parser_consume_if(parser, SCC_TOK_ASSIGN)) {
                     ptr = lhs;
                     continue;
@@ -261,6 +267,7 @@ scc_ast_expr_t *scc_parse_initializer(scc_parser_t *parser,
 }
 
 scc_ast_decl_t *scc_parse_declaration(scc_parser_t *parser) {
+    LOG_DEBUG("scc_parse_declaration()");
     const scc_lexer_tok_t *tok_ptr = nullptr;
 
     scc_ast_decl_t *decl_list = nullptr;
@@ -283,12 +290,14 @@ CONTINUE:
     }
     tok_ptr = scc_parser_peek(parser);
     if (tok_ptr->type == SCC_TOK_ASSIGN) {
+        LOG_TRACE("  declaration with initializer");
         scc_parser_next_consume(parser, nullptr);
         // TODO maybe memory leak
         scc_ast_expr_t *lvalue = SCC_AST_ALLOC_EXPR(parser->ast_module);
         scc_ast_expr_lvalue_init(lvalue, decl->var.type, decl->base.loc);
         decl->var.init = scc_parse_initializer(parser, lvalue);
     } else if (tok_ptr->type == SCC_TOK_L_BRACE) {
+        LOG_DEBUG("  function definition '%s'", decl->name ? decl->name : "?");
         scc_parse_decl_sema(parser, decl);
 
         // 进入函数作用域（用于参数和标签）
@@ -317,6 +326,7 @@ CONTINUE:
 
     tok_ptr = scc_parser_peek(parser);
     if (tok_ptr->type == SCC_TOK_SEMICOLON) {
+        LOG_TRACE("  declaration ends with ';'");
         scc_parser_next_consume(parser, nullptr);
         if (decl_list)
             scc_vec_push(decl_list_vec, decl);

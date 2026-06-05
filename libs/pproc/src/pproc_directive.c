@@ -1,3 +1,5 @@
+#include <scc_pproc_log.h>
+
 #include <pproc_expand.h>
 #include <scc_core_ring.h>
 #include <scc_lexer_utils.h>
@@ -353,7 +355,7 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
         goto ERROR;
     case SCC_PP_TOK_EMBED:
         goto ERROR;
-#define __SCC_PPROC_LOG_PNT(func_name)                                         \
+#define __SCC_PPROC_LOG_ERR()                                                  \
     do {                                                                       \
         scc_lexer_tok_drop(&tok);                                              \
         while (1) {                                                            \
@@ -362,17 +364,33 @@ void scc_pproc_handle_directive(scc_pproc_t *pp) {
                 return;                                                        \
             }                                                                  \
             if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {    \
-                func_name(tok.loc, "%s", scc_str_as_cstr(&tok.lexeme));        \
+                SCC_ERROR(tok.loc, "%s", scc_str_as_cstr(&tok.lexeme));        \
+            }                                                                  \
+            scc_lexer_tok_drop(&tok);                                          \
+        }                                                                      \
+        return;                                                                \
+    } while (0)
+
+#define __SCC_PPROC_LOG_WARN()                                                 \
+    do {                                                                       \
+        scc_lexer_tok_drop(&tok);                                              \
+        while (1) {                                                            \
+            ok = scc_lexer_next_non_blank(pp->cur_ring, &tok);                 \
+            if (tok.type == SCC_TOK_ENDLINE || ok == false) {                  \
+                return;                                                        \
+            }                                                                  \
+            if (scc_get_tok_subtype(tok.type) == SCC_TOK_SUBTYPE_LITERAL) {    \
+                SCC_WARN(tok.loc, "%s", scc_str_as_cstr(&tok.lexeme));         \
             }                                                                  \
             scc_lexer_tok_drop(&tok);                                          \
         }                                                                      \
         return;                                                                \
     } while (0)
     case SCC_PP_TOK_ERROR: {
-        __SCC_PPROC_LOG_PNT(SCC_ERROR);
+        __SCC_PPROC_LOG_ERR();
     }
     case SCC_PP_TOK_WARNING: {
-        __SCC_PPROC_LOG_PNT(SCC_WARN);
+        __SCC_PPROC_LOG_WARN();
     }
     case SCC_PP_TOK_PRAGMA:
         SCC_WARN(tok.loc, "pragma ignored");

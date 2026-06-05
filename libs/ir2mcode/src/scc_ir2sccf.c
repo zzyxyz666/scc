@@ -1,3 +1,5 @@
+#include <scc_ir2mcode_log.h>
+
 #include <scc_ir2sccf.h>
 
 static inline void scc_ir_sym_to_sccf_sym(const scc_cfg_symbol_t *symbol,
@@ -47,6 +49,8 @@ static inline void scc_ir_symbol_to_sect_data(const scc_cfg_symbol_t *symbol,
 
 static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
                             scc_mir_module_t *mir_module) {
+    LOG_DEBUG("emit MIR to SCCF (%zu funcs)",
+              scc_vec_size(mir_module->cfg_module.funcs));
 
     scc_hashtable_t bblock_offset;
 
@@ -54,6 +58,8 @@ static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
         if (i == 0)
             continue;
         scc_mir_func_t *func = &scc_vec_at(mir_module->cfg_module.funcs, i);
+        LOG_DEBUG("  emit func[%zu] '%s'", (size_t)i,
+                  func->name ? func->name : "?");
 
         sccf_sym_t *sym = sccf_builder_get_symbol_unsafe(builder, func->name);
         Assert(sym != nullptr);
@@ -111,8 +117,9 @@ static void emit_mir_module(sccf_builder_t *builder, scc_mcode_t *mcode,
 }
 
 void scc_ir2sccf(sccf_builder_t *builder, scc_mir_module_t *mir_module) {
-    // mir_module->symbol_metas
-    // mir_module->cfg_module.funcs
+    LOG_INFO("MIR -> SCCF conversion (%zu symbols, %zu funcs)",
+             scc_vec_size(mir_module->cfg_module.symbols),
+             scc_vec_size(mir_module->cfg_module.funcs));
     sccf_builder_init(builder);
     sccf_sect_data_t sect_data;
     scc_vec_init(sect_data);

@@ -155,6 +155,7 @@ EXAMPLE The constructions
     [ constant-expression ]
     . identifier
 */
+#include <scc_parser_log.h>
 
 #include <parser_utils.h>
 #include <scc_parse_type.h>
@@ -186,6 +187,7 @@ parse_direct_abstract_declarator(scc_parser_t *parser,
  * - 函数说明符 (inline)
  */
 cbool scc_parse_is_decl_specifier_start(scc_parser_t *parser) {
+    LOG_TRACE("scc_parse_is_decl_specifier_start()");
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     if (tok_ptr == nullptr) {
         return false;
@@ -230,6 +232,7 @@ cbool scc_parse_is_decl_specifier_start(scc_parser_t *parser) {
 }
 
 cbool scc_parse_is_type_specifier_start(scc_parser_t *parser) {
+    LOG_TRACE("scc_parse_is_type_specifier_start()");
     const scc_lexer_tok_t *tok_ptr = scc_parser_peek(parser);
     if (tok_ptr == nullptr) {
         return false;
@@ -551,7 +554,8 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
     if (tok_ptr->type == SCC_TOK_IDENT) {
         scc_parser_next_consume(parser, &tok);
         tok_ptr = scc_parser_peek(parser);
-        name = scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme));
+        name = scc_ast_module_intern(parser->ast_module,
+                                     scc_str_as_cstr(&tok.lexeme));
     } else if (tok_ptr->type != SCC_TOK_L_BRACE) {
         SCC_ERROR(scc_parser_got_current_pos(parser),
                   "Expected name in struct/union/enum specifier");
@@ -581,7 +585,8 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
 
     type = scc_parse_got_type(parser, scc_str_as_cstr(&symbol_name));
     if (type == nullptr) {
-        scc_ast_canon_type_t *canon = scc_ast_module_alloc_type(parser->ast_module);
+        scc_ast_canon_type_t *canon =
+            scc_ast_module_alloc_type(parser->ast_module);
         scc_ast_decl_t *decl = SCC_AST_ALLOC_DECL(parser->ast_module);
 
         scc_ast_node_kind_t decl_kind;
@@ -620,6 +625,8 @@ static scc_ast_qual_type_t *parse_record_type(scc_parser_t *parser,
 
 static scc_ast_qual_type_t *
 parse_struct_union_type(scc_parser_t *parser, scc_ast_node_kind_t type_kind) {
+    LOG_DEBUG("parse_struct_union_type(kind=%s)",
+              type_kind == SCC_AST_TYPE_STRUCT ? "struct" : "union");
     /*
     (6.7.2.1)
         struct-or-union-specifier:
@@ -699,6 +706,7 @@ parse_struct_union_type(scc_parser_t *parser, scc_ast_node_kind_t type_kind) {
 }
 
 static scc_ast_qual_type_t *parse_enum_type(scc_parser_t *parser) {
+    LOG_DEBUG("parse_enum_type()");
     /*
     (6.7.2.2)
         enum-specifier:
@@ -749,9 +757,11 @@ static scc_ast_qual_type_t *parse_enum_type(scc_parser_t *parser) {
             scc_ast_decl_t *enum_item_decl =
                 SCC_AST_ALLOC_DECL(parser->ast_module);
             Assert(enum_item_decl != nullptr);
-            scc_ast_decl_val_init(enum_item_decl, type,
-                                  scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&tok.lexeme)), enum_item_init,
-                                  tok.loc);
+            scc_ast_decl_val_init(
+                enum_item_decl, type,
+                scc_ast_module_intern(parser->ast_module,
+                                      scc_str_as_cstr(&tok.lexeme)),
+                enum_item_init, tok.loc);
             scc_vec_push(decl->record.fields, enum_item_decl);
 
             tok_ptr = scc_parser_peek(parser);
@@ -788,6 +798,7 @@ static scc_ast_qual_type_t *parse_enum_type(scc_parser_t *parser) {
 }
 
 static scc_ast_qual_type_t *parse_type_specifier(scc_parser_t *parser) {
+    LOG_TRACE("parse_type_specifier()");
     type_spec_info_t info = {0};
     if (!scc_parse_is_type_specifier_start(parser))
         return nullptr;
@@ -927,6 +938,7 @@ duplicate_error:
 static scc_ast_qual_type_t *
 parse_pointer(scc_parser_t *parser, scc_ast_qual_type_t *pointee,
               scc_ast_qual_type_t **delay_pointee_ptr) {
+    LOG_TRACE("parse_pointer()");
     /*
     pointer:
         * type-qualifier-list(opt)
@@ -955,6 +967,7 @@ parse_pointer(scc_parser_t *parser, scc_ast_qual_type_t *pointee,
 
 static void parse_parameter_type_list(scc_parser_t *parser,
                                       scc_ast_decl_vec_t *params) {
+    LOG_TRACE("parse_parameter_type_list()");
     /*
     (6.7.5) parameter-type-list:
         parameter-list
@@ -1110,6 +1123,7 @@ static scc_ast_qual_type_t *
 parse_direct_declarator(scc_parser_t *parser, scc_ast_qual_type_t *base,
                         scc_ast_qual_type_t **delay_pointee_ptr,
                         scc_lexer_tok_t *tok_ident) {
+    LOG_TRACE("parse_direct_declarator()");
     const scc_lexer_tok_t *tok_ptr = nullptr;
     scc_ast_qual_type_t *ret = nullptr;
     scc_ast_canon_type_t *canon = scc_ast_module_alloc_type(parser->ast_module);
@@ -1200,6 +1214,7 @@ static scc_ast_qual_type_t *
 parse_direct_abstract_declarator(scc_parser_t *parser,
                                  scc_ast_qual_type_t *base,
                                  scc_ast_qual_type_t **delay_pointee_ptr) {
+    LOG_TRACE("parse_direct_abstract_declarator()");
     const scc_lexer_tok_t *tok_ptr = nullptr;
     scc_ast_qual_type_t *ret = nullptr;
     scc_ast_canon_type_t *canon = scc_ast_module_alloc_type(parser->ast_module);
@@ -1250,6 +1265,7 @@ parse_direct_abstract_declarator(scc_parser_t *parser,
 
 scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
                                      scc_ast_qual_type_t *type) {
+    LOG_DEBUG("scc_parse_declarator()");
     scc_lexer_tok_t decl_name_tok = {0};
     scc_ast_qual_type_t *decl_type =
         parse_declarator(parser, type, nullptr, &decl_name_tok);
@@ -1260,9 +1276,11 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
            decl_name_tok.type == SCC_TOK_UNKNOWN);
 
     // FIXME memory leak
-    const char *name = decl_name_tok.type == SCC_TOK_IDENT
-                           ? scc_ast_module_intern(parser->ast_module, scc_str_as_cstr(&decl_name_tok.lexeme))
-                           : nullptr;
+    const char *name =
+        decl_name_tok.type == SCC_TOK_IDENT
+            ? scc_ast_module_intern(parser->ast_module,
+                                    scc_str_as_cstr(&decl_name_tok.lexeme))
+            : nullptr;
 
     if (decl_type->base.type == SCC_AST_TYPE_FUNCTION) {
         scc_ast_decl_func_init(decl, decl_type, name, nullptr,
@@ -1297,6 +1315,7 @@ scc_ast_decl_t *scc_parse_declarator(scc_parser_t *parser,
 }
 
 scc_ast_qual_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser) {
+    LOG_DEBUG("scc_parse_declaration_specifiers()");
     if (!scc_parse_is_decl_specifier_start(parser)) {
         return nullptr;
     }
@@ -1319,6 +1338,7 @@ scc_ast_qual_type_t *scc_parse_declaration_specifiers(scc_parser_t *parser) {
 }
 
 scc_ast_qual_type_t *scc_parse_type_name(scc_parser_t *parser) {
+    LOG_DEBUG("scc_parse_type_name()");
     if (!(scc_parse_is_type_specifier_start(parser) ||
           scc_parse_is_type_qualifier_start(parser))) {
         return nullptr;

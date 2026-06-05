@@ -1,10 +1,11 @@
 #ifndef __SCC_SSTREAM_H__
 #define __SCC_SSTREAM_H__
 
+#include <scc_log.h>
+
 #include <scc_core.h>
 #include <scc_core_ring.h>
 #include <scc_pos.h>
-#include <scc_pos_log.h>
 
 typedef struct {
     scc_pos_t pos;

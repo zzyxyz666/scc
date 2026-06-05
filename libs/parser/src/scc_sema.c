@@ -1,5 +1,7 @@
+#include <scc_parser_log.h>
+
 #include <scc_ast_utils.h>
-#include <scc_pos_log.h>
+#include <scc_parse_type.h>
 #include <scc_sema.h>
 #include <sema_symtab.h>
 
@@ -159,6 +161,7 @@ static void expr_callback(scc_sema_ctx_t *sema_ctx,
     if (node_type == SCC_AST_UNKNOWN || node == nullptr) {
         return;
     }
+    LOG_TRACE("sema_expr: type=%d", node_type);
     scc_ast_expr_t *expr = SCC_AST_CAST_TO(scc_ast_expr_t, node);
     if (node_type == SCC_AST_EXPR_IDENTIFIER) {
         scc_ast_node_t *sym_node =
@@ -242,6 +245,7 @@ static void stmt_callback(scc_sema_ctx_t *sema_ctx,
                           scc_ast_node_kind_t node_type, void *node) {
     scc_sema_symtab_t *sema_symtab = sema_ctx->context;
 
+    LOG_TRACE("sema_stmt: node_type=%d", node_type);
     if (node_type == scc_ast_stmt_t_BEGIN) {
         if (node == nullptr) {
             scc_sema_symtab_enter_scope(sema_symtab);
@@ -364,6 +368,7 @@ static void decl_callback(scc_sema_ctx_t *sema_ctx,
                           scc_ast_node_kind_t node_type, void *node) {
     scc_sema_symtab_t *sema_symtab = sema_ctx->context;
 
+    LOG_TRACE("sema_decl: node_type=%d", node_type);
     // Function declaration scope
     // FIXME 使用 node_type 区分其他未来的scope
     if (node_type == scc_ast_decl_t_BEGIN) {
@@ -447,6 +452,7 @@ static scc_ast_qual_type_t *got_type_callback(scc_sema_ctx_t *sema_ctx,
 }
 
 void scc_sema_init(scc_sema_ctx_t *sema_ctx, scc_ast_module_t *ast_module) {
+    LOG_DEBUG("scc_sema_init()");
     sema_ctx->ast_module = ast_module;
     scc_sema_symtab_t *sema_symtab = scc_malloc(sizeof(scc_sema_symtab_t));
     if (sema_symtab == nullptr) {

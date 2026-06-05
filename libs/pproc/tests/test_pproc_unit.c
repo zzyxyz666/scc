@@ -626,6 +626,11 @@ static void test_c99_docs(void) {
         "fprintf(stderr, \"X = %d\\n\", x);\n"
         "puts(\"The first, second, and third items.\");\n"
         "((x>y)?puts(\"x>y\"): printf(\"x is %d but y is %d\", x, y));\n");
+
+    TEST_CASE("Typedef");
+    CHECK_PP_OUTPUT_EXACT(
+        "#define SCC_AP_DIGIT u64\ntypedef SCC_AP_DIGIT scc_ap_digit;",
+        "typedef u64 scc_ap_digit;");
 }
 
 #define TEST_LIST_CASE(func_name) {#func_name, func_name}

@@ -9,6 +9,7 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         SCC_HINT_INPUT_FILE,
         SCC_HINT_INCLUDE_PATH,
         SCC_HINT_DEFINED_MACRO,
+        SCC_HINT_LOG_CONFIG,
         SCC_HINT_TARGET_DESC,
         SCC_HINT_VERBOSE,
 
@@ -35,6 +36,7 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_INPUT_FILE] = "Input source file",
         [SCC_HINT_INCLUDE_PATH] = "Add directory to the include search paths",
         [SCC_HINT_DEFINED_MACRO] = "Define a macro",
+        [SCC_HINT_LOG_CONFIG] = "Set per-module log level (eg. --log pproc=debug)",
         [SCC_HINT_TARGET_DESC] =
             "Target description(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "Increase verbosity (can be used multiple times)",
@@ -62,6 +64,7 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
         [SCC_HINT_INPUT_FILE] = "输入源文件",
         [SCC_HINT_INCLUDE_PATH] = "添加系统头文件到搜索路径",
         [SCC_HINT_DEFINED_MACRO] = "定义宏",
+        [SCC_HINT_LOG_CONFIG] = "设置模块日志级别 (eg. --log pproc=debug)",
         [SCC_HINT_TARGET_DESC] = "目标机器描述(eg. x86_64-pc-windows-msvc)",
         [SCC_HINT_VERBOSE] = "增加详细输出(可多次使用)",
 
@@ -106,10 +109,10 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
     scc_argparse_spec_setup_string(&opt_output.spec, &(config->output_file));
     scc_argparse_cmd_add_opt(root, &opt_output);
 
-    // input file (必需)
+    // input file(s) (必需, 支持多个)
     scc_argparse_arg_t arg_input;
     scc_argparse_arg_init(&arg_input, "input", scc_hints[SCC_HINT_INPUT_FILE]);
-    scc_argparse_spec_setup_string(&arg_input.spec, &(config->input_file));
+    scc_argparse_spec_setup_list(&arg_input.spec, &(config->input_files));
     scc_argparse_spec_set_required(&arg_input.spec, true);
     scc_argparse_cmd_add_arg(root, &arg_input);
 
@@ -126,6 +129,13 @@ void setup_argparse(scc_argparse_t *argparse, scc_config_t *config,
                           scc_hints[SCC_HINT_DEFINED_MACRO]);
     scc_argparse_spec_setup_list(&opt_define.spec, &(config->define_macros));
     scc_argparse_cmd_add_opt(root, &opt_define);
+
+    // --log (设置模块日志级别)
+    scc_argparse_opt_t opt_log;
+    scc_argparse_opt_init(&opt_log, 0, "log",
+                          scc_hints[SCC_HINT_LOG_CONFIG]);
+    scc_argparse_spec_setup_list(&opt_log.spec, &(config->log_configs));
+    scc_argparse_cmd_add_opt(root, &opt_log);
 
     // --entry-point-symbol (设置入口点符号名称)
     scc_argparse_opt_t opt_entry_point_symbol;

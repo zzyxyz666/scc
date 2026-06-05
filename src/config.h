@@ -23,12 +23,13 @@ typedef enum scc_emit_stage {
 } scc_emit_stage_t;
 
 typedef struct {
-    const char *input_file;
+    scc_argparse_list_t input_files;
     const char *output_file;
     const char *target_description;
     int verbose;
     scc_argparse_list_t include_paths;
     scc_argparse_list_t define_macros;
+    scc_argparse_list_t log_configs;        /* --log module=level */
     const char *entry_point_symbol;
 
     scc_emit_stage_t emit_stage;

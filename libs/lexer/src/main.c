@@ -1,3 +1,4 @@
+#define LEX_LOG_LEVEL 1
 #include <lexer_log.h>
 #include <scc_lexer.h>
 #include <stdbool.h>
@@ -24,12 +25,11 @@ int g_num_arr[3];
 int main(int argc, char *argv[]) {
     // int num = 0;
     if (argc == 3 && strcmp(argv[2], "--debug") == 0) {
-        log_set_level(nullptr, LOG_LEVEL_ALL);
+        log_set_level(&__scc_lexer_log, LOG_LEVEL_ALL);
     } else {
-        // FIXME it is a hack lexer_logger
-        log_set_level(&__scc_lexer_log, LOG_LEVEL_NOTSET);
-        log_set_level(nullptr, LOG_LEVEL_INFO | LOG_LEVEL_WARN |
-                                   LOG_LEVEL_ERROR | LOG_LEVEL_FATAL);
+        log_set_level(&__scc_lexer_log,
+                       LOG_LEVEL_INFO | LOG_LEVEL_WARN | LOG_LEVEL_ERROR |
+                           LOG_LEVEL_FATAL);
     }
 
     const char *file_name = __FILE__;
@@ -57,7 +57,7 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        LOG_INFO("get token [%-8s] `%s` at %s:%d:%d",
+        LEX_INFO("get token [%-8s] `%s` at %s:%d:%d",
                  scc_get_tok_name(token.type), scc_str_as_cstr(&token.lexeme),
                  token.loc.name, token.loc.line, token.loc.col);
         scc_str_drop(&token.lexeme);
@@ -65,6 +65,6 @@ int main(int argc, char *argv[]) {
     scc_sstream_drop_ring(ref);
     scc_sstream_drop(&stream);
 
-    LOG_INFO("Lexer is Ok...");
+    LEX_INFO("Lexer is Ok...");
     return 0;
 }

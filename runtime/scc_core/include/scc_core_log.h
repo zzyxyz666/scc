@@ -6,7 +6,7 @@
 #endif
 
 #ifndef log_puts
-#define log_puts(str) scc_printf("%s", str)
+#define log_puts(str) scc_printf("%s\n", str)
 #endif
 
 #ifndef log_abort
